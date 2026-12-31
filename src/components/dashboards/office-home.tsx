@@ -101,7 +101,7 @@ export async function Today({ yearId, higherEd, fees, t }: { yearId: number | nu
     <Figures items={[
       { title: t("common.students"), value: num(s?.students), href: `${D}/students` },
       !higherEd && { title: t("roles.staff"), value: num(s?.staff), href: `${D}/settings/teachers` },
-      { title: "Sections marked today", value: att.sunday && !att.done ? "Sunday, no classes" : num(att.done), word: att.sunday && !att.done ? undefined : `/${num(att.total)}`, href: `${D}/attendance`, graph: att.total > 0 && !(att.sunday && !att.done) && <Bar pct={att.pct} label={`${att.done} of ${att.total} sections marked`} /> },
+      { title: "Sections marked", value: att.sunday && !att.done ? "Sunday, no classes" : num(att.done), word: att.sunday && !att.done ? undefined : `/${num(att.total)}`, href: `${D}/attendance`, graph: att.total > 0 && !(att.sunday && !att.done) && <Bar pct={att.pct} label={`${att.done} of ${att.total} sections marked`} /> },
       fees && { title: "Fees today", value: inr(d?.collected_today), href: `${D}/fees?view=dayend` },
     ]} />
   );

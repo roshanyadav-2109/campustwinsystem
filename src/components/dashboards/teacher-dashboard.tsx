@@ -182,13 +182,13 @@ async function Today({ sections, higherEd, canTake }: { sections: SectionMeta[];
         const meta = sections.find((m) => m.label === p.section), subject = meta?.subjects.find((x) => x.name === p.subject);
         const word = now?.period === p.period ? "Now" : next?.period === p.period ? "Next" : null;
         const end = mins(p.end), done = word !== "Now" && end != null && end <= nowMin;
-        const under = [many && p.section ? p.subject : null, p.room, p.cover ? "Cover" : null].filter(Boolean).join(", ");
+        const chips = [many && p.section ? p.subject : null, p.room, p.cover ? "Cover" : null].filter(Boolean);
         return (
           <li key={p.key} data-state={word === "Now" ? "now" : done ? "done" : "next"} title={[p.section, p.subject, p.room].filter(Boolean).join(", ")}>
             <time>{p.start ? `${p.start}${p.end ? ` to ${p.end}` : ""}` : p.label}</time>
             <b>{p.section ?? p.subject ?? "Free"}</b>
-            {under && <span>{under}</span>}
-            {p.marked ? <span className="ct-hours-sign"><Sign kind="ok" size={18} /><span className="sr-only">Attendance marked</span></span> : word && <em>{word}</em>}
+            {(chips.length > 0 || word) && <span className="ct-chips">{word && !p.marked && <span className={word === "Now" ? "is-now" : undefined}>{word}</span>}{chips.map((x) => <span key={x}>{x}</span>)}</span>}
+            {p.marked ? <span className="ct-hours-sign"><Sign kind="ok" size={18} /><span className="sr-only">Attendance marked</span></span> : null}
             {p.marked === false && canTake && meta && <Btn kind="primary" size={28} href={`${D}/lectures?section=${meta.id}${subject ? `&subject=${subject.id}` : ""}&period=${p.period}`}>Take attendance</Btn>}
           </li>
         );

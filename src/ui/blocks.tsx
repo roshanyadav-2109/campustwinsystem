@@ -22,7 +22,7 @@ export function WorkBlocks({ items }: { items: Work[] }) {
     <ul className="ct-work" data-n={Math.min(items.length, 4)}>{items.map((i) => {
       const [, icon, few] = KIND.find(([r]) => r.test(i.label)) ?? ([null, "list"] as const);
       const value = typeof i.n === "number" ? i.n.toLocaleString("en-IN") : i.n, words = typeof i.n === "string" && !/\d/.test(i.n);
-      const inside = <><Icon name={icon} size={22} /><b data-words={words || undefined}>{value}</b><span>{few ?? i.label}</span></>;
+      const inside = <><i><Icon name={icon} size={24} /></i><b data-words={words || undefined}>{value}</b><span>{few ?? i.label}</span>{i.href && <em aria-hidden><Icon name="caret-right" size={18} /></em>}</>;
       return <li key={i.key} data-bad={i.bad || undefined} title={i.label}>{i.href ? <Link prefetch={false} href={i.href} aria-label={`${i.label}, ${value}`}>{inside}</Link> : <div>{inside}</div>}</li>;
     })}</ul>
   );

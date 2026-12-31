@@ -188,12 +188,20 @@
 /* computers: white blocks with a thin line, close together (owner, 31 Dec 2026), as src/ui/white.css */
 @media (min-width: 1024px) {
   .home { --in: #f5f6f8; }
-  .quick, .fees { margin-bottom: 10px; }
-  .quick ul, .grid, .lines { gap: 10px; }
-  .quick a { height: 98px; gap: 5px; }
-  .quick img { width: 52px; height: 52px; }
-  .quick a, .fees, .line { border: 1px solid #dfe2e8; background: #fff; }
-  .quick a:is(:hover, :focus-visible), .fees:hover { border-color: #b9bfca; background: #fff; }
-  .grid + .grid { margin-top: -6px; }
+  .quick, .fees { margin-bottom: 12px; }
+  .quick ul, .grid, .lines { gap: 12px; }
+  .home { font-size: 15px; line-height: 22px; }
+  .head h1 { font-size: 28px; line-height: 36px; }
+  .quick a { height: 116px; gap: 8px; }
+  .quick span { font-weight: 500; }
+  .msg { min-height: 54px; }
+  .msgs { display: flex; flex-direction: column; justify-content: space-between; min-height: 100%; }
+  .msg { flex: 1; max-height: 84px; }
+  .msg > :nth-child(2) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+  .sum b { font-size: 32px; line-height: 38px; }
+  .sum button { padding: 14px 18px 16px; }
+  .quick a, .fees, .line { border: .5px solid #17181b; background: #fff; }
+  .quick a:is(:hover, :focus-visible), .fees:hover { background: #f5f6f8; }
+  .grid + .grid { margin-top: -4px; }
   .row1, .row2, .row3, .row4 { min-height: 0; }
 }

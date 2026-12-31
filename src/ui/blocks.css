@@ -1,54 +1,67 @@
 /* blocks seen before they are read (blocks.tsx): white on a grey section, one icon, one number, a word or two */
-:root:root:root .ct main .ct-work { container-type: inline-size; display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-:root:root:root .ct main .ct-work > li > * { display: grid; align-content: space-between; height: 100%; min-height: 124px; padding: 16px; border-radius: 8px; background: #fff; transition: background .15s, transform .12s; }
+/* sizes as in the test list the owner likes: one large title, one calm line, facts as chips, the arrow at the far edge, air all round */
+:root:root:root .ct main .ct-work { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); grid-auto-rows: 1fr; gap: 12px; height: 100%; margin: 0; padding: 0; list-style: none; }
+:root:root:root .ct main .ct-work > li { container-type: inline-size; display: grid; min-height: 132px; }
+:root:root:root .ct main .ct-work > li > * { display: grid; grid-template: "i e" auto "b b" 1fr "s s" auto / 1fr auto; align-items: end; height: 100%; padding: 18px 18px 16px 20px; border-radius: 8px; background: #fff; transition: background .15s, transform .12s; }
 :root:root:root .ct main .ct-work > li > a:hover { background: var(--k-over); }
-:root:root:root .ct main .ct-work > li > a:active { transform: scale(.98); }
-:root:root:root .ct main .ct-work b { margin-top: 12px; font-size: 26px; font-weight: 600; line-height: 32px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-:root:root:root .ct main .ct-work b[data-words] { font-size: 16px; line-height: 32px; letter-spacing: -.01em; }
-:root:root:root .ct main .ct-work li > * > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13px; line-height: 18px; }
-:root:root:root .ct main .ct-work [data-bad] :is(b, svg) { color: var(--k-alert); }
+:root:root:root .ct main .ct-work > li > a:active { transform: scale(.985); }
+:root:root:root .ct main .ct-work i { grid-area: i; align-self: start; display: grid; justify-self: start; }
+:root:root:root .ct main .ct-work em { grid-area: e; align-self: start; display: grid; margin-top: 3px; }
+:root:root:root .ct main .ct-work b { grid-area: b; font-size: 32px; font-weight: 600; line-height: 38px; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+:root:root:root .ct main .ct-work b[data-words] { font-size: 20px; line-height: 38px; letter-spacing: -.015em; }
+:root:root:root .ct main .ct-work li > * > span { grid-area: s; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15px; line-height: 22px; }
+:root:root:root .ct main .ct-work [data-bad] :is(b, i) { color: var(--k-alert); }
+/* a wide block: everything on one line across it, never in one corner */
+@container (min-width: 250px) {
+  :root:root:root .ct main .ct-work > li > * { grid-template: "i b e" auto "i s e" auto / auto minmax(0, 1fr) auto; column-gap: 20px; align-content: center; align-items: center; padding: 20px 22px 20px 24px; }
+  :root:root:root .ct main .ct-work :is(i, em) { align-self: center; margin: 0; }
+  :root:root:root .ct main .ct-work i > svg { width: 34px; height: 34px; }
+  :root:root:root .ct main .ct-work b { align-self: end; }
+  :root:root:root .ct main .ct-work li > * > span { align-self: start; }
+}
 
-:root:root:root .ct main .ct-dates { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+:root:root:root .ct main .ct-dates { display: grid; align-content: space-evenly; gap: 14px; height: 100%; margin: 0; padding: 0; list-style: none; }
 :root:root:root .ct main .ct-dates > li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 16px; }
 :root:root:root .ct main .ct-dates time { overflow: hidden; border-radius: 8px; background: #fff; text-align: center; }
 :root:root:root .ct main .ct-dates time small { display: block; background: var(--k-red); color: #fff; font-size: 11px; font-weight: 600; line-height: 16px; }
 :root:root:root .ct main .ct-dates time b { display: block; font-size: 19px; font-weight: 600; line-height: 32px; font-variant-numeric: tabular-nums; }
-:root:root:root .ct main .ct-dates > li > span { font-weight: 500; overflow-wrap: anywhere; }
+:root:root:root .ct main .ct-dates > li > span { font-size: 16px; font-weight: 500; line-height: 22px; overflow-wrap: anywhere; }
 
-/* today's classes: a white block each, in order; over is quiet, the one running has the red edge */
-:root:root:root .ct main .ct-hours { height: 100%; grid-auto-rows: 1fr; display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-:root:root:root .ct main .ct-hours > li { position: relative; display: grid; align-content: start; min-height: 116px; padding: 14px 16px; border-radius: 8px; background: #fff; }
-:root:root:root .ct main .ct-hours time { font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
-:root:root:root .ct main .ct-hours > li > b { margin-top: 8px; font-size: 20px; font-weight: 600; line-height: 26px; letter-spacing: -.015em; }
-:root:root:root .ct main .ct-hours > li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; }
-:root:root:root .ct main .ct-hours > li > em { position: absolute; top: 14px; right: 16px; font-size: 12px; font-style: normal; font-weight: 600; line-height: 18px; }
-:root:root:root .ct main .ct-hours > li > .ct-hours-sign { position: absolute; top: 14px; right: 14px; }
+/* today's classes: a block each, in order. The class large, its time under it, the room as a chip; the running one has the red edge */
+:root:root:root .ct main .ct-hours { display: grid; grid-template-columns: repeat(auto-fit, minmax(166px, 1fr)); grid-auto-rows: 1fr; gap: 12px; height: 100%; margin: 0; padding: 0; list-style: none; }
+:root:root:root .ct main .ct-hours > li { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; min-height: 132px; padding: 18px 20px; border-radius: 8px; background: #fff; }
+:root:root:root .ct main .ct-hours > li > b { order: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; font-size: 20px; font-weight: 600; line-height: 26px; letter-spacing: -.02em; overflow-wrap: break-word; }
+:root:root:root .ct main .ct-hours time { order: 2; margin-top: 4px; font-size: 15px; line-height: 22px; color: #4a4d55; font-variant-numeric: tabular-nums; }
+:root:root:root .ct main .ct-hours > li > .ct-chips { order: 3; display: flex; flex-wrap: wrap; gap: 6px; max-width: 100%; margin-top: auto; padding-top: 14px; }
+:root:root:root .ct main .ct-chips > span { overflow: hidden; max-width: 100%; padding: 3px 10px; border-radius: 5px; background: #e6e8ed; font-size: 14px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+:root:root:root .ct main .ct-chips > .is-now { background: var(--k-red); color: #fff; font-weight: 600; }
+:root:root:root .ct main .ct-hours > li > .ct-hours-sign { position: absolute; bottom: 22px; right: 18px; }
 :root:root:root .ct main .ct-hours > [data-state="now"] { box-shadow: inset 0 0 0 1.5px var(--k-red); }
-:root:root:root .ct main .ct-hours > [data-state="now"] > em { color: var(--k-alert); }
-:root:root:root .ct main .ct-hours > [data-state="done"] > :is(time, b, span) { opacity: .5; }
-:root:root:root .ct main .ct-hours > li > .ct-btn { margin-top: 10px; }
+:root:root:root .ct main .ct-hours > [data-state="done"] > b { color: #5b5e66; }
+:root:root:root .ct main .ct-hours > li > .ct-btn { order: 4; margin-top: 14px; }
 
 /* a class: its two pages as white halves, not buttons that shout */
 :root:root:root .ct main .ct-classcard { border-radius: 8px; }
-:root:root:root .ct main .ct-classcard > p > a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; height: 38px; border-radius: 8px; background: #fff; font-size: 13px; font-weight: 500; transition: background .15s; }
+:root:root:root .ct main .ct-classcard > p > a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; height: 38px; border-radius: 8px; background: #fff; font-size: 15px; font-weight: 500; transition: background .15s; }
 :root:root:root .ct main .ct-classcard > p > a:hover { background: var(--k-over); }
 
 /* leave: what is left, large, over a thin line of the whole */
-:root:root:root .ct main .ct-left { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-:root:root:root .ct main .ct-left > li { padding: 14px 16px 16px; border-radius: 8px; background: #fff; }
+:root:root:root .ct main .ct-left { display: grid; grid-auto-rows: 1fr; height: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+:root:root:root .ct main .ct-left > li { display: grid; align-content: center; grid-template-columns: auto 1fr; align-items: baseline; padding: 18px 20px; border-radius: 8px; background: #fff; }
 :root:root:root .ct main .ct-left > .is-add { padding: 0; }
 :root:root:root .ct main .ct-left > .is-add > a { display: grid; place-items: center; place-content: center; gap: 6px; height: 100%; min-height: 96px; border-radius: 8px; font-weight: 600; transition: background .15s; }
 :root:root:root .ct main .ct-left > .is-add > a:hover { background: var(--k-over); }
-:root:root:root .ct main .ct-left b { font-size: 26px; font-weight: 600; line-height: 32px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-:root:root:root .ct main .ct-left small { margin-left: 4px; font-size: 13px; }
-:root:root:root .ct main .ct-left span { display: block; margin-bottom: 10px; font-size: 13px; line-height: 18px; }
+:root:root:root .ct main .ct-left b { font-size: 32px; font-weight: 600; line-height: 38px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+:root:root:root .ct main .ct-left small { margin-left: 6px; font-size: 15px; }
+:root:root:root .ct main .ct-left > li > :not(b, small) { grid-column: 1 / -1; }
+:root:root:root .ct main .ct-left span { display: block; margin-bottom: 12px; font-size: 15px; line-height: 22px; }
 
 /* children who need care: the face, the name, what to keep away from; the block opens the emergency card */
-:root:root:root .ct main .ct-care { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-:root:root:root .ct main .ct-care > li { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; column-gap: 12px; min-height: 84px; padding: 14px 16px; border-radius: 8px; background: var(--k-sec); transition: background .15s; }
+:root:root:root .ct main .ct-care { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+:root:root:root .ct main .ct-care > li { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; column-gap: 12px; min-height: 92px; padding: 16px; border-radius: 8px; background: var(--k-sec); transition: background .15s; }
 :root:root:root .ct main .ct-care > li:hover { background: var(--k-sec2); }
-:root:root:root .ct main .ct-care b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-:root:root:root .ct main .ct-care p { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 13px; line-height: 18px; }
+:root:root:root .ct main .ct-care b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 600; line-height: 24px; }
+:root:root:root .ct main .ct-care p { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 15px; line-height: 22px; }
 :root:root:root .ct main .ct-care p > svg { flex: none; color: var(--k-alert); }
 :root:root:root .ct main .ct-care p > em { margin-left: auto; font-style: normal; font-weight: 600; }
 :root:root:root .ct main .ct-care .ct-redlink { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 8px; color: transparent; text-decoration: none; }

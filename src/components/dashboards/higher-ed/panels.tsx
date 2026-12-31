@@ -61,7 +61,7 @@ export async function HeadPanel({ schoolId, money, part }: { schoolId: number; m
       <Section title="Departments">
         {s.departments.length === 0 ? <Plain>No departments set up yet.</Plain> : (
           <div className="overflow-x-auto"><table className="w-full text-left">
-            <thead><tr><th>Department</th><th className="text-right">Students</th><th className="text-right">Students per teacher</th><th>Attendance</th><th className="text-right">Below minimum</th><th className="text-right">Passed, last results</th></tr></thead>
+            <thead><tr><th>Department</th><th className="text-right">Students</th><th className="text-right">Students per teacher</th><th>Attendance</th><th className="text-right">Below minimum</th><th className="text-right">Passed</th></tr></thead>
             <tbody>{s.departments.map((d) => (
               <tr key={d.id}><th scope="row">{d.name}</th><td className={r}>{num(d.students)}</td><td className={r}>{d.faculty ? Math.round(d.students / d.faculty) : "No teachers"}</td>
                 <td><Share value={d.attendance} minimum={s.attendance_minimum} /></td><td className={r}>{num(d.short)}</td><td className={r}>{pct(d.pass_pct) ?? "No results"}</td></tr>))}</tbody>
