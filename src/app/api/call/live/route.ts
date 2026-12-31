@@ -8,8 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 // A live call: the sound goes straight between the browser and the brain, which hears and speaks by itself. Here the call is opened with what this
-// person may know (sdp), it is told to greet (hello), it is given the class's own study material for what was just asked (said), and it is closed (stop).
-type Body = { sdp?: string; child?: number | null; id?: string; hello?: boolean; said?: string; before?: string; stop?: boolean };
+// person may know (sdp), it is given the class's own study material for what was just asked (said), and it is closed (stop).
+type Body = { sdp?: string; child?: number | null; id?: string; said?: string; before?: string; stop?: boolean };
 type Found = { testing: boolean; items: { title: string; subject: string }[]; pieces: { source: number; title: string; subject: string; opens: boolean; place: string | null; body: string }[] };
 const reply = (o: unknown, status = 200) => Response.json(o, { status, headers: { "cache-control": "no-store" } });
 const no = (status: number, error: string) => reply({ error }, status);
@@ -44,9 +44,6 @@ export async function POST(req: Request) {
       const go = liveCall(facts, more), t1 = Date.now(), r = await voice("/live", { sdp: String(b.sdp).slice(0, 20_000), who, prompt: go.prompt, items: go.items, base: go.base }, stop), a = (await r.json().catch(() => null)) as { id?: string; sdp?: string; error?: string } | null;
       console.log("live call opened", JSON.stringify({ ok: r.ok, read: t1 - t0, brain: Date.now() - t1 }));
       return r.ok && a?.sdp ? reply({ id: a.id, sdp: a.sdp }) : no(503, a?.error ?? "failed");
-    }
-    if (b.hello) {
-      const r = await voice("/live/note", { id: b.id, who, note: liveCall(facts, "").hello }, stop); return reply({ ok: r.ok });
     }
     const said = one(b.said, 400); if (!said) return no(400, "refused");
     const found = await material(facts, said, one(b.before, 1200));

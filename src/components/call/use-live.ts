@@ -94,7 +94,7 @@ export function useLive({ me, kids, child }: CallFor): Call {
     ch.onmessage = (e) => {
       if (v.over) return;
       const m = JSON.parse(String(e.data)) as { type: string; turn?: { role?: string; transcript?: string }; item?: { text?: string } }, text = m.turn?.transcript?.trim() ?? "";
-      if (m.type === "session.started") { void ask("/api/call/live", { id: v.id, child: kid, hello: true }).catch(() => {}); later(pickUp, 5000); }
+      if (m.type === "session.started") later(pickUp, 5000);
       else if (m.type === "input_transcript.added") { if (v.up) { v.still = Date.now(); setLook("you"); } }
       else if (m.type === "output_transcript.added") v.half += m.item?.text ?? "";
       else if (m.type === "turn.done" && text) { v.still = Date.now(); if (m.turn?.role === "user") { setLook((x) => (x === "you" ? "thinking" : x)); heard(text); } else { v.half = ""; keep({ me: false, text }); } }

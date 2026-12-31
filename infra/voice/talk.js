@@ -30,7 +30,7 @@ exports.open = open;
 exports.start = async b => {
   if (calls.size >= MOST) throw Error('busy');
   await open();
-  const prompt = String(b.prompt || '').slice(0, 45000), initialItems = (Array.isArray(b.items) ? b.items : []).slice(0, 30).map(x => ({ role: ['user', 'assistant'].includes(x.role) ? x.role : 'developer', text: String(x.text).slice(0, 600) })), thread = (await call('thread/start', { cwd: '/work', ephemeral: true, sandbox: 'read-only', approvalPolicy: 'never', baseInstructions: String(b.base || prompt).slice(0, 45000) })).thread.id;
+  const prompt = String(b.prompt || '').slice(0, 45000), initialItems = (Array.isArray(b.items) ? b.items : []).slice(0, 40).map(x => ({ role: ['user', 'assistant'].includes(x.role) ? x.role : 'developer', text: String(x.text).slice(0, 13000) })), thread = (await call('thread/start', { cwd: '/work', ephemeral: true, sandbox: 'read-only', approvalPolicy: 'never', baseInstructions: String(b.base || prompt).slice(0, 45000) })).thread.id;
   const k = { id: c.randomUUID(), who: String(b.who), thread }; const got = new Promise((ok, no) => { k.ok = ok; k.no = no; });
   calls.set(k.id, k); byThread.set(thread, k); k.late = setTimeout(() => end(k), LONG); k.late.unref(); const slow = setTimeout(() => k.no(Error('brain')), 15000);
   try {
