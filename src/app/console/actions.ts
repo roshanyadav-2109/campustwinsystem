@@ -130,7 +130,10 @@ export async function resetModules(formData: FormData) {
   const id = Number(formData.get("id"));
   const kind = String(formData.get("kind") || "school") === "university" ? "university" : "school";
   if (!id) return;
-  await admin.from(kind).update({ module_overrides: {} }).eq("id", id);
+  // the features switched off one by one (1181) stay as they are: they have their own page
+  const { data: now } = await admin.from(kind).select("module_overrides").eq("id", id).single();
+  const keep = Object.fromEntries(Object.entries((now?.module_overrides as Record<string, boolean> | null) ?? {}).filter(([k]) => k.startsWith("closed:")));
+  await admin.from(kind).update({ module_overrides: keep }).eq("id", id);
   refreshBrand();
   revalidatePath("/console");
 }

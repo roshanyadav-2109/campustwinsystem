@@ -1,4 +1,5 @@
 import "server-only";
+import { closedPages, stopIfClosed } from "@/lib/features";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -11,6 +12,8 @@ export const ORG_COOKIE = "fin_org";
 export type Org = { id: string; name: string };
 export type Role = "admin" | "accountant" | "viewer";
 export type Ctx = {
+  /** Pages our console has switched off here (1181); menus leave them out, src/lib/features.ts stops them. */
+  closed: string[];
   db: Awaited<ReturnType<typeof createClient>>;
   userId: string;
   email: string | null;
@@ -75,7 +78,10 @@ const loadCtx = cache(async (): Promise<Ctx> => {
     status: bill.status ?? null, writable: bill.writable !== false, planName: bill.plan_name ?? null,
     trialDaysLeft: bill.trial_days_left ?? null, platformOwner: !!bill.platform_owner,
   };
+  const closed = await closedPages(org.id);
+  await stopIfClosed(closed);
   return {
+    closed,
     db, userId, email: (claims?.claims?.email as string | undefined) ?? null, org, orgs,
     role: r, canWrite: (r === "admin" || r === "accountant") && billing.writable, isAdmin: r === "admin", setUp: !!c.set_up,
     // A missing key means the old behaviour (before the Basic migration).

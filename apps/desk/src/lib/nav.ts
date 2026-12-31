@@ -1,3 +1,4 @@
+import { isClosed } from "@/lib/closed";
 import type { Ctx } from "@/lib/context";
 import type { IconName } from "@/components/icons";
 
@@ -15,7 +16,7 @@ const admin = (c: Ctx) => c.setUp && (c.isOwner || c.isDeskAdmin || c.isAdmin);
 const anyAdmin = (c: Ctx) => c.isOwner || c.isDeskAdmin || c.isAdmin;
 const itSetUp = (c: Ctx) => c.it && c.setUp;
 
-export const NAV: NavEntry[] = [
+const LINES: NavEntry[] = [
   { href: "/home", icon: "home", label: "Home", exact: true, show: (c) => !c.itOnly },
   { href: "/it", icon: "home", label: "Home", exact: true, show: (c) => c.itOnly },
   { href: "/tickets", icon: "announcements", label: "Requests", also: ["/queues", "/canned", "/mail"], show: staff },
@@ -41,7 +42,7 @@ export const NAV: NavEntry[] = [
 // The Settings page: every set-up page once, under plain headings. The label is also the title of the page it opens
 // (components/settings-title.tsx), so the two can never differ. `show` says who sees the line; each page still guards itself.
 export type SettingsItem = { href: string; label: string; what: string; show: (c: Ctx) => boolean };
-export const SETTINGS: { title: string; items: SettingsItem[] }[] = [
+const SETTING_LINES: { title: string; items: SettingsItem[] }[] = [
   { title: "Requests", items: [
     { href: "/settings/types", label: "Request types", what: "What people can ask for", show: (c) => admin(c) || itSetUp(c) },
     { href: "/settings/forms", label: "Forms", what: "Extra questions for a request type", show: (c) => admin(c) || itSetUp(c) },
@@ -87,6 +88,11 @@ export const SETTINGS: { title: string; items: SettingsItem[] }[] = [
     { href: "/console", label: "Eternity console", what: "Desk customers, plans and invoices", show: (c) => c.billing.platformOwner },
   ] },
 ];
+
+// A line switched off for the institution (1181) is left out.
+const unlessClosed = <T extends { href: string; show: (c: Ctx) => boolean }>(e: T): T => ({ ...e, show: (c: Ctx) => !isClosed(c.closed, e.href) && e.show(c) });
+export const NAV = LINES.map(unlessClosed);
+export const SETTINGS = SETTING_LINES.map((g) => ({ ...g, items: g.items.map(unlessClosed) }));
 
 /** Page titles under Settings, from the same list the Settings page shows. */
 export const SETTINGS_TITLES: Record<string, string> = Object.fromEntries(SETTINGS.flatMap((g) => g.items.map((i) => [i.href, i.label])));

@@ -1,3 +1,4 @@
+import { isClosed } from "@/lib/closed";
 import type { Ctx } from "@/lib/context";
 import type { IconName } from "@/components/icons";
 import { isCashierOnly } from "@/lib/roles";
@@ -216,26 +217,28 @@ export type MenuArea = { id: string; label: string; icon: IconName; href: string
 export type FeeEd = { campuses: number; higher_ed: boolean } | null;
 
 const plain = (p: NavPage): MenuTab => ({ href: p.href, label: p.label, ...(p.exact && { exact: true }), ...(p.ed && { ed: true as const }) });
+// for this person, and not switched off for the institution
+const opens = (p: NavPage, c: Ctx) => p.show(c) && !isClosed(c.closed, p.href);
 const edOk = (p: NavPage, ed: FeeEd | undefined) => !p.ed || ed === undefined || (!!ed && (p.ed === "higher_ed" ? ed.higher_ed : ed.campuses > 0));
 
 export const settingsFor = (c: Ctx, ed: FeeEd): SettingsGroup[] =>
-  SETTINGS.map((g) => ({ name: g.name, pages: g.pages.filter((p) => p.show(c) && edOk(p, ed)) })).filter((g) => g.pages.length);
+  SETTINGS.map((g) => ({ name: g.name, pages: g.pages.filter((p) => opens(p, c) && edOk(p, ed)) })).filter((g) => g.pages.length);
 
 // The fee edition costs a database call, so only the fee layout (which draws the tabs of Fees) and the Settings page pass `ed`;
 // without it every page is kept, for the menu to know which area an open page belongs to.
 export function areaFor(c: Ctx, id: string, ed?: FeeEd): MenuArea | null {
   const a = AREAS.find((x) => x.id === id);
   if (!a) return null;
-  const pages = a.pages.filter((p) => p.show(c) && edOk(p, ed));
+  const pages = a.pages.filter((p) => opens(p, c) && edOk(p, ed));
   if (!pages.length) return null;
-  const sub = pages.filter((p) => SUB[p.href] && SUB[p.href].id !== a.id).map((p) => ({ label: SUB[p.href].label, href: p.href, tabs: SUB[p.href].pages.filter((x) => x.show(c)).map(plain) }));
+  const sub = pages.filter((p) => SUB[p.href] && SUB[p.href].id !== a.id).map((p) => ({ label: SUB[p.href].label, href: p.href, tabs: SUB[p.href].pages.filter((x) => opens(x, c)).map(plain) }));
   // one page only: the menu says that page's name, so the menu word and the page title are the same
   return { id: a.id, label: pages.length === 1 ? pages[0].label : a.label, icon: a.icon, href: pages[0].href, tabs: pages.map(plain), ...(sub.length && { sub }) };
 }
 
 export function menuFor(c: Ctx): MenuArea[] {
-  const settings: MenuArea = { id: "settings", label: "Settings", icon: "settings", href: "/settings", tabs: SETTINGS.flatMap((g) => g.pages).filter((p) => p.show(c)).map(plain) };
-  const flat = (l: (NavPage & { icon: IconName })[]): MenuArea[] => l.filter((p) => p.show(c)).map((p) => ({ id: p.href, label: p.label, icon: p.icon, href: p.href, tabs: [plain(p)] }));
+  const settings: MenuArea = { id: "settings", label: "Settings", icon: "settings", href: "/settings", tabs: SETTINGS.flatMap((g) => g.pages).filter((p) => opens(p, c)).map(plain) };
+  const flat = (l: (NavPage & { icon: IconName })[]): MenuArea[] => l.filter((p) => opens(p, c)).map((p) => ({ id: p.href, label: p.label, icon: p.icon, href: p.href, tabs: [plain(p)] }));
   if (c.itOnly) return flat(IT_ONLY);
   // without books the fee overview is the first page
   const homeHref = !c.books && c.feesReady && c.hasAny(["owner", "finance_head", "accountant", "approver", "auditor", "viewer"]) ? "/fees" : "/home";

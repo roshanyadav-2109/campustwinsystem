@@ -15,7 +15,7 @@ async function Rail() {
       {can(u, "inst.list", "billing.view", "accounts", "links.view", "tickets.all", "tickets.assigned", "closures") && (
         <RailLink href={can(u, "inst.list") ? "/console/institutions" : can(u, "billing.view") ? "/console/plans" : can(u, "accounts") ? "/console/accounts" : "/console/tickets"}
           icon={<Icon name="institution" size={20} />} label="Institutions"
-          also={["/console/institutions", "/console/school", "/console/university", "/console/new", "/console/plans", "/console/accounts", "/console/links", "/console/tickets", "/console/closures"]} />
+          also={["/console/features", "/console/institutions", "/console/school", "/console/university", "/console/new", "/console/plans", "/console/accounts", "/console/links", "/console/tickets", "/console/closures"]} />
       )}
       {can(u, "sales.all", "sales.own") && <RailLink href="/console/sales" icon={<Icon name="briefcase" size={20} />} label="Sales" />}
       {can(u, "money.view", "golive") && <RailLink href="/console/billing" icon={<Icon name="fees" size={20} />} label="Billing" />}

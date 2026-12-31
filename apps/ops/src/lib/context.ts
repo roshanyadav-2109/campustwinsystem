@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import "server-only";
+import { closedPages, stopIfClosed } from "@/lib/features";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -28,6 +29,8 @@ export type School = {
 export type Institution = { schoolId: number; slug: string; name: string };
 
 export type OpsCtx = {
+  /** Pages our console has switched off here (1181); menus leave them out, src/lib/features.ts stops them. */
+  closed: string[];
   db: Awaited<ReturnType<typeof createClient>>;
   userId: string;
   email: string | null;
@@ -122,7 +125,10 @@ export const getOpsCtx = cache(async (): Promise<OpsCtx> => {
   }));
   const modules = Object.fromEntries(AREAS.map((a) => [a, nav.modules?.[a] !== false])) as Record<OpsArea, boolean>;
   const trustGroups: GroupRef[] = Array.isArray(groupsRaw) ? (groupsRaw as GroupRef[]) : [];
+  const closed = await closedPages(typeof nav.org_id === "string" ? nav.org_id : null);
+  await stopIfClosed(closed);
   return {
+    closed,
     db,
     userId,
     email: (claims?.claims?.email as string | undefined) ?? null,

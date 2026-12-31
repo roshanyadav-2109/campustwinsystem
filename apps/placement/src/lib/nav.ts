@@ -1,3 +1,4 @@
+import { isClosed } from "@/lib/closed";
 import type { Ctx } from "@/lib/context";
 import type { IconName } from "@/components/icons";
 import { navB } from "@/lib/nav-b";
@@ -46,5 +47,6 @@ const itNav: NavEntry[] = [
 
 export const NAV: NavEntry[] = (() => {
   const seen = new Set<string>();
-  return [...coreNav, ...navB, ...navC, ...navD, ...navE, ...navLinkD, ...tailNav, ...itNav].filter((e) => !seen.has(e.href) && !!seen.add(e.href));
+  return [...coreNav, ...navB, ...navC, ...navD, ...navE, ...navLinkD, ...tailNav, ...itNav].filter((e) => !seen.has(e.href) && !!seen.add(e.href))
+    .map((e) => ({ ...e, show: (c: Ctx) => !isClosed(c.closed, e.href) && e.show(c) }));   // not when switched off for the institution (1181)
 })();

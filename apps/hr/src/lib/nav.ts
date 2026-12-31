@@ -1,3 +1,4 @@
+import { isClosed } from "@/lib/closed";
 import type { Ctx } from "@/lib/context";
 import type { IconName } from "@/components/icons";
 
@@ -25,7 +26,7 @@ export function menuFor(c: Ctx): Menu {
   const placed = new Set<string>();
   // An area with the pages this person may open; a page already placed elsewhere is left out.
   const area = (icon: IconName, label: string, rules: Rule[], settings?: boolean): NavArea | null => {
-    const pages = rules.filter((r) => r.when !== false && !placed.has(r.href)).map(({ href, label, also, more }) => ({ href, label, also, more }));
+    const pages = rules.filter((r) => r.when !== false && !placed.has(r.href) && !isClosed(c.closed, r.href)).map(({ href, label, also, more }) => ({ href, label, also, more }));
     pages.forEach((p) => placed.add(p.href));
     return pages.length ? { icon, label, pages, settings } : null;
   };
@@ -213,5 +214,5 @@ export function settingsGroups(c: Ctx): { label: string; pages: NavPage[] }[] {
       { href: "/it/tickets", label: "Ask Eternity for help", when: c.isOwner && !c.it },
     ] },
   ];
-  return groups.map((g) => ({ label: g.label, pages: g.pages.filter((p) => p.when !== false).map(({ href, label }) => ({ href, label })) })).filter((g) => g.pages.length);
+  return groups.map((g) => ({ label: g.label, pages: g.pages.filter((p) => p.when !== false && !isClosed(c.closed, p.href)).map(({ href, label }) => ({ href, label })) })).filter((g) => g.pages.length);
 }

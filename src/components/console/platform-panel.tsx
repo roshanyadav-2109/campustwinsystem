@@ -43,13 +43,14 @@ export function PlatformPanel({ perms, universities, schools, addresses = [] }: 
     );
   }
 
-  if (p.startsWith("/console/institutions") || p.startsWith("/console/new") || p.startsWith("/console/plans") || p.startsWith("/console/accounts") || p.startsWith("/console/links") || p.startsWith("/console/closures") || p.startsWith("/console/tickets")) {
+  if (p.startsWith("/console/institutions") || p.startsWith("/console/new") || p.startsWith("/console/features") || p.startsWith("/console/plans") || p.startsWith("/console/accounts") || p.startsWith("/console/links") || p.startsWith("/console/closures") || p.startsWith("/console/tickets")) {
     return (
       <>
         <Title>Institutions</Title>
         <div className="space-y-0.5">
           {has("inst.list") && <PanelLink href="/console/institutions" icon="institution" label="All institutions" meta={all.length ? String(all.length) : undefined} />}
           {has("inst.manage") && <PanelLink href="/console/new" icon="new" label="New institution" />}
+          {has("features.view") && <PanelLink href="/console/features" icon="settings" label="Features" />}
           {has("billing.view") && <PanelLink href="/console/plans" icon="overview" label="Plans" />}
           {has("accounts") && <PanelLink href="/console/accounts" icon="institution" label="Accounts" />}
           {has("links.view") && <PanelLink href="/console/links" icon="pulse" label="Product links" />}

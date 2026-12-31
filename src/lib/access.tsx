@@ -1,5 +1,6 @@
 import { getSession } from "@/lib/session";
 import { canOpen, soonTitle, type NavRole } from "@/lib/nav";
+import { pageClosed } from "@/core/routes";
 import type { Edition } from "@/core/edition";
 import { EmptyState } from "@/components/ui/empty";
 
@@ -20,6 +21,7 @@ export async function guardTab(href: string): Promise<React.ReactNode | null> {
   if (session && roleCanOpen(session.navRole, href, session.school.modules, session.school.edition, session.accessTypes)) return null;
   const soon = session && soonTitle(session.navRole, href, session.school.modules, session.school.edition, session.accessTypes);
   if (soon) return <EmptyState art={href.startsWith("/dashboard/transport") ? "coming-soon-transport" : "coming-soon"} title={soon} hint="Your institution will tell you when it starts. Until then, nothing changes in how you do this today." />;
+  if (session && pageClosed(href, session.school.modules)) return <EmptyState art="coming-soon" title="Not switched on for your institution" hint="Use the menu to open your other pages." />;
   if (session) { const { logAccess } = await import("@/lib/access-log"); await logAccess("refused", "Page", href); }
   return (
     <EmptyState

@@ -59,6 +59,8 @@ export async function proxy(request: NextRequest) {
 }
 
 async function inner(request: NextRequest, devKey: string) {
+  // the page asked for, for the feature switches (src/lib/features.ts); always written here, so a browser cannot choose it
+  request.headers.set("x-page", request.nextUrl.pathname);
   let response = NextResponse.next({ request });
   const domain = cookieDomain(request.headers.get("host"));
 

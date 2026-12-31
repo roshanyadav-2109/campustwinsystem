@@ -1,4 +1,5 @@
 import "server-only";
+import { closedPages, stopIfClosed } from "@/lib/features";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -14,6 +15,8 @@ export type Org = { id: string; name: string };
 export type OfficeRole = "tpo_head" | "coordinator" | "faculty_coordinator" | "viewer" | null;
 export type BillingState = { status: string | null; writable: boolean; planName: string | null; trialDaysLeft: number | null; platformOwner: boolean };
 export type Ctx = {
+  /** Pages our console has switched off here (1181); menus leave them out, src/lib/features.ts stops them. */
+  closed: string[];
   db: Awaited<ReturnType<typeof createClient>>;
   userId: string;
   email: string | null;
@@ -86,7 +89,10 @@ export const getCtx = cache(async (): Promise<Ctx> => {
   };
   const role = (c.role ?? null) as OfficeRole;
   const b = c.brand ?? {};
+  const closed = await closedPages(org.id);
+  await stopIfClosed(closed);
   return {
+    closed,
     db, userId, email: (claims?.claims?.email as string | undefined) ?? null, org, orgs,
     role, roles, hasAny: (l) => l.some((x) => roles.includes(x)),
     isOwner: roles.includes("owner"),

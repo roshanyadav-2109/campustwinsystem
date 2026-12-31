@@ -67,6 +67,8 @@ export async function proxy(request: NextRequest) {
 }
 
 async function inner(request: NextRequest, devKey: string) {
+  // the page asked for, for the feature switches (src/lib/features.ts); always written here, so a browser cannot choose it
+  request.headers.set("x-page", request.nextUrl.pathname);
   let response = NextResponse.next({ request });
   // a registered tablet keeps its session on this address only (never shared with the other products)
   const tablet = request.cookies.has(TABLET_COOKIE);

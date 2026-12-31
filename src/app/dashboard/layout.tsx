@@ -1,3 +1,4 @@
+import { ClosedLinks } from "@/components/closed-links";
 import { twinOn } from "@/lib/voice";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -109,6 +110,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const call = voice ? { me: session.userId, kids: kids.map((k) => ({ id: k.id, name: k.full_name })), child: kids.find((k) => k.id === chosen)?.id ?? kids[0]?.id ?? null, phone: await onPhone(), live: voice.test && !voice.ready } : null;
   return (
     <I18nProvider locale={locale} edition={session.school.edition}>
+    <ClosedLinks modules={session.school.modules} />
     <AppShell name={session.fullName} photo={session.photo} gender={session.gender} role={session.navRole as NavRole} types={session.accessTypes} trim={trim} roleLabel={roleLabel} modules={session.school.modules} edition={session.school.edition} institutions={institutions} brand={{ name: session.school.name, place: session.school.place, logo: session.school.logoUrl, monogram: session.school.monogram }} university={university} unread={typeof unread === "number" ? unread : 0} talkName={session.school.talkName} talkHref={talkRedirect(host, session.school.talkHost, "/")} switchView={session.switchView} opsHref={session.opsAccess ? goOps() : null} away={session.role === "staff" && !session.support ? opsAway(session.opsAreas) : []} opsPages={session.role === "staff" && !session.support ? opsOnly(session.opsAreas) : undefined} slug={session.school.slug} twin={twin} call={call}>
       {session.support && (
         <div className="mb-5 rounded-[8px] bg-[#FFF8E1] px-4 py-2.5 text-[13px] text-ink-900">

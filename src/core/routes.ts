@@ -2,6 +2,7 @@
 // editions it belongs to, where it sits in the menu, and whether it shows in
 // the menu at all. The side menu AND the page guard both read this list, so a
 // page leaving the menu (for example into Settings) never locks it by accident.
+import { isClosed } from "@/core/closed";
 import type { IconComponent } from "@/components/icons";
 import type { Edition } from "@/core/edition";
 
@@ -67,13 +68,20 @@ export function editionOn(route: RouteDef, edition: Edition | undefined): boolea
 // (the database gives it read rules and no write rules), plus pages listed for it.
 const opensFor = (r: RouteDef, role: NavRole) => r.roles.includes(role) || (role === "management" && (r.roles.includes("principal") || r.roles.includes("office")));
 
+// Pages switched off one by one in our console (1181) travel beside the modules as "closed:<page>".
+export const closedPages = (enabled?: Record<string, boolean>) => Object.keys(enabled ?? {}).filter((k) => k.startsWith("closed:")).map((k) => k.slice(7));
+/** Has our console switched this page off for the institution? */
+export const pageClosed = (href: string, enabled?: Record<string, boolean>) => isClosed(closedPages(enabled), href);
+
 export function openableRoutes(routes: RouteDef[], role: NavRole, enabled?: Record<string, boolean>, edition?: Edition, types: string[] = []): RouteDef[] {
-  return routes.filter((r) => (opensFor(r, role) || !!r.types?.some((t) => types.includes(t))) && moduleOn(r.module, enabled) && editionOn(r, edition));
+  const closed = closedPages(enabled);
+  return routes.filter((r) => (opensFor(r, role) || !!r.types?.some((t) => types.includes(t))) && moduleOn(r.module, enabled) && editionOn(r, edition) && !isClosed(closed, r.href));
 }
 
 /** Pages this role would open here, whose module is not on yet. */
 export function soonRoutes(routes: RouteDef[], role: NavRole, enabled?: Record<string, boolean>, edition?: Edition, types: string[] = []): RouteDef[] {
-  return routes.filter((r) => (opensFor(r, role) || !!r.types?.some((t) => types.includes(t))) && !!moduleSoon(r.module, enabled) && editionOn(r, edition));
+  const closed = closedPages(enabled);
+  return routes.filter((r) => (opensFor(r, role) || !!r.types?.some((t) => types.includes(t))) && !!moduleSoon(r.module, enabled) && editionOn(r, edition) && !isClosed(closed, r.href));
 }
 
 /** The side menu: openable pages that are listed, one entry per address, and the one main page of a module coming soon. */

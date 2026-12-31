@@ -19,6 +19,7 @@ export const MATRIX: { section: string; cell: (p: Set<string>) => string }[] = [
   { section: "Institutions: list", cell: (p) => (p.has("inst.all") ? "All" : p.has("inst.assigned") ? "Assigned" : p.has("inst.list") ? "Names and status" : "") },
   { section: "Institutions: data inside", cell: (p) => (p.has("inst.all") ? "All" : p.has("inst.assigned") ? "Assigned (logged)" : "") },
   { section: "Institutions: create, suspend, change", cell: (p) => (p.has("inst.manage") ? "Yes" : p.has("inst.setup") ? "Set-up of assigned" : p.has("inst.assigned") ? "With the institution's permission" : "") },
+  { section: "Features: on and off", cell: (p) => (p.has("features.manage") ? (p.has("inst.all") ? "Change" : "Change, assigned") : p.has("features.view") ? "View, assigned" : "") },
   { section: "Plans", cell: (p) => (p.has("billing.manage") ? "Change" : p.has("billing.view") ? "View" : "") },
   { section: "Accounts and plan requests", cell: (p) => (p.has("accounts") ? "Change" : "") },
   { section: "Product links", cell: (p) => (p.has("links.manage") ? "Change" : p.has("links.view") ? "View" : "") },

@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import "server-only";
+import { closedPages, stopIfClosed } from "@/lib/features";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -13,6 +14,8 @@ export type Org = { id: string; name: string };
 export type Brand = { name: string; colour: string; hasLogo: boolean; logoVersion: number; sub: string | null };
 export type BillingState = { status: string | null; writable: boolean; planName: string | null; trialDaysLeft: number | null; platformOwner: boolean };
 export type Ctx = {
+  /** Pages our console has switched off here (1181); menus leave them out, src/lib/features.ts stops them. */
+  closed: string[];
   db: Awaited<ReturnType<typeof createClient>>;
   userId: string;
   email: string | null;
@@ -102,7 +105,10 @@ const loadCtx = cache(async (): Promise<Ctx> => {
     ? (((await loose(db).rpc("group_mine", { p_org: org.id }).then((r) => r.data, () => null)) ?? []) as GroupRef[])
     : [];
 
+  const closed = await closedPages(org.id);
+  await stopIfClosed(closed);
   return {
+    closed,
     db,
     userId,
     email: (claims?.claims?.email as string | undefined) ?? null,

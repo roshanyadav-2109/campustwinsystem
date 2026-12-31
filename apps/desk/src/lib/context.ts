@@ -1,4 +1,5 @@
 import "server-only";
+import { closedPages, stopIfClosed } from "@/lib/features";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -12,6 +13,8 @@ export type Org = { id: string; name: string };
 export type Role = "admin" | "agent";
 export type BillingState = { status: string | null; writable: boolean; planName: string | null; trialDaysLeft: number | null; platformOwner: boolean };
 export type Ctx = {
+  /** Pages our console has switched off here (1181); menus leave them out, src/lib/features.ts stops them. */
+  closed: string[];
   db: Awaited<ReturnType<typeof createClient>>;
   userId: string;
   email: string | null;
@@ -77,7 +80,10 @@ export const getCtx = cache(async (): Promise<Ctx> => {
   const groups: GroupRef[] = r === "admin" || roles.some((x) => ["owner", "desk_admin", "team_lead", "viewer"].includes(x))
     ? (((await loose(db).rpc("group_mine", { p_org: org.id }).then((x) => x.data, () => null)) ?? []) as GroupRef[])
     : [];
+  const closed = await closedPages(org.id);
+  await stopIfClosed(closed);
   return {
+    closed,
     db, userId, email: (claims?.claims?.email as string | undefined) ?? null, org, orgs,
     role: r, isAdmin: r === "admin", setUp: !!c.set_up, publicCode: c.public_code ?? null,
     roles, hasAny: (l) => l.some((x) => roles.includes(x)),

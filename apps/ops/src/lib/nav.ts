@@ -1,3 +1,4 @@
+import { isClosed } from "@/lib/closed";
 import { tabletPathOk } from "@/lib/device-signin";
 import { has, seesArea, unitsOf, writesArea, type OpsCtx } from "@/lib/context";
 import { seesDesk, seesGate } from "@/lib/frontdesk/scope";
@@ -21,7 +22,7 @@ export function menuFor(c: OpsCtx): Menu {
   const placed = new Set<string>();
   // An area with the pages this person may open; a page already placed elsewhere is left out. A tablet has only its own kind's pages.
   const area = (icon: IconName, label: string, rules: Rule[], settings?: boolean): NavArea | null => {
-    const pages = rules.filter((r) => r.when !== false && !placed.has(r.href) && (!c.device || tabletPathOk(c.device.kind, r.href)))
+    const pages = rules.filter((r) => r.when !== false && !isClosed(c.closed, r.href) && !placed.has(r.href) && (!c.device || tabletPathOk(c.device.kind, r.href)))
       .map(({ href, label: l, icon: i, also, more }) => ({ href, label: l, icon: i, also, more }));
     pages.forEach((p) => placed.add(p.href));
     return pages.length ? { icon, label, pages, settings } : null;

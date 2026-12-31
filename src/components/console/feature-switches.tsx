@@ -1,5 +1,6 @@
 import type { SoonModule } from "@/core/routes";
 import { resetModules, setModuleState } from "@/app/console/actions";
+import Link from "@/components/ui/hover-link";
 import { Section, btnGhost } from "@/components/console/ui";
 
 // Which features an institution has (owner, 27 Dec 2026: set from the console, each institution different).
@@ -20,9 +21,9 @@ export function FeatureSwitches({ id, kind, modules, overrides, locked = false }
 }) {
   return (
     <Section title="Features" desc={locked ? "This campus follows its university. Change them on the university." : "What this institution uses now. The rest stays in the menu and says coming soon."} flush
-      right={!locked && Object.keys(overrides).length ? (
+      right={<span className="flex items-center gap-2"><Link href={`/console/features?${kind}=${id}`} className={btnGhost}>All features</Link>{!locked && Object.keys(overrides).some((k) => !k.startsWith("closed:")) ? (
         <form action={resetModules}><input type="hidden" name="id" value={id} /><input type="hidden" name="kind" value={kind} /><button className={btnGhost}>Reset to plan</button></form>
-      ) : undefined}>
+      ) : null}</span>}>
       <ul className="divide-y divide-cx-line">
         {FEATURES.map((f) => {
           const now = modules[f.key] ? "on" : "soon";
