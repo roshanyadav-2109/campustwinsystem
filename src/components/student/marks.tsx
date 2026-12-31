@@ -110,6 +110,8 @@ export function StudentMarks({ title, data, standing, year, years, family, stude
 
         {tables.map((y) => (
           <Records key={y.id} title={tables.length > 1 ? y.name : t("report.marks")} named={tables.length > 1} rows={y.rows.filter((r) => listed(r.code))} rowKey={(r) => r.key} name={(r) => r.name} none="" page={30} open={open} onOpen={press}
+            phone={(r) => { const by = r.last.delta == null || r.last.prev == null ? 0 : one(Number(r.last.delta)); return { title: r.name, line: r.last.band && `Grade ${r.last.band}`, act: "View",
+              chips: [...y.heads.map((h) => { const m = r.at.get(h.key); return m && { text: `${h.head} ${m.percent}%`, tone: m.percent < LOW ? "bad" as const : undefined }; }), Math.abs(by) >= 1 && { text: `${by > 0 ? "Up" : "Down"} ${Math.abs(by)}`, tone: by > 0 ? "good" : "bad" }] }; }}
             cols={[
               { head: t("common.subject"), cell: (r) => r.name, lead: true },
               ...y.heads.map((h) => ({ head: h.head, align: "c" as const, cell: (r: Row) => { const m = r.at.get(h.key); return m ? <Figure n={m.percent} /> : ""; } })),

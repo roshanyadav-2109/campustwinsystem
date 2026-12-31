@@ -144,6 +144,7 @@ export function StudentExams({ higherEd, parent, family, kid, sessions, papers, 
 
       {exam ? (
         <Records key={exam.id} title={exam.name} named={exams.length === 1} rows={mine} rowKey={(p) => String(p.id)} name={(p) => p.subject?.name ?? "Paper"} none="" page={40}
+          phone={(p) => ({ title: p.subject?.name ?? "Paper", line: [hours(p), p.note].filter(Boolean).join(", "), chips: [{ text: day(p.exam_date) }, { text: `${p.max_marks} marks` }, barred.has(p.subject_id) && { text: "Debarred", tone: "bad" }] })}
           cols={[
             { head: "Day", cell: (p) => day(p.exam_date), width: "20%" },
             { head: "Time", cell: hours, width: "22%" },
@@ -175,6 +176,7 @@ export function StudentExams({ higherEd, parent, family, kid, sessions, papers, 
 
       {absences.length > 0 && (
         <Records title="Absent in an exam" named rows={absences} rowKey={absKey} name={(a) => a.papers ?? "Paper"} none="" open={open} onOpen={show}
+          phone={(a) => ({ title: a.papers ?? "Paper", line: absState(a, true), act: a.can_ask && canAsk && !a.request_id ? "Send proof" : "View", chips: [{ text: day(a.exam_date) }, { text: clock(a.starts_at) }, { text: a.session_name }] })}
           cols={[
             { head: "Day", cell: (a) => day(a.exam_date), width: "16%" },
             { head: "Time", cell: (a) => clock(a.starts_at), width: "12%" },

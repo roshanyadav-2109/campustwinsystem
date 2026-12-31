@@ -16,7 +16,7 @@ export function ExamFilter({ sessions, sessionId, label = "Exam", param = "sessi
 export function TableHead({ id, title, children }: { id?: string; title: string; children?: React.ReactNode }) {
   return (
     <div id={id} className="mb-3 mt-9 flex min-h-[34px] scroll-mt-24 flex-wrap items-center gap-2">
-      <h2 className="mr-auto text-[15.5px] font-semibold leading-[22px]">{title}</h2>
+      <h2 className="t-h2 mr-auto">{title}</h2>
       {children}
     </div>
   );

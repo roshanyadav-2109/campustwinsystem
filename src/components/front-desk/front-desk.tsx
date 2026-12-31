@@ -178,6 +178,7 @@ export function HealthDesk({ visits }: { visits: HealthRow[] }) {
       <Card>
         <CardHeader title="Last 30 days" />
         <CardBody className="p-0">
+          {!visits.length && <p className="px-6 pb-6">No visits yet</p>}
           <table className="w-full text-[13px]"><tbody>{visits.map((v) => (
             <tr key={v.id} className="border-t border-hair first:border-t-0"><td className="px-4 py-1.5 tabular">{time(v.visited_at)}</td><td className="px-4 py-1.5 font-medium"><span className="flex items-center gap-3"><Face name={v.student?.full_name ?? ""} photo={v.student?.photo_path} gender={v.student?.gender} size={28} />{v.student?.full_name}</span></td>
               <td className="px-4 py-1.5">{v.complaint}</td><td className="px-4 py-1.5 text-ink-700">{v.action_taken}</td><td className="px-4 py-1.5">{v.sent_home ? "Sent home" : ""}</td></tr>))}

@@ -74,4 +74,6 @@
   :root:root:root:root:root .ct main .kc-ins-b > .ct-chart:has(.ct-plot) { flex: 1; display: grid; }
   :root:root:root:root:root .ct main .kc-ins-b > .ct-chart > .ct-plotwrap { height: 100%; grid-template-rows: minmax(0, 1fr) auto; }
   :root:root:root:root:root .ct main .kc-ins-b .ct-plot { min-height: 156px !important; }
+  /* a main button that waits for something is still seen as a button */
+  :root:root:root:root:root .ct main :is(.kc-btn-primary, .ct-btn-primary):is(:disabled, [aria-disabled="true"]):not([data-state="working"], [data-state="done"]) { background: #ffe5e3; color: #b3261e; }
 }

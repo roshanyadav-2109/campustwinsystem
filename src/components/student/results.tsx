@@ -262,6 +262,7 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
 
       {(cards.length > 0 || !held.length) && (
         <Records title="Marks by semester" rows={marks} rowKey={(m) => `m${m.result_id}`} name={(m) => `${m.name}, semester ${m.sem ?? ""}`} none="No results published yet" open={open} onOpen={show}
+          phone={(m) => ({ title: m.name, line: m.code, act: "View", chips: [{ text: `Grade ${gradeWord(m.grade)}`, tone: m.passed ? "good" : "bad" }, total(m) != null && { text: `Total ${outOf(total(m), allMax ?? totalMax(m))}` }, m.cia != null && { text: `Internal ${outOf(m.cia, ciaMax ?? m.cia_max)}` }, m.ese != null && { text: `External ${outOf(m.ese, eseMax ?? m.ese_max)}` }] })}
           filters={[{ key: "sem", label: "Semester", all: "All semesters", start: last ? String(last.semester_id) : "", options: [...bySem].reverse().map((c) => ({ value: String(c.semester_id), label: `Semester ${c.semester_no ?? ""}` })), test: (m, v) => String(m.semId) === v }]}
           cols={[
             { head: "Subject", cell: (m) => m.name, lead: true },
@@ -276,6 +277,7 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
       )}
       {backlogs.length > 0 && (
         <Records title="Backlogs" named rows={backlogs} rowKey={(b) => `b${b.course_id}`} name={(b) => b.course_name} none="" open={open} onOpen={show}
+          phone={(b) => ({ title: b.course_name, line: b.course_code, act: !mineOf(b) && sessionOf(b) ? "Apply" : "View", chips: [{ text: `Semester ${b.semester_no ?? ""}` }, { text: `${b.attempts} ${b.attempts === 1 ? "attempt" : "attempts"}` }, mineOf(b) ? (mineOf(b)!.fee_due ? { text: "Fee to pay", tone: "bad" } : { text: "Applied", tone: "good" }) : !sessionOf(b) && { text: "No exam open" }] })}
           cols={[
             { head: "Subject", cell: (b) => b.course_name, lead: true },
             { head: "Code", cell: (b) => b.course_code, width: "11%" },
@@ -288,6 +290,7 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
       )}
       {attempts.length > 0 && (
         <Records title="Supplementary results" named rows={attempts} rowKey={(a) => `${a.code}-${a.attempt}`} name={(a) => a.name} none=""
+          phone={(a) => ({ title: a.name, line: a.code, chips: [{ text: a.passed ? "Passed" : a.grade === "Ab" ? "Absent" : "Not passed", tone: a.passed ? "good" : "bad" }, { text: `Grade ${gradeWord(a.grade)}` }, { text: `Attempt ${a.attempt}` }] })}
           cols={[
             { head: "Subject", cell: (a) => a.name, lead: true },
             { head: "Code", cell: (a) => a.code, width: "18%" },
@@ -298,6 +301,7 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
       )}
       {asked.length > 0 && (
         <Records title="Revaluation requests" named rows={asked} rowKey={(r) => `r${r.id}`} name={(r) => `${kindWord(r.kind)}, ${markOf.get(r.result_id)?.name ?? ""}`} none="" open={open} onOpen={show}
+          phone={(r) => ({ title: markOf.get(r.result_id)?.name ?? kindWord(r.kind), line: reqState(r, true), act: "View", chips: [{ text: kindWord(r.kind) }, r.decided_at && { text: day(r.decided_at) }] })}
           cols={[
             { head: "Subject", cell: (r) => markOf.get(r.result_id)?.name, lead: true },
             { head: "Semester", cell: (r) => markOf.get(r.result_id)?.sem, align: "c", width: "9%" },
@@ -308,6 +312,7 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
       )}
       {showPapers && (
         <Records title="Transcripts" named rows={papers} rowKey={(p) => p.key} name={(p) => p.what} none="No transcripts yet" open={open} onOpen={show}
+          phone={(p) => ({ title: p.what, line: paperState(p, true), act: "View", chips: [{ text: day(p.at) }] })}
           right={!waiting && <Button size="sm" variant="subtle" aria-expanded={open === "transcript"} onClick={() => show("transcript")}>Ask for a transcript</Button>}
           cols={[
             { head: "Transcript", cell: (p) => p.what, lead: true },

@@ -170,9 +170,12 @@ export function StudentFees({ parent, student, family, bills, payments, letters,
           { head: "Still to pay", cell: (b) => (b.balance > 0 ? <b>{money(b.balance)}</b> : money(0)), align: "r", width: "12%" },
           { head: "Status", cell: (b) => billState(b), align: "c", width: "13%" },
         ]}
+        phone={(b) => ({ title: b.title, line: b.balance > 0 && b.paid > 0 ? `${money(b.paid)} paid of ${money(b.amount)}` : null, act: "View",
+          chips: [b.balance > 0 ? { text: `${money(b.balance)} to pay`, tone: "bad" } : { text: `${money(b.amount)} paid`, tone: "good" }, { text: `By ${day(b.dueDate)}` }, b.overdue && { text: "Late", tone: "bad" }] })}
         act={online && unpaid.length > 1 ? { head: "Pay online", cell: payButton, width: "15%" } : undefined} />
       {payments.length > 0 && (
         <Records title="Payments and receipts" named rows={payments} rowKey={(p) => `p${p.id}`} name={(p) => `receipt ${p.receiptNo}`} none="" page={8} open={open} onOpen={show}
+          phone={(p) => ({ title: p.invoiceTitle, line: <>{p.receiptNo}{(p.status !== "valid" || p.kind !== "payment" || p.chequeStatus === "received") && <span className="mt-1 block">{payState(p, true)}</span>}</>, act: "View", chips: [{ text: signed(p) }, { text: day(p.paidOn) }, { text: MODE_LABEL[p.mode] ?? p.mode }] })}
           cols={[
             { head: "Paid on", cell: (p) => day(p.paidOn), width: "17%" },
             { head: "For", cell: (p) => p.invoiceTitle, lead: true },
@@ -185,6 +188,7 @@ export function StudentFees({ parent, student, family, bills, payments, letters,
       )}
       {proofs.rows.length > 0 && (
         <Records title="Payment proofs" named rows={proofs.rows} rowKey={(p) => `q${p.id}`} name={(p) => `payment proof ${p.reference}`} none="" page={8} open={open} onOpen={show}
+          phone={(p) => ({ title: p.titles.join(", "), line: proofState(p, true), act: "View", chips: [{ text: money(p.amount) }, { text: day(p.paid_on) }, { text: p.reference }] })}
           cols={[
             { head: "Paid on", cell: (p) => day(p.paid_on), width: "17%" },
             { head: "For", cell: (p) => p.titles.join(", "), lead: true },
@@ -195,6 +199,7 @@ export function StudentFees({ parent, student, family, bills, payments, letters,
       )}
       {letters && (
         <Records title="Fee letters" named rows={letters} rowKey={(l) => `l${l.id}`} name={(l) => PURPOSE_LABEL[l.purpose]} open={open} onOpen={show} none="No fee letters yet."
+          phone={(l) => ({ title: PURPOSE_LABEL[l.purpose], line: letterState(l, true), act: "View", chips: [!!l.addressedTo && { text: l.addressedTo }, { text: day(l.createdAt) }] })}
           right={!waiting && <Button size="sm" variant="subtle" aria-expanded={open === "ask"} onClick={() => show("ask")}>Ask for a fee letter</Button>}
           cols={[
             { head: "For", cell: (l) => PURPOSE_LABEL[l.purpose], lead: true },

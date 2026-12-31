@@ -81,7 +81,7 @@ export default async function FrontDeskPage({ searchParams }: { searchParams: SP
   return (
     <div className="space-y-4">
       <PageHeader title="Front desk" description={schoolOnly ? "Visitors, early pick-ups and the health room. Parents are told." : "Visitors and the health room."} />
-      <div className="flex gap-1.5">{tab("visitors", "Visitors")}{schoolOnly && tab("passes", "Gate passes")}{tab("health", "Health room")}{schoolOnly && tab("medicines", "Medicines")}</div>
+      <div className="ph-tabs flex gap-1.5">{tab("visitors", "Visitors")}{schoolOnly && tab("passes", "Gate passes")}{tab("health", "Health room")}{schoolOnly && tab("medicines", "Medicines")}</div>
       {body}
     </div>
   );

@@ -100,7 +100,16 @@ export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [
               </tbody>
             </table>
           </div>
-          {phone && onOpen ? <ul className="ph-list lg:hidden">{shown.map((r) => <li key={rowKey(r)}><button type="button" onClick={() => onOpen(rowKey(r))}><BlockInside {...phone(r)} /></button></li>)}</ul> : <ul className="space-y-3 lg:hidden">
+          {phone ? <ul className="ph-list lg:hidden">{shown.map((r) => {
+            const own = act?.cell(r), choose = can.length > 1 && tick!.can(r), key = rowKey(r);
+            return (
+              <li key={key} className={own || choose ? "is-more" : undefined}>
+                {onOpen ? <button type="button" className="ph-in" onClick={() => onOpen(key)}><BlockInside {...phone(r)} /></button> : <div className="ph-in"><BlockInside {...phone(r)} /></div>}
+                {choose && <div className="ph-under"><Checkbox label="Choose" checked={tick!.on.has(key)} onChange={() => flip(r)} /></div>}
+                {own && <div className="ph-under">{own}</div>}
+              </li>
+            );
+          })}</ul> : <ul className="space-y-3 lg:hidden">
             {shown.map((r) => {
               const body = (
                 <>

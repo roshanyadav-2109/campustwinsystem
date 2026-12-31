@@ -47,10 +47,13 @@ export function StaffLeave({ title, leaves, notices, today, higherEd }: { title:
           { key: "status", label: "Show", all: "All", start: waiting ? "pending" : "", options: Object.entries(WORD).map(([value, label]) => ({ value, label })), test: (r, v) => r.status === v },
           ...(higherEd ? [{ key: "kind", label: "Kind", all: "All", options: Object.entries(KIND).map(([value, label]) => ({ value, label })), test: (r: Row, v: string) => r.kind === v }] : []),
         ]}
+        phone={(r) => ({ title: r.student, pic: <Face name={r.student} photo={r.photo} gender={r.gender} size={40} />, line: r.reason, act: r.waiting ? "Decide" : "View",
+          chips: [{ text: r.dates }, higherEd && { text: r.type }, !r.waiting && { text: WORD[r.status] ?? r.status, tone: r.status === "approved" ? "good" : r.status === "rejected" ? "bad" : undefined }] })}
         yes={{ word: "Approve", done: "Approved" }} no={{ word: "Decline", done: "Declined", needsNote: true }}
         decide={(r, ok, note) => decideLeave(r.id, ok ? "approved" : "rejected", ok ? undefined : note)} many={approveLeaves}
         extra={(r) => r.proof && <Proof id={r.id} />} />
-      <Records<AbsenceNotice> title="Absences" named rows={notices} rowKey={(n) => String(n.id)} name={(n) => n.studentName} none="No absences this year." page={12}
+      <Records<AbsenceNotice> title="Absences" named rows={notices} rowKey={(n) => String(n.id)} name={(n) => n.studentName} none="No absences this year."
+        phone={(n) => ({ title: n.studentName, pic: <Face name={n.studentName} photo={n.photo} gender={n.gender} size={40} />, line: n.status === "pending" ? null : n.reason, chips: [{ text: day(n.on_date) }, n.status === "pending" && { text: "No reason yet", tone: "bad" }] })} page={12}
         filters={[{ key: "why", label: "Show", all: "All", options: [{ value: "pending", label: "Waiting for a reason" }, { value: "explained", label: "With a reason" }], test: (n, v) => (n.status === "pending") === (v === "pending") }]}
         cols={[{ head: "Student", lead: true, width: "24%", cell: (n) => <span className="flex items-center gap-3"><Face name={n.studentName} photo={n.photo} gender={n.gender} size={28} />{n.studentName}</span> }, { head: "Absent on", width: "24%", cell: (n) => day(n.on_date) }, { head: "Reason", cell: (n) => (n.status === "pending" ? "Waiting for the family" : n.reason ?? "") }]} />
     </>

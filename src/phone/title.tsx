@@ -8,6 +8,7 @@ import { Icon } from "@/ui/icon";
 /** Names short enough for one line of the bottom bar. */
 export const SHORT: Record<string, string> = {
   "/dashboard/announcements": "Notices", "/dashboard/exam-timetable": "Exams", "/dashboard/overview": "Overview", "/dashboard/leave": "Leave", "/dashboard/report-cards": "Reports",
+  "/dashboard/lectures": "Attendance", "/dashboard/seating": "Seating", "/dashboard/exam-cell/exemptions": "Exemptions",
 };
 
 export function PhoneTitle({ trail, name, top }: { trail: CrumbLink[]; name: string | null; top: boolean }) {

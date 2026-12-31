@@ -74,7 +74,7 @@
 
   /* ---------- a list drawn for phones: name, line, chips and its button */
   .ph-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-  .ph-list :is(a, button) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 14px; width: 100%; padding: 16px; border-radius: 14px; background: #fff; box-shadow: var(--k-lift); text-align: left; }
+  .ph-list li > :is(a, button:not(.ph-in)) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 14px; width: 100%; padding: 16px; border-radius: 14px; background: #fff; box-shadow: var(--k-lift); text-align: left; }
   .ph-list b { display: block; font-size: 17px; font-weight: 600; line-height: 23px; letter-spacing: -.012em; }
   .ph-list small { display: block; margin-top: 2px; font-size: 14px; line-height: 20px; color: #4a4f57; }
   .ph-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -106,4 +106,44 @@
   /* the button of a panel from below: the full width of the panel, in reach of the thumb */
   :root:root:root:root:root .ct main .kc-panel > footer > div { display: flex; width: 100%; gap: 8px; }
   :root:root:root:root:root .ct main .kc-panel > footer :is(.kc-btn, .ct-btn) { flex: 1 1 0; justify-content: center; min-width: max-content; height: 50px; font-size: 16px; }
+
+  /* ---------- titles, fields and buttons of a form, big enough for a thumb */
+  :root:root:root:root:root .ct main :is(.kc-ch-t, .ct-card-head h2, .ct-h2, .t-h2, .t-h3) { font-size: 17px; font-weight: 600; line-height: 24px; }
+  :root:root:root:root:root .ct main .kc-label { font-size: 14px; line-height: 20px; }
+  :root:root:root:root:root .ct main :is(.kc-in, .ct-input, .ct-select):not(textarea, td *, .ct-filterbar *) { height: 48px; border-radius: 10px; font-size: 16px; }
+  :root:root:root:root:root .ct main textarea.kc-in { min-height: 96px; padding: 11px 12px; border-radius: 10px; font-size: 16px; line-height: 23px; }
+  :root:root:root:root:root .ct main :is(form, .grid) > :is(.kc-btn-primary, .ct-btn-primary):last-child { width: 100%; justify-content: center; height: 50px; font-size: 16px; }
+  /* a main button that waits for something is still seen as a button */
+  :root:root:root:root:root .ct main :is(.kc-btn-primary, .ct-btn-primary):is(:disabled, [aria-disabled="true"]):not([data-state="working"], [data-state="done"]) { background: #ffe5e3; color: #b3261e; }
+  :root:root:root:root:root .ct main .ph-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  :root:root:root:root:root .ct main .ph-tabs > a { display: flex; align-items: center; justify-content: center; height: 44px; padding: 0 8px; border-radius: 10px; font-size: 15px; white-space: nowrap; }
+  :root:root:root:root:root .ct main .ph-tabs > a:not(.bg-ink-900) { background: #fff; box-shadow: inset 0 0 0 1px #dfe3ea; }
+
+  /* a list block with a face, or with its own button or tick under it */
+  .ph-list .ph-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 14px; width: 100%; padding: 16px; border-radius: 14px; background: #fff; box-shadow: var(--k-lift); text-align: left; }
+  .ph-list .ph-in > span:first-child:last-child, .ph-list div.ph-in > span:first-child { grid-column: 1 / -1; }
+  .ph-list .ph-who { display: flex; min-width: 0; align-items: center; gap: 12px; }
+  .ph-list .ph-who > :first-child { flex: none; }
+  .ph-list .ph-who > span:last-child { min-width: 0; }
+  .ph-list > .is-more { border-radius: 14px; background: #fff; box-shadow: var(--k-lift); }
+  .ph-list > .is-more > .ph-in { box-shadow: none; }
+  .ph-list .ph-under { padding: 0 16px 16px; }
+  :root:root:root:root:root .ct main .ph-list .ph-under > :is(.kc-btn, .ct-btn) { display: flex; width: 100%; justify-content: center; height: 44px; padding: 0 14px; font-size: 15px; }
+
+  /* three buttons under a title: two side by side, the main one a full row */
+  :root:root:root:root:root .ct main .kc-head-end:has(> :nth-child(3):last-child) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  :root:root:root:root:root .ct main .kc-head-end:has(> :nth-child(3):last-child) > :is(.kc-btn, .ct-btn) { justify-content: center; height: 44px; font-size: 15px; }
+  :root:root:root:root:root .ct main .kc-head-end:has(> :nth-child(3):last-child) > :last-child { grid-column: 1 / -1; }
+  /* facts fill the block from side to side, and a bar takes the whole width under its name */
+  :root:root:root:root:root:root:root .ct main .ct-card .kc-ft > tbody > tr > td { padding-right: 0; text-align: right; font-weight: 600; }
+  :root:root:root:root:root .ct main .ct-bl-row { grid-template-columns: minmax(0, 1fr) auto !important; gap: 6px 12px; padding-block: 6px; }
+  :root:root:root:root:root .ct main .ct-bl-label { white-space: normal; }
+  :root:root:root:root:root .ct main .ct-bl-track { order: 3; grid-column: 1 / -1; }
+  :root:root:root:root:root .ct main .ct-figblock > b, :root:root:root:root:root .ct main .ct-figblock b { font-weight: 600; }
+  /* figures stand two and two; one that has no neighbour takes the whole row */
+  :root:root:root:root:root .ct main .kc-ins { display: flex; flex-wrap: wrap; }
+  :root:root:root:root:root .ct main .kc-ins > * { flex: 1 1 calc(50% - 6px); min-width: 0; }
+  :root:root:root:root:root .ct main .kc-ins > :is([data-wide] + *, :has(.kc-ins-b > :not(.kc-bar))) { flex-basis: 100%; }
+  :root:root:root:root:root .ct main form:has(> #fee-q), :root:root:root:root:root .ct main form:has(#fee-q) { flex-wrap: wrap; }
+  :root:root:root:root:root .ct main form #fee-q { flex: 1 1 100%; width: 100%; }
 }

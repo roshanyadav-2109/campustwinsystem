@@ -20,8 +20,10 @@ const HIGHER: Partial<Record<NavRole, string[]>> = {
   office: ["/dashboard/students", "/dashboard/hr"],
 };
 
+const EXAM_OFFICE = ["/dashboard/exam-timetable", "/dashboard/marks", "/dashboard/results", "/dashboard/seating"];
+
 export function phoneBarHrefs(role: NavRole, edition: Edition, menu: string[]): string[] {
-  const want = (edition === "school" ? SCHOOL : HIGHER)[role] ?? [];
+  const want = menu.includes("/dashboard/exam-cell") && !menu.includes("/dashboard/students") ? EXAM_OFFICE : (edition === "school" ? SCHOOL : HIGHER)[role] ?? [];
   const picked = want.filter((h) => menu.includes(h));
   for (const h of menu) {
     if (picked.length >= 3) break;

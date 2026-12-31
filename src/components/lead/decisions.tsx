@@ -7,11 +7,13 @@ import { Records, Notice, useAct, type Col, type RowFilter } from "@/components/
 import { Facts, usePanelOpen } from "@/components/student/record-list";
 import { Btn, Fld, Note, Textarea } from "@/ui/parts";
 import { SidePanel } from "@/ui/kit";
+import type { PhoneBlock } from "@/phone/block";
 
 type Said = { ok: boolean; message?: string; error?: string };
 export type Request = { id: number; name: string; waiting: boolean; facts: [string, React.ReactNode][]; body?: React.ReactNode };
 
-export function Decisions<T extends Request>({ title, named, rows, cols, filters, none, page = 25, yes, no, noteLabel = "Note", noteMax = 500, decide, many, extra }: {
+export function Decisions<T extends Request>({ title, named, rows, cols, filters, none, page = 25, yes, no, noteLabel = "Note", noteMax = 500, decide, many, extra, phone }: {
+  /** How a request reads on a phone. */ phone?: (row: T) => PhoneBlock;
   title: string; named?: boolean; rows: T[]; cols: Col<T>[]; filters?: RowFilter<T>[]; none: string; page?: number;
   /** done: what is said afterwards, "Approved". */ yes: { word: string; done: string };
   /** needsNote: a reason has to be written before saying no. */ no: { word: string; done: string; needsNote?: boolean };
@@ -50,7 +52,7 @@ export function Decisions<T extends Request>({ title, named, rows, cols, filters
   return (
     <>
       {problem && !now && <div className="mb-4"><Note ok={false}>{problem}</Note></div>}
-      <Records<T> title={title} named={named} rows={rows} rowKey={(r) => String(r.id)} name={(r) => r.name} cols={cols} filters={filters} page={page} none={none}
+      <Records<T> title={title} named={named} rows={rows} rowKey={(r) => String(r.id)} name={(r) => r.name} cols={cols} filters={filters} page={page} none={none} phone={phone}
         open={open} onOpen={(k) => show(k)} tick={many && waiting.length > 1 ? { can: (r) => r.waiting, on, set: setOn } : undefined} bar={bar || undefined} />
       <SidePanel open={!!now} onClose={() => show(null)} title={now?.name ?? ""}
         foot={now?.waiting && <><Btn kind="primary" disabled={pending} onClick={() => say(now, true)}>{pending ? "Saving" : yes.word}</Btn><Btn disabled={pending} onClick={() => say(now, false)}>{no.word}</Btn></>}>

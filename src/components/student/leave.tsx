@@ -142,6 +142,8 @@ export function StudentLeave({ title, higherEd, guardian, students, leaves, noti
       )}
       {seesLeave && (
         <Records title="Leave requests" named={canApply} rows={leaves} rowKey={(l) => `l${l.id}`} name={(l) => `${kindWord(l.kind)}, ${d(l.from)}`} none="No leave requests yet" open={open} onOpen={show}
+          phone={(l) => ({ title: many ? l.student : l.reason, pic: many && <Face name={l.student} photo={l.photo} gender={l.gender} size={40} />, line: many ? l.reason : null, act: "View",
+            chips: [{ text: l.to !== l.from ? `${d(l.from)} to ${d(l.to)}` : d(l.from) }, higherEd && { text: kindWord(l.kind) }, { text: locale === "en" ? SIGN[l.status]?.[1] ?? l.status : t(`leave.${l.status}`), tone: l.status === "approved" ? "good" : l.status === "rejected" ? "bad" : undefined }] })}
           cols={[
             { head: t("leave.from"), cell: (l) => <span className="whitespace-nowrap">{d(l.from)}</span>, lead: true, width: "15%" },
             { head: t("leave.to"), cell: (l) => <span className="whitespace-nowrap">{d(l.to)}</span>, width: "15%" },
@@ -153,6 +155,8 @@ export function StudentLeave({ title, higherEd, guardian, students, leaves, noti
       )}
       {(notices.length > 0 || !seesLeave) && (
         <Records title="Days marked absent" named={seesLeave} rows={notices} rowKey={(n) => `n${n.id}`} name={(n) => `${n.studentName}, ${d(n.on_date)}`} none="No days marked absent" open={open} onOpen={show}
+          phone={(n) => ({ title: many ? n.studentName : d(n.on_date), pic: many && <Face name={n.studentName} photo={n.photo} gender={n.gender} size={40} />, line: n.reason, act: n.status === "pending" ? "Give reason" : "View",
+            chips: [many && { text: d(n.on_date) }, n.status === "pending" ? { text: t("leave.awaitingReason"), tone: "bad" } : { text: t("leave.explained"), tone: "good" }] })}
           tick={{ can: (n) => n.status === "pending", on: ticked, set: setTicked }}
           bar={ticked.size > 0 && (
             <div className="ct-filterbar"><Button size="sm" variant="subtle" onClick={() => show("reasons")}>{t("leave.applyToSelected", { n: ticked.size })}</Button><button type="button" className="kc-clear" onClick={() => setTicked(new Set())}>Clear</button></div>

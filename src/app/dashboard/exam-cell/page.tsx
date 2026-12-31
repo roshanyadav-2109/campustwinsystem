@@ -11,6 +11,7 @@ import { Bar, Icon, OpenButton } from "@/ui/kit";
 import { AbsenceRules, ExamRequests, type Incident } from "@/components/exams/exam-requests";
 import { TableHead } from "@/components/exams/desk-parts";
 import { count, daysTo, hm, inDays, num, shortDay, span } from "@/components/exams/fmt";
+import { BlockInside } from "@/phone/block";
 import { GoRow } from "@/components/teacher/go-row";
 import type { AbsenceRow, AbsenceSettings } from "@/app/dashboard/exam-cell/absence-actions";
 import type { LateRequest } from "@/app/dashboard/exam-timetable/registration-actions";
@@ -89,6 +90,10 @@ export default async function ExamCellPage() {
         <Btn href={`${D}/exam-cell/online`}>Online exams</Btn>
         <Btn kind="primary" icon="exams" href={`${D}/exam-timetable`}>Exam timetable</Btn>
       </PageHead>
+      {items.length > 0 && <section className="mb-7 lg:hidden"><h2 className="t-h2 mb-3">Needs you</h2><ul className="ph-list">{items.map((i) => {
+        const [title, line] = i.label.includes(": ") ? i.label.split(": ") : [i.label, null];
+        return <li key={i.key}><Link prefetch={false} href={i.href}><BlockInside title={title} act={VERB[i.key.replace(/\d+$/, "")] ?? "Open"} chips={[i.word && { text: line ? `${i.word} ${line}` : `${i.word} waiting` }, !i.word && line && { text: line, tone: "bad" }, i.late && !!i.word && { text: "Late", tone: "bad" }]} /></Link></li>;
+      })}</ul></section>}
       <div className={s.home}>
         <div className={`${s.grid} items-start`}>
           <Card title={!onDay.length || isToday ? "Exams today" : `Next exams, ${shortDay(upcoming[0].exam_date)}`} className={`${s.tile} ${s.c7}`}
@@ -109,7 +114,7 @@ export default async function ExamCellPage() {
               </ul>
             )}
           </Card>
-          <Card title="Waiting" className={`${s.tile} ${s.c5}`}>
+          <Card title="Waiting" className={`${s.tile} ${s.c5}${items.length ? " max-lg:hidden!" : ""}`}>
             {!items.length ? <Clear title="Nothing waiting" /> : (
               <ul className={s.list}>{items.map((i) => (
                 <li key={i.key}><Link prefetch={false} href={i.href} className={s.row}>
@@ -124,8 +129,10 @@ export default async function ExamCellPage() {
       {undecided && requests}
 
       <TableHead title="Exams this year" />
+      {o.sessions.length > 0 && <ul className="ph-list lg:hidden">{o.sessions.map((x) => { const stage = stageOf(x), on = starts.get(x.id); return (
+        <li key={x.id}><Link prefetch={false} href={openExam(x)}><BlockInside title={x.name} act="Open" chips={[{ text: stage, tone: stage === "Ready" ? "good" : undefined }, x.papers > 0 && { text: count(x.papers, "paper") }, on && { text: `From ${shortDay(on)}` }]} /></Link></li>); })}</ul>}
       {!o.sessions.length ? <p>No exams yet</p> : (
-        <table className={`w-full text-left ${tb.table}`}>
+        <table className={`w-full text-left max-lg:hidden ${tb.table}`}>
           <thead><tr><th>Exam</th><th className="max-lg:hidden">Kind</th><th className="max-lg:hidden">Next paper</th><th className="text-center max-lg:hidden">Papers</th><th className="text-center max-lg:hidden">Hall tickets</th><th className="text-center max-lg:hidden">Seated</th><th>Stage</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{o.sessions.map((x) => {
             const stage = stageOf(x);
@@ -147,7 +154,8 @@ export default async function ExamCellPage() {
 
       {o.semesters.length > 0 && <>
         <TableHead title="Results published" />
-        <table className={`w-full text-left ${tb.table}`}>
+        <ul className="ph-list lg:hidden">{o.semesters.map((m) => <li key={m.id}><Link prefetch={false} href={`${D}/results?semester=${m.id}`}><BlockInside title={semesterName(m)} act="Open" chips={[{ text: `${num(m.published)}/${num(m.registered)} students` }]} /></Link></li>)}</ul>
+        <table className={`w-full text-left max-lg:hidden ${tb.table}`}>
           <thead><tr><th>Semester</th><th>Students</th><th>Published</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{o.semesters.map((m) => (
             <GoRow key={m.id} href={`${D}/results?semester=${m.id}`}>
@@ -166,4 +174,6 @@ export default async function ExamCellPage() {
   );
 }
 
+/** what the button of a waiting thing says on a phone */
+const VERB: Record<string, string> = { inc: "Decide", abs: "Decide", lr: "Decide", rev: "Decide", revf: "View", dec: "Decode", mark: "Track", m: "Enter" };
 const Go = () => <span className={s.rd} aria-hidden><Icon name="chevron-right" size={13} /></span>;
