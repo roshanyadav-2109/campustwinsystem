@@ -156,7 +156,7 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
   // ---- the blocks at the top
   const insights = pct == null ? [] : [
     <Insight key="all" title={byClass ? "Overall attendance" : "Attendance this year"} figure={away && whole ? `${Math.round((absent / held) * 100)}%` : `${share(pct, minimum)}%`} bad={low && !away} word={away && whole ? word : low ? `Minimum ${minimum}%` : undefined}>
-      {weeks.length > 1 && <AreaTrend limit={away ? undefined : minimum} label={away ? "Absence by week" : "Attendance by week"} height={84} min={!away && Math.min(minimum, ...weeks.map((w) => (w.ok / w.n) * 100)) > 50 ? 50 : 0} max={100} format={(n) => `${Math.round(n)}%`}
+      {weeks.length > 1 && <AreaTrend limit={away ? undefined : minimum} says="Minimum" label={away ? "Absence by week" : "Attendance by week"} height={84} min={!away && Math.min(minimum, ...weeks.map((w) => (w.ok / w.n) * 100)) > 50 ? 50 : 0} max={100} format={(n) => `${Math.round(n)}%`}
         points={weeks.map((w) => ({ label: short(w.key), value: (w.ok / w.n) * 100, tip: `Week of ${short(w.key)}: ${Math.round((w.ok / w.n) * 100)}%, ${w.ok}/${w.n} ${unit}${away ? " absent" : ""}` }))} />}
       {weeks.length > 1 && <BlockTicks label="Attendance" options={[{ key: "present", label: t("attendance.present") }, { key: "absent", label: t("attendance.absent") }]} value={signs} onChange={setSigns} />}
     </Insight>,
