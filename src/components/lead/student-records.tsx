@@ -12,6 +12,7 @@ import { saveStudent, setStudentLeft, suggestAdmissionNo } from "@/app/dashboard
 import { LEAVE_LABEL, LEAVE_REASONS, type LeaveReason, type SectionRef } from "@/app/dashboard/students/manage/rules";
 import { Btn, Face, Filter, FilterBar, Fld, Input, Note, Select } from "@/ui/parts";
 import { genderLabel } from "@/lib/gender";
+import { parentsOf } from "@/lib/parents";
 import { Checkbox, SidePanel } from "@/ui/kit";
 
 export type AdminRow = FormStudent & { left: boolean };
@@ -54,7 +55,7 @@ export function StudentRecords({ rows, total, page, pageSize, sections, edition 
     if (!("page" in x)) next.delete("page");
     navigate(`${path}?${next.toString()}`);
   };
-  const now = rows.find((r) => String(r.id) === open) ?? null, g = now?.guardian;
+  const now = rows.find((r) => String(r.id) === open) ?? null;
   const show = (k: string | null) => { setMode("see"); setOpen(k); };
   const done = (text: string) => { show(null); setSaid({ ok: true, text }); router.refresh(); };
   const [pending, start] = useTransition();
@@ -71,7 +72,7 @@ export function StudentRecords({ rows, total, page, pageSize, sections, edition 
         </FilterBar>}
         cols={[
           { head: "Student", lead: true, width: "25%", cell: (r) => <span className="flex min-w-0 items-center gap-3"><Face name={r.fullName} photo={r.photo} gender={r.gender} official={false} size={28} />{r.fullName}</span> }, { head: "Admission no", width: "15%", cell: (r) => r.admissionNo }, { head: "Class", width: "11%", cell: (r) => r.classSection ?? "" },
-          { head: "Roll", width: "8%", cell: (r) => r.rollNo ?? "" }, { head: "Parent", cell: (r) => r.guardian?.fullName ?? "" }, { head: "Phone", width: "15%", cell: (r) => <Phone value={r.phone || r.guardian?.phone} /> },
+          { head: "Roll", width: "8%", cell: (r) => r.rollNo ?? "" }, { head: "Father", width: "15%", cell: (r) => parentsOf(r).father?.fullName ?? "" }, { head: "Mother", width: "15%", cell: (r) => parentsOf(r).mother?.fullName ?? "" }, { head: "Phone", width: "15%", cell: (r) => <Phone value={r.phone || r.guardian?.phone} /> },
         ]} />
       {total > 0 && <div className="mt-4 flex flex-wrap items-center gap-3">
         <span className="mr-auto tabular-nums">{pages > 1 ? `${page * pageSize + 1} to ${page * pageSize + rows.length}/${total.toLocaleString("en-IN")}` : many(total)}</span>
@@ -85,7 +86,7 @@ export function StudentRecords({ rows, total, page, pageSize, sections, edition 
         </> : undefined}>
         {now && mode === "see" && <>
           <Facts facts={[["Admission no", now.admissionNo], ["Class", now.classSection], ["Roll", now.rollNo], ["Date of birth", now.dob ? day(now.dob) : null], ["Gender", genderLabel(now.gender) || null],
-            ["Primary phone", <Phone key="sp" value={now.phone} />], ["Student email", now.email], ["Parent", g ? `${g.fullName}${g.relation && !g.fullName.toLowerCase().includes(g.relation.toLowerCase()) ? ` (${g.relation})` : ""}` : null], ["Parent phone", <Phone key="pp" value={g?.phone} />], ["Parent email", g?.email]]} />
+            ["Primary phone", <Phone key="sp" value={now.phone} />], ["Student email", now.email], ...(["father", "mother", "guardian"] as const).flatMap((k): [string, React.ReactNode][] => { const p = parentsOf(now)[k], K = k.charAt(0).toUpperCase() + k.slice(1); return p ? [[K, p.fullName], [`${K}'s phone`, <Phone key={k} value={p.phone} />], [`${K}'s email`, p.email]] : []; })]} />
           {problem && <div className="mt-5"><Note ok={false}>{problem}</Note></div>}
         </>}
         {now && mode === "edit" && <StudentForm key={now.id} student={now} sections={sections} onSave={saveStudent} onCancel={() => setMode("see")} onDone={() => done("Changes saved.")} />}

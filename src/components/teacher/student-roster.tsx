@@ -13,6 +13,7 @@ import { Dialog, StudentForm, type FormStudent } from "@/components/students/stu
 import { saveStudent, updateStudentDetails } from "@/app/dashboard/students/manage/actions";
 import type { SectionRef } from "@/app/dashboard/students/manage/rules";
 import { genderLabel } from "@/lib/gender";
+import { parentsOf } from "@/lib/parents";
 import tb from "./teacher.module.css";
 
 type Item = { id: number; name: string; admissionNo: string; roll: number | null; photo?: string | null; gender?: string | null };
@@ -38,7 +39,7 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
   const [ticks, setTicks] = useState<Ticks>({ gender: [], today: [], gap: [] });
   const gaps = [
     { key: "photo", label: "Photo", no: (r: FormStudent) => !roster.find((x) => x.id === r.id)?.photo }, { key: "phone", label: "Phone", no: (r: FormStudent) => !phoneOf(r) },
-    { key: "parent", label: "Parent", no: (r: FormStudent) => !r.guardian }, { key: "dob", label: "Birth date", no: (r: FormStudent) => !r.dob },
+    { key: "father", label: "Father", no: (r: FormStudent) => { const p = parentsOf(r); return !p.father && !p.guardian; } }, { key: "mother", label: "Mother", no: (r: FormStudent) => { const p = parentsOf(r); return !p.mother && !p.guardian; } }, { key: "dob", label: "Born", no: (r: FormStudent) => !r.dob },
   ];
   const pupils = roster.map((r) => { const x = byId.get(r.id); return { id: r.id, gender: x?.gender ?? r.gender ?? "", gaps: x ? gaps.filter((q) => q.no(x)).map((q) => q.key) : [] }; });
   const left = new Set(pickPupils(pupils, ticks, today).map((p) => p.id));
@@ -57,14 +58,16 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
         onOpen={(r) => { setSaved(false); setOpenId(r.id); }}
         cols={[
           { key: "roll", label: "Roll", text: (r) => (r.roll ?? "").toString(), sortBy: (r) => r.roll ?? 9999, cell: (r) => r.roll ?? "", className: "w-px whitespace-nowrap tabular-nums" },
-          { key: "name", label: "Student", head: true, text: (r) => r.name, cell: (r) => <span className="flex min-w-0 items-center gap-3"><Face name={r.name} photo={r.photo} gender={r.gender} official={false} size={30} /><span className="min-w-0">{r.name}</span></span>, noFilter: true },
+          { key: "name", label: "Student", head: true, text: (r) => r.name, cell: (r) => <span className="flex min-w-0 items-center gap-3"><Face name={r.name} photo={r.photo} gender={r.gender} official={false} size={30} /><span className="min-w-0 lg:whitespace-nowrap">{r.name}</span></span>, noFilter: true },
           { key: "adm", label: "Admission no", text: (r) => r.admissionNo, cell: (r) => r.admissionNo, className: "whitespace-nowrap max-lg:hidden", noFilter: true },
           ...(Object.keys(today).length ? [{ key: "today", label: "Today", text: (r: Item) => mark(today[r.id]), cell: (r: Item) => <span className={today[r.id] === "absent" ? "text-[var(--k-alert)]" : ""}>{mark(today[r.id])}</span>, className: "whitespace-nowrap" }] : []),
           ...(records.length ? [
             { key: "gender", label: "Gender", text: (r: Item) => sex(byId.get(r.id)?.gender), cell: (r: Item) => sex(byId.get(r.id)?.gender), className: "whitespace-nowrap max-lg:hidden" },
             { key: "dob", label: "Date of birth", text: (r: Item) => { const d = byId.get(r.id)?.dob; return d ? longDay(d) : ""; }, sortBy: (r: Item) => byId.get(r.id)?.dob ?? "", cell: (r: Item) => { const d = byId.get(r.id)?.dob; return d ? longDay(d) : ""; }, className: "whitespace-nowrap tabular-nums max-lg:hidden", noFilter: true },
-            { key: "age", label: "Age", text: (r: Item) => { const d = byId.get(r.id)?.dob; return d ? `${age(d)} years` : ""; }, sortBy: (r: Item) => { const d = byId.get(r.id)?.dob; return d ? age(d) : 0; }, cell: (r: Item) => { const d = byId.get(r.id)?.dob; return d ? `${age(d)} years` : ""; }, className: "whitespace-nowrap tabular-nums max-lg:hidden" },
-            { key: "parent", label: "Parent", text: (r: Item) => byId.get(r.id)?.guardian?.fullName ?? "", cell: (r: Item) => byId.get(r.id)?.guardian?.fullName ?? "", className: "max-lg:hidden", noFilter: true },
+            // a Guardian column only when someone in this class has one
+            ...(["father", "mother", "guardian"] as const).filter((k) => k !== "guardian" || records.some((r) => parentsOf(r).guardian)).map((k) => ({
+              key: k, label: k.charAt(0).toUpperCase() + k.slice(1), text: (r: Item) => parentsOf(byId.get(r.id))[k]?.fullName ?? "", cell: (r: Item) => parentsOf(byId.get(r.id))[k]?.fullName ?? "", className: "whitespace-nowrap max-lg:hidden", noFilter: true,
+            })),
             { key: "phone", label: "Phone", text: (r: Item) => phoneOf(byId.get(r.id)) ?? "", cell: (r: Item) => phoneOf(byId.get(r.id)) ? <Phone value={phoneOf(byId.get(r.id))} /> : (somePhone ? <Chip tone="bad">No phone</Chip> : ""), className: "whitespace-nowrap tabular-nums max-lg:hidden", noFilter: true },
           ] : []),
         ]}
@@ -79,12 +82,12 @@ export function StudentRoster({ roster, records, sectionId, yearId, canEdit, off
           // the person at the top, then short sections on the white panel (owner, 26 Dec 2026: no boxes, no call buttons);
           // each parent on their own (Father, Mother, Guardian), never one "Parent"
           const ps = rec?.guardians?.length ? rec.guardians : g ? [g] : [];
-          const word = (rel: string | null, i: number) => (rel ? rel.charAt(0).toUpperCase() + rel.slice(1) : i === 0 ? "Parent" : "Guardian");
+          const word = (rel: string | null) => (rel ? rel.charAt(0).toUpperCase() + rel.slice(1) : "Guardian");
           return (
             <ContactCard name={s.name} photo={s.photo} gender={s.gender}
               sub={[rec?.classSection, s.roll != null ? `Roll ${s.roll}` : null].filter(Boolean).join(", ")}
-              people={ps.map((x, i) => ({
-                name: x.fullName, role: word(x.relation, i),
+              people={ps.map((x) => ({
+                name: x.fullName, role: word(x.relation),
                 lines: [x.phone ? <Phone value={x.phone} /> : null, x.email ? <a href={`mailto:${x.email}`}>{x.email}</a> : null],
               }))}
               sections={[{ title: "Student", rows: [

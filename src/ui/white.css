@@ -1,25 +1,23 @@
-/* White blocks on a softly tinted page, no lines: the colour of the page sets them apart, as Google and Zoho do (owner, 31 Dec 2026:
-   "border looks bad, how do CRED, Google, Zoho manage this").
-   Loaded after kit.css. Computers only: phones keep their own look (src/phone). What sits INSIDE a block is the soft grey now. */
+/* White page, white blocks, no grey (owner, 31 Dec 2026: "grey not liking, white only, section blocks also"; before that "border looks bad").
+   A block is lifted by a very soft shadow; a small block inside it has a line you hardly see.
+   Loaded after kit.css. Computers only: phones keep their own look (src/phone). */
 @media (min-width: 1024px) {
-  :root:root:root:root .ct main { --k-page: #f1f3f7; --k-th: #f7f8fa; --k-soft: #f5f6f9; }
-  /* one tinted sheet: the page and its menu */
-  :root:root:root .ct :is(.ct-frame-col, .ct-frame-main, .sh-menu) { background: #f1f3f7; }
+  :root:root:root:root .ct main { --k-th: #fff; --k-soft: #fff; --k-hair: #e9ecf1; --k-tint: #f3f7ff; --k-lift: 0 0 1px rgb(23 24 27 / .16), 0 2px 10px rgb(23 24 27 / .06); }
 
   /* the blocks themselves */
   :root:root:root:root .ct main :is(.kc-card, .ct-card:not(.ct-card-bare), .kc-sec, .kc-facts > div, .ct-classcard, .ct-rs > section, .ct-form > section, .st-top, .st-family li, .ct-care > li, .ct-white),
   :root:root:root:root:root .ct main section:not(.ct-card, .kc-card, .ct-card *, .kc-card *, .kc-sec, .kc-sec *, .kc-panel *, .kc-dialog *, .bg-panel, .bg-panel *, .kc-ins *, .ct-rs *):is(:has(> .kc-ft), :has(> h2:first-child + p:last-child)) {
-    border: 0; border-radius: 10px; background: #fff; box-shadow: none;
-    --k-in: var(--k-soft); --k-in2: #eaecf0; --k-rd: var(--k-soft); --k-lab: var(--k-soft); --color-panel: var(--k-soft); --ct-paper: var(--k-soft); --ct-paper-hover: #eaecf0; --ct-sunk: var(--k-soft); }
-  /* a block inside a block is soft grey, with no second line */
-  :root:root:root:root .ct main :is(.kc-card, .ct-card, .kc-sec, .kc-panel, .kc-dialog) :is(.kc-card, .ct-card:not(.ct-card-bare), .kc-sec) { border: 0; background: var(--k-soft); }
-  :root:root:root:root .ct main :is(a.kc-card, a.ct-card, a.ct-white, .ct-care > li):hover { background: #fafafb; }
+    border: 0; border-radius: 10px; background: #fff; box-shadow: var(--k-lift);
+    --k-in: var(--k-soft); --k-in2: var(--k-tint); --k-rd: var(--k-soft); --k-lab: var(--k-soft); --color-panel: var(--k-soft); --ct-paper: var(--k-soft); --ct-paper-hover: var(--k-tint); --ct-sunk: var(--k-soft); }
+  /* a block inside a block has only the faint line */
+  :root:root:root:root .ct main :is(.kc-card, .ct-card, .kc-sec, .kc-panel, .kc-dialog) :is(.kc-card, .ct-card:not(.ct-card-bare), .kc-sec) { border: 1px solid var(--k-hair); background: #fff; box-shadow: none; }
+  :root:root:root:root .ct main :is(a.kc-card, a.ct-card, a.ct-white, .ct-care > li):hover { background: var(--k-tint); }
   :root:root:root:root .ct main .ct-rs .ct-bar-stack > em { background: #fff; }
 
   /* small blocks inside */
-  :root:root:root:root .ct main :is(.ct-work > li > *, .ct-hours > li, .ct-left > li, .ct-classcard > p > a, .ct-month > button:not([data-s="absent"], [data-s="leave"])) { background: var(--k-soft); }
-  :root:root:root:root .ct main :is(.ct-work > li > a, .ct-left > .is-add > a, .ct-classcard > p > a, .ct-month > button:not([data-s="absent"], [data-s="leave"])):hover { background: #eaecf0; }
-  :root:root:root:root .ct main .ct-dates time { background: var(--k-soft); }
+  :root:root:root:root .ct main :is(.ct-work > li > *, .ct-hours > li, .ct-left > li, .ct-classcard > p > a) { border: 1px solid var(--k-hair); background: #fff; }
+  :root:root:root:root .ct main :is(.ct-work > li > a, .ct-left > .is-add > a, .ct-classcard > p > a):hover { background: var(--k-tint); }
+  :root:root:root:root .ct main .ct-dates time { border: 1px solid var(--k-hair); }
 
   /* a block that only holds a table: the line goes round the table, its title inside */
   :root:root:root:root .ct main .kc-card:has(> table, > .overflow-x-auto > table, > .kc-cb.p-0 > table, > .kc-cb.p-0 > .overflow-x-auto > table, > .kc-cb.overflow-x-auto > table):not(.kc-card *, :has(> form)) { border-radius: 8px; overflow: clip; }
@@ -32,11 +30,11 @@
 
   /* the big number blocks */
   :root:root:root:root .ct main .kc-ins { gap: 12px; margin-bottom: 12px; }
-  :root:root:root:root .ct main .kc-ins > * { padding: 20px 22px; border: 0; background: #fff; }
+  :root:root:root:root .ct main .kc-ins > * { padding: 20px 22px; border: 0; background: #fff; box-shadow: var(--k-lift); }
   /* a strip or a table that stands straight on the page */
-  :root:root:root:root .ct main > .bg-panel { border: 0; background: #fff; }
-  :root:root:root:root .ct main .overflow-x-auto:has(> table):not(.kc-card *, .ct-card *, .kc-sec *, .kc-panel *, .kc-dialog *, .print-area, .print-area *, .kc-plain, .kc-plain *) { border-radius: 10px; background: #fff; }
-  :root:root:root:root .ct main table.kc-stick:not(.kc-card *, .ct-card *, .kc-sec *, .kc-panel *, .kc-dialog *) { background: #fff; clip-path: inset(0 round 10px); }
+  :root:root:root:root .ct main > .bg-panel { border: 0; background: #fff; box-shadow: var(--k-lift); }
+  :root:root:root:root .ct main .overflow-x-auto:has(> table):not(.kc-card *, .ct-card *, .kc-sec *, .kc-panel *, .kc-dialog *, .print-area, .print-area *, .kc-plain, .kc-plain *) { border-radius: 10px; background: #fff; box-shadow: var(--k-lift); }
+  :root:root:root:root .ct main table.kc-stick:not(.kc-card *, .ct-card *, .kc-sec *, .kc-panel *, .kc-dialog *) { border-collapse: separate; border-spacing: 0; border-radius: 10px; background: #fff; box-shadow: var(--k-lift); }
 
   /* one order of sizes everywhere (owner, 31 Dec 2026: "proper font size, hierarchy"): title 18, figure 40, words 15 */
   :root:root:root:root .ct main { font-size: 15px; line-height: 22px; }
@@ -63,9 +61,12 @@
   :root:root:root:root .ct main .kc-whole > .ct-legend.is-rows > span { font-size: 15px; line-height: 22px; }
   :root:root:root:root .ct main .kc-whole > b { font-size: 40px; font-weight: 600; line-height: 46px; }
   .ct main .kc-ins > *, .ct main > .bg-panel { border-radius: 10px; }
-  /* what is typed in or chosen straight on the page is white; inside a white block it stays soft grey */
-  :root:root:root:root:root:root:root .ct main :is(.ct-filter, .ct-input, .kc-in, .ct-select):not(.is-changed, .kc-card *, .ct-card *, .kc-sec *, .kc-ins *, .kc-panel *, .kc-dialog *, td *, .ct-form *) { background-color: #fff; }
+  /* what is typed in or chosen: white with the faint line */
+  :root:root:root:root:root:root:root .ct main :is(.ct-filter, .ct-input, .kc-in, .ct-select):not(.is-changed, td *) { border: 1px solid #dfe3ea; background-color: #fff; }
+  :root:root:root:root .ct main .ct-chips > span:not(.is-now) { background: #eaf2ff; }
+  :root:root:root:root:root .ct main .kc-ins { gap: 14px; }
+  /* the heading row of a list, with no fill, is told by a line below it */
+  :root:root:root:root:root:root .ct main table:not(.print-area *) > thead > tr > th { box-shadow: inset 0 -1px 0 var(--k-hair); }
   /* a list on the page starts as far in as the blocks do */
-  :root:root:root:root:root .ct main table:not(.kc-card *, .ct-card *, .kc-sec *, .kc-panel *, .kc-dialog *, .print-area *) > :is(thead, tbody) > tr > :first-child { padding-left: 22px; }
-  :root:root:root .ct.sh { background: #f1f3f7; }
+  :root:root:root:root:root:root:root .ct main table:not(.kc-card *, .ct-card *, .kc-sec *, .kc-panel *, .kc-dialog *, .print-area *) > :is(thead, tbody) > tr > :first-child { padding-left: 22px !important; }
 }
