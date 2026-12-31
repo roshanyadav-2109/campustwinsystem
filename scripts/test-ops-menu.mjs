@@ -16,7 +16,7 @@ const helpers = ["seesArea", "writesArea", "headsArea", "unitsOf", "has"].map((n
 }).join("");
 const types = "type OpsCtx = any; type OpsArea = string; type UnitKind = string; type IconName = string;\n";
 const dir = mkdtempSync(join(process.env.OPS_MENU_TMP || tmpdir(), "ops-menu-"));
-writeFileSync(join(dir, "nav.ts"), types + helpers + bare(read("lib/device-signin.ts")) + bare(read("lib/frontdesk/scope.ts")) + bare(read("lib/nav.ts")));
+writeFileSync(join(dir, "nav.ts"), types + helpers + bare(read("lib/device-signin.ts")) + bare(read("lib/frontdesk/scope.ts")) + bare(read("lib/closed.ts")) + bare(read("lib/nav.ts")));
 const { menuFor, pagesOf, seesArea, writesArea, unitsOf, has, seesDesk, seesGate, tabletPathOk } = await import(pathToFileURL(join(dir, "nav.ts")).href);
 rmSync(dir, { recursive: true, force: true });
 

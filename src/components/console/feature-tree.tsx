@@ -54,7 +54,8 @@ export function FeatureSwitchboard({ account, tree, startPlace, canChange }: { a
   const fits = (f: FeatureNode) => !f.edition || mine(f.product).some((o) => o.higher === (f.edition === "H"));
   const nodes = tree.features.filter((f) => f.product === product && f.key !== "*" && fits(f));
   const find = q.trim().toLowerCase();
-  const modules = nodes.filter((f) => !f.key.includes("."))
+  // a module whose features are all for the other kind of institution is not shown
+  const modules = nodes.filter((f) => !f.key.includes(".") && (nodes.some((k) => k.parent === f.key) || !tree.features.some((k) => k.product === product && k.parent === f.key)))
     .map((m) => {
       const kids = nodes.filter((f) => f.parent === m.key), hit = m.name.toLowerCase().includes(find);
       return { m, kids: hit ? kids : kids.filter((k) => k.name.toLowerCase().includes(find)), show: hit || kids.some((k) => k.name.toLowerCase().includes(find)) };
