@@ -1,9 +1,9 @@
 "use client";
 // A school year's attendance as a calendar, one month at a time: each day is a round in its colour (green present, red absent, blue leave),
-// and beside it the month in three figures, which also say what the colours mean (owner, 31 Dec 2026: day boxes "not looking good").
+// and under it one plain line says what the colours mean and how many days each has (owner, 31 Dec 2026: day boxes "not looking good", coloured figure boxes "looks ai").
 // A press opens the day at the side, where a wrong absence is put right. Computers only; phones keep the list (src/phone).
 import { useState } from "react";
-import { AttendanceMark, Icon } from "@/ui/kit";
+import { Icon } from "@/ui/kit";
 import "@/ui/blocks.css";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -36,7 +36,7 @@ export function AttendanceMonth({ rows, signs, open, onOpen, name, word }: {
         </div>
       </div>
       <ul className="ct-att-sum">
-        {(["present", "absent", "leave"] as const).map((k) => <li key={k} data-s={k}><AttendanceMark status={k} /><b>{count(k)}</b><span>{word(k)}</span></li>)}
+        {(["present", "absent", "leave"] as const).map((k) => <li key={k} data-s={k}><i aria-hidden />{word(k)}<b>{count(k)}</b></li>)}
       </ul>
     </section>
   );

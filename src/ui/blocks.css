@@ -68,7 +68,6 @@
 
 /* the month of a student's attendance: a block for each day with its sign */
 /* the attendance calendar and the month beside it */
-:root:root:root .ct main .ct-att { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 27%); gap: 28px; }
 :root:root:root .ct main .ct-att-top { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 14px; } :root:root:root .ct main .ct-att-top > h2 { min-width: 190px; text-align: center; }
 :root:root:root .ct main .ct-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 8px; }
 :root:root:root .ct main .ct-month > small { padding-bottom: 4px; font-size: 14px; line-height: 20px; text-align: center; }
@@ -82,7 +81,7 @@
 :root:root:root .ct main .ct-month > button:is(:hover, [aria-expanded="true"]) b { box-shadow: 0 0 0 2px #fff, 0 0 0 4px currentColor; }
 :root:root:root .ct main .ct-month > [data-s="absent"]:is(:hover, [aria-expanded="true"]) b { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #d90000; }
 :root:root:root .ct main .ct-month > div[data-today] b { box-shadow: inset 0 0 0 2px var(--k-pick); color: var(--k-pick); font-weight: 600; }
-:root:root:root .ct main .ct-att-sum { display: grid; grid-auto-rows: 1fr; gap: 12px; margin: 0; padding: 0; list-style: none; }
-:root:root:root .ct main .ct-att-sum > li { display: grid; grid-template: "b i" auto "s i" auto / minmax(0, 1fr) auto; align-content: center; align-items: center; padding: 16px 22px; border-radius: 10px; }
-:root:root:root .ct main .ct-att-sum > [data-s="present"] { background: #effaf2; } :root:root:root .ct main .ct-att-sum > [data-s="absent"] { background: #fff1f1; } :root:root:root .ct main .ct-att-sum > [data-s="leave"] { background: #eff5ff; }
-:root:root:root .ct main .ct-att-sum b { grid-area: b; font-size: 40px; font-weight: 600; line-height: 46px; font-variant-numeric: tabular-nums; } :root:root:root .ct main .ct-att-sum span:last-child { grid-area: s; font-size: 15px; line-height: 22px; } :root:root:root .ct main .ct-att-sum > li > :first-child { grid-area: i; }
+:root:root:root .ct main .ct-att-sum { display: flex; justify-content: center; gap: 36px; margin: 20px 0 0; padding: 0; list-style: none; }
+:root:root:root .ct main .ct-att-sum > li { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 22px; }
+:root:root:root .ct main .ct-att-sum i { width: 12px; height: 12px; border-radius: 50%; background: #1f9d55; } :root:root:root .ct main .ct-att-sum > [data-s="absent"] i { background: #d90000; } :root:root:root .ct main .ct-att-sum > [data-s="leave"] i { background: #0f62fe; }
+:root:root:root .ct main .ct-att-sum b { font-weight: 600; font-variant-numeric: tabular-nums; }
