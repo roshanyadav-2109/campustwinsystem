@@ -1,3 +1,4 @@
+import { ZOHO_ERRORS, ZohoMark, zohoHref } from "@/components/zoho-sign-in";
 import Link from "next/link";
 import { LoginForm } from "./login-form";
 import { serviceClient } from "@/lib/service";
@@ -5,6 +6,7 @@ import { serviceClient } from "@/lib/service";
 export const metadata = { title: "Sign in" };
 
 const ERRORS: Record<string, string> = {
+  ...ZOHO_ERRORS,
   google_off: "Google sign-in is not available here yet. Use your email and password.",
   microsoft_off: "Microsoft sign-in is not available here yet. Use Google, or your email and password.",
   microsoft_failed: "Microsoft sign-in did not complete. Please try again.",
@@ -55,6 +57,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const sp = await searchParams;
   const brand = await brandFor(sp.org);
   const next = sp.next ?? "/home";
+  const zoho = await zohoHref(next);
   const problem = sp.error ? ERRORS[sp.error] ?? ERRORS.google_failed : null;
   return (
     <div className="flex min-h-dvh flex-col">
@@ -72,7 +75,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           <h1 className="mb-6 text-[24px] font-semibold leading-8 text-cx-text">Sign in</h1>
           {problem && <p role="alert" className="mb-4 rounded-md border border-cx-line bg-cx-card px-3 py-2 text-[13px] text-cx-bad">{problem}</p>}
           <div className="space-y-4 rounded-[10px] border border-cx-line bg-cx-card p-5">
-            {(GOOGLE || MICROSOFT) && (
+            {(GOOGLE || MICROSOFT || zoho) && (
               <>
                 {GOOGLE && (
                   <a href={`/auth/google/start?next=${encodeURIComponent(next)}`} className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-cx-line-strong bg-cx-card text-[13.5px] font-medium text-cx-text hover:bg-cx-raised">
@@ -84,6 +87,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
                     <MicrosoftMark /> Continue with Microsoft
                   </a>
                 )}
+                {zoho && <a href={zoho} className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-cx-line-strong bg-cx-card text-[13.5px] font-medium text-cx-text hover:bg-cx-raised"><ZohoMark /> Continue with Zoho</a>}
                 <div className="flex items-center gap-3 text-[12px] text-cx-faint"><span className="h-px flex-1 bg-cx-line" />or use a password<span className="h-px flex-1 bg-cx-line" /></div>
               </>
             )}

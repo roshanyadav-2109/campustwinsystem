@@ -4,7 +4,7 @@ import { slugFromHost } from "@/lib/host-slug";
 import { signInOptions } from "@/app/auth/complete-sign-in";
 import { AuthShell, primaryCls } from "@/components/auth/shell";
 import { EmailBox } from "@/components/auth/email-box";
-import { GoogleMark, MicrosoftMark, WAY, WAY_MARK } from "@/components/auth/marks";
+import { GoogleMark, MicrosoftMark, ZohoMark, WAY, WAY_MARK } from "@/components/auth/marks";
 import { DEVICE_UNCONFIRMED_TEXT, PIN_PENDING_COOKIE, readPending } from "@/lib/auth/pin";
 
 // A right PIN on a browser this login hasn't used before (1062): confirm it once with the Google or Microsoft account of the
@@ -29,7 +29,7 @@ export default async function ConfirmDevice({ searchParams }: { searchParams: Pr
   // which of Google / Microsoft this institution allows (the demo environment has neither)
   const sandbox = process.env.NEXT_PUBLIC_ETERNITY_SANDBOX === "1";
   const slug = slugFromHost(host);
-  const methods = look ? ["google", "microsoft"] : sandbox ? [] : !slug ? ["google", "microsoft"] : ((await signInOptions(host))?.methods ?? ["google", "microsoft"]);
+  const methods = look ? ["google", "microsoft"] : sandbox ? [] : !slug ? ["google", "microsoft"] : ((await signInOptions(host))?.methods ?? ["google", "microsoft"]).filter((m) => m !== "zoho" || !!process.env.ZOHO_CLIENT_ID);
   const q = `confirm=1&next=${encodeURIComponent(next)}`;
   return (
     <AuthShell title="">
@@ -40,6 +40,7 @@ export default async function ConfirmDevice({ searchParams }: { searchParams: Pr
           <div className="mt-6 grid gap-2">
             {methods.includes("google") && <a href={`/auth/google/start?${q}`} className={WAY}><span className={WAY_MARK}><GoogleMark /></span>Confirm with Google</a>}
             {methods.includes("microsoft") && <a href={`/auth/microsoft/start?${q}`} className={WAY}><span className={WAY_MARK}><MicrosoftMark /></span>Confirm with Microsoft</a>}
+            {methods.includes("zoho") && <a href={`/auth/zoho/start?${q}`} className={WAY}><span className={WAY_MARK}><ZohoMark /></span>Confirm with Zoho</a>}
           </div>
         ) : <p className="mt-6 text-[14px]">{DEVICE_UNCONFIRMED_TEXT}</p>}
         {/* email-code fallback goes here once an email provider is picked (EMAIL_CODE_CONFIRM in src/lib/auth/pin.ts) */}

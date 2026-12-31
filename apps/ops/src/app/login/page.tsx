@@ -1,3 +1,4 @@
+import { ZOHO_ERRORS, ZohoMark, zohoHref } from "@/components/zoho-sign-in";
 import { LoginForm } from "./login-form";
 import { serviceClient, GOOGLE_ON, MICROSOFT_ON } from "@/lib/service";
 import { SLUG_RE } from "@/lib/supabase-names";
@@ -5,6 +6,7 @@ import { SLUG_RE } from "@/lib/supabase-names";
 export const metadata = { title: "Sign in" };
 
 const ERRORS: Record<string, string> = {
+  ...ZOHO_ERRORS,
   google_off: "Google sign-in is not available here yet. Use your email and password.",
   microsoft_off: "Microsoft sign-in is not available here yet. Use Google, or your email and password.",
   microsoft_failed: "Microsoft sign-in did not complete. Try again.",
@@ -62,6 +64,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const sp = await searchParams;
   const brand = await brandFor(sp.org);
   const next = sp.next ?? "/home";
+  const zoho = await zohoHref(next);
   const problem = sp.error ? ERRORS[sp.error] ?? ERRORS.google_failed : null;
   return (
     <div className="flex min-h-dvh flex-col">
@@ -81,7 +84,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           <p className="mb-6 mt-1 text-[14px] text-cx-muted">Hostels, mess, transport, library, front desk, stores and facilities, for campus operations staff. Students, parents and teachers use CampusTwin.</p>
           {problem && <p role="alert" className="mb-4 rounded-[10px] bg-[#fdecec] px-3 py-2 text-[13px] text-cx-bad">{problem}</p>}
           <div className="space-y-4 rounded-[14px] bg-cx-block p-5">
-            {(GOOGLE || MICROSOFT) && (
+            {(GOOGLE || MICROSOFT || zoho) && (
               <>
                 {GOOGLE && (
                   <a href={`/auth/google/start?next=${encodeURIComponent(next)}`} className="flex h-10 w-full items-center justify-center gap-2 rounded-[10px] border border-cx-line-strong bg-white text-[13.5px] font-medium text-cx-text hover:bg-cx-raised">
@@ -93,6 +96,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
                     <MicrosoftMark /> Continue with Microsoft
                   </a>
                 )}
+                {zoho && <a href={zoho} className="flex h-10 w-full items-center justify-center gap-2 rounded-[10px] border border-cx-line-strong bg-white text-[13.5px] font-medium text-cx-text hover:bg-cx-raised"><ZohoMark /> Continue with Zoho</a>}
                 <p className="text-[12px] leading-5 text-cx-muted">Recommended: Google and Microsoft accounts have their own 2-step verification.</p>
                 <div className="flex items-center gap-3 text-[12px] text-cx-muted"><span className="h-px flex-1 bg-cx-line" />or use a password<span className="h-px flex-1 bg-cx-line" /></div>
               </>

@@ -6,6 +6,7 @@ import { saveSignInSettings, type SignInSettings } from "./actions";
 const METHODS = [
   { v: "google", label: "Google", help: "Gmail and Google Workspace" },
   { v: "microsoft", label: "Microsoft", help: "Outlook, Hotmail and Microsoft 365" },
+  { v: "zoho", label: "Zoho", help: "Zoho Mail and Zoho Workplace" },
 ];
 
 /** Each way to sign in is a switch, saved at once. At least one stays on. who: "students, parents and staff". */

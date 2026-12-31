@@ -39,6 +39,8 @@ jobs:
         run: node scripts/arch/check-boundaries.mjs
       - name: Payment connectors (signing and answer reading)
         run: node --experimental-strip-types --test scripts/test-payment-connectors.mjs
+      - name: Sign in with Zoho (which answers are accepted)
+        run: node --experimental-strip-types --test scripts/test-zoho-sign-in.mjs
       - name: www before an institution's address
         run: node --experimental-strip-types --test scripts/test-www-hosts.mjs
       - name: Types

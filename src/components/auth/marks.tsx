@@ -17,12 +17,12 @@ export function MicrosoftMark({ size = 18 }: { size?: number }) {
     </svg>
   );
 }
-export function ZohoMark() {
+export function ZohoMark({ size = 34 }: { size?: number }) {
   const tile = (x: number, w: number, deg: number, fill: string, ch: string) => (
     <g transform={`rotate(${deg} ${x + w / 2} 14)`}><rect x={x} y="4" width={w} height="20" rx="3" fill={fill} />
       <text x={x + w / 2} y="19" fontFamily="Arial Black, Arial" fontWeight="900" fontSize="12" fill="#fff" textAnchor="middle">{ch}</text></g>
   );
-  return <svg width="34" height="14" viewBox="0 0 68 28" aria-hidden>{tile(1, 16, -8, "#E42527", "Z")}{tile(18, 16, 6, "#089949", "O")}{tile(35, 16, -6, "#226DB4", "H")}{tile(52, 15, 8, "#F9B21D", "O")}</svg>;
+  return <svg width={size} height={Math.round((size * 28) / 68)} viewBox="0 0 68 28" aria-hidden>{tile(1, 16, -8, "#E42527", "Z")}{tile(18, 16, 6, "#089949", "O")}{tile(35, 16, -6, "#226DB4", "H")}{tile(52, 15, 8, "#F9B21D", "O")}</svg>;
 }
 export function TouchIdMark({ size = 22 }: { size?: number }) {
   return (

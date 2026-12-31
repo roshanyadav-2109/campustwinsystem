@@ -1,9 +1,11 @@
+import { ZOHO_ERRORS, ZohoMark, zohoHref } from "@/components/zoho-sign-in";
 import Link from "next/link";
 import { LoginForm } from "./login-form";
 
 export const metadata = { title: "Sign in" };
 
 const ERRORS: Record<string, string> = {
+  ...ZOHO_ERRORS,
   google_off: "Google sign-in is not available here yet. Use your email and password.",
   google_failed: "Google sign-in did not complete. Please try again.",
   microsoft_off: "Microsoft sign-in is not available here yet. Use your email and password.",
@@ -42,6 +44,7 @@ function GoogleMark() {
 export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string; error?: string; set?: string }> }) {
   const sp = await searchParams;
   const next = sp.next ?? "/home";
+  const zoho = await zohoHref(next);
   const problem = sp.error ? ERRORS[sp.error] ?? (sp.error.startsWith("microsoft") ? ERRORS.microsoft_failed : ERRORS.google_failed) : null;
   const justSet = sp.set === "1";
   return (
@@ -67,7 +70,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
                 <MicrosoftMark /> Continue with Microsoft
               </a>
             )}
-            {(GOOGLE || MICROSOFT) && <div className="flex items-center gap-3 text-[12px] text-cx-faint"><span className="h-px flex-1 bg-cx-line" />or use a password<span className="h-px flex-1 bg-cx-line" /></div>}
+            {zoho && <a href={zoho} className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-cx-line-strong bg-cx-card text-[13.5px] font-medium text-cx-text hover:bg-cx-raised"><ZohoMark /> Continue with Zoho</a>}
+            {(GOOGLE || MICROSOFT || zoho) && <div className="flex items-center gap-3 text-[12px] text-cx-faint"><span className="h-px flex-1 bg-cx-line" />or use a password<span className="h-px flex-1 bg-cx-line" /></div>}
             <LoginForm next={next} />
           </div>
           <p className="mt-4 text-[12.5px] leading-5 text-cx-muted">Signed in to another Eternity product on this browser? You are signed in here too.</p>

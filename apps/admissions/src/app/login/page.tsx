@@ -1,9 +1,11 @@
+import { ZOHO_ERRORS, ZohoMark, zohoHref } from "@/components/zoho-sign-in";
 import { AuthFrame } from "@/components/auth-frame";
 import { LoginForm } from "./login-form";
 
 export const metadata = { title: "Sign in" };
 
 const ERRORS: Record<string, string> = {
+  ...ZOHO_ERRORS,
   google_off: "Google sign-in is not available here yet. Use your email and password.",
   google_failed: "Google sign-in failed. Try again.",
   microsoft_off: "Microsoft sign-in is not available here yet. Use your email and password.",
@@ -43,6 +45,7 @@ function GoogleMark() {
 export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string; error?: string; set?: string }> }) {
   const sp = await searchParams;
   const next = sp.next ?? "/home";
+  const zoho = await zohoHref(next);
   const problem = sp.error ? ERRORS[sp.error] ?? (sp.error.startsWith("microsoft") ? ERRORS.microsoft_failed : ERRORS.google_failed) : null;
   const justSet = sp.set === "1";
   const other = "edge flex h-[52px] flex-1 items-center justify-center rounded-md bg-white hover:bg-cx-hover";
@@ -50,12 +53,13 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
     <AuthFrame title="Log in to your account">
       {justSet && <p role="status" className="rounded-md bg-[#e1f8ec] px-3 py-2.5 text-center text-[13.5px]">Password saved. Sign in now.</p>}
       {problem && <p role="alert" className="rounded-md bg-[#ffe9ed] px-3 py-2.5 text-center text-[13.5px]">{problem}</p>}
-      {(GOOGLE || MICROSOFT) && (
+      {(GOOGLE || MICROSOFT || zoho) && (
         <>
           <p className="-mt-4 text-center text-[13px] text-cx-muted">Log in using</p>
           <div className="flex gap-3">
             {GOOGLE && <a href={`/auth/google/start?next=${encodeURIComponent(next)}`} aria-label="Google" className={other}><GoogleMark /></a>}
             {MICROSOFT && <a href={`/auth/microsoft/start?next=${encodeURIComponent(next)}`} aria-label="Microsoft" className={other}><MicrosoftMark /></a>}
+            {zoho && <a href={zoho} aria-label="Zoho" className={other}><ZohoMark /></a>}
           </div>
         </>
       )}

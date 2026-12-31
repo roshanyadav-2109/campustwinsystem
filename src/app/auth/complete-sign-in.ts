@@ -8,7 +8,7 @@ import { resolveLogin } from "@/lib/auth/resolve-login";
 import { slugFromHost } from "@/lib/host-slug";
 import { logSignInAttempt } from "@/lib/access-log";
 import { cleanParentCode, redeemForProvider } from "@/lib/auth/parent-code";
-import { createClient as createJsClient } from "@supabase/supabase-js";
+import { createClient as createJsClient, type SupabaseClient } from "@supabase/supabase-js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "@/lib/supabase/config";
 import { coreClient } from "@/lib/auth/core-client";
 import { customHost, liveCustomHost } from "@/lib/web-address";
@@ -35,7 +35,7 @@ export type SavedSignIn = { state: string; nonce: string; next: string; origin?:
 // registered AND live) and sends the person to <that address>/auth/handoff, which turns the code into the session.
 
 /** On an institution's own address: the redirect to our fixed address that starts the handshake (else null). */
-export async function ownAddressHop(request: NextRequest, host: string, provider: "google" | "microsoft"): Promise<NextResponse | null> {
+export async function ownAddressHop(request: NextRequest, host: string, provider: "google" | "microsoft" | "zoho"): Promise<NextResponse | null> {
   if (!(await customHost(host))) return null;
   const u = new URL(`https://${BASE}/auth/${provider}/start`);
   for (const k of ["next", "parent", "confirm"]) { const v = request.nextUrl.searchParams.get(k); if (v) u.searchParams.set(k, v); }
@@ -107,9 +107,9 @@ export function readClaims<T>(idToken: string): T | null {
 }
 
 type Opts = {
-  provider: "google" | "azure";
+  provider: "google" | "azure" | "zoho";
   /** prefix of the error codes the sign-in page shows: google_failed, microsoft_not_registered, ... */
-  code: "google" | "microsoft";
+  code: "google" | "microsoft" | "zoho";
   idToken: string;
   email: string;
   name?: string;
@@ -119,6 +119,21 @@ type Opts = {
   /** After a school record's sign-in: e.g. keep the person's own Drive connected. Never blocks the sign-in. */
   after?: (who: SignedIn) => Promise<void>;
 };
+
+/** Opens the session for an email Zoho has proven (zoho/callback checked Zoho's answer; the sign-in server itself does not know
+ *  Zoho): a one-time token made and used right here, then recorded as opened by an outside account (1180). */
+async function openProven(supabase: Pick<SupabaseClient, "auth">, email: string) {
+  const none = (message: string) => ({ data: { user: null, session: null }, error: { status: 0, message } });
+  const { data: link, error } = await createAdminClient().auth.admin.generateLink({ type: "magiclink", email });
+  if (error || !link?.properties?.hashed_token) return none(`link ${error?.message ?? ""}`);
+  const { data: s, error: otp } = await supabase.auth.verifyOtp({ token_hash: link.properties.hashed_token, type: "magiclink" });
+  const session = s.session ? (readClaims<{ session_id?: string }>(s.session.access_token)?.session_id ?? null) : null;
+  if (otp || !s.user || !session) return none(`otp ${otp?.message ?? ""}`);
+  const { data: marked } = await coreClient().rpc("provider_session_mark" as never, { p_session: session, p_user: s.user.id, p_provider: "zoho" } as never);
+  const r = marked === true ? await supabase.auth.refreshSession() : null;
+  if (!r || r.error || !r.data.session || !r.data.user) { await supabase.auth.signOut(); return none("session not recorded"); }
+  return { data: { user: r.data.user, session: r.data.session }, error: null };
+}
 
 export async function completeSignIn(o: Opts): Promise<NextResponse> {
   const { saved, request } = o;
@@ -151,12 +166,12 @@ export async function completeSignIn(o: Opts): Promise<NextResponse> {
     if (own) {
       // not kept on our address: a second copy of the session would be refreshed twice and end both
       const supabase = createJsClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-      const r = await supabase.auth.signInWithIdToken({ provider: o.provider, token: o.idToken, nonce: saved.nonce });
+      const r = o.provider === "zoho" ? await openProven(supabase, o.email) : await supabase.auth.signInWithIdToken({ provider: o.provider, token: o.idToken, nonce: saved.nonce });
       opened = r.data.session ? { access_token: r.data.session.access_token, refresh_token: r.data.session.refresh_token } : null;
       return { supabase, ...r };
     }
     const supabase = await createAuthClient();
-    const r = await supabase.auth.signInWithIdToken({ provider: o.provider, token: o.idToken, nonce: saved.nonce });
+    const r = o.provider === "zoho" ? await openProven(supabase, o.email) : await supabase.auth.signInWithIdToken({ provider: o.provider, token: o.idToken, nonce: saved.nonce });
     return { supabase, ...r };
   };
 
@@ -168,6 +183,8 @@ export async function completeSignIn(o: Opts): Promise<NextResponse> {
   const isOwner = await isOwnerEmail(o.email);
   if (isOwner || (await isConsoleEmail(o.email))) {
     if (pin) return fail("device_unconfirmed", "console login");
+    // our own console opens with Google or Microsoft only
+    if (o.provider === "zoho") return fail("not_registered", "console login");
     const admin = createAdminClient();
     // Self-signup is disabled on this project, so signInWithIdToken would 422 for
     // a brand-new owner. Provision the auth user via admin first (ignore "already

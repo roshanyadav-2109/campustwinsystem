@@ -9,7 +9,7 @@ import { Dots } from "@/components/auth/dots";
 import type { Brand } from "@/lib/brand-server";
 import { passwordSignIn, pinSignIn } from "@/app/two-step/actions";
 import { fingerprintSignIn } from "@/components/auth/fingerprint-sign-in";
-import { GoogleMark, MicrosoftMark, TouchIdMark, WAY, WAY_MARK } from "@/components/auth/marks";
+import { GoogleMark, MicrosoftMark, TouchIdMark, ZohoMark, WAY, WAY_MARK } from "@/components/auth/marks";
 import { PinBoxes } from "@/components/auth/pin-boxes";
 import { pinKnown } from "@/app/pin/actions";
 
@@ -25,7 +25,7 @@ function errorText(code: string, office: string, owner: boolean): string | null 
   if (/_device_unconfirmed$/.test(code)) return "We couldn't confirm this device. Ask your office for help.";
   const [p, ...rest] = code.split("_");
   const kind = rest.join("_");
-  const who = p === "google" ? "Google" : p === "microsoft" ? "Microsoft" : null;
+  const who = p === "google" ? "Google" : p === "microsoft" ? "Microsoft" : p === "zoho" ? "Zoho" : null;
   if (!who) return null;
   const notHere = owner ? "This account doesn't have console access. Ask the CampusTwin team." : null;
   switch (kind) {
@@ -35,7 +35,7 @@ function errorText(code: string, office: string, owner: boolean): string | null 
     case "expired": return "That took too long. Try again.";
     case "failed": return `${who} sign-in didn't work. Try again.`;
     case "cancelled": return `${who} sign-in was cancelled.`;
-    case "unverified": return `Microsoft didn't confirm this account's email. Ask your IT team, or sign in another way.`;
+    case "unverified": return `${who} didn't confirm this account's email. Ask your IT team, or sign in another way.`;
     case "off": return `${who} sign-in isn't set up yet.`;
     case "parent_used": return "That parent code has already been used. Ask the office for a new one.";
     case "parent_expired": return "That parent code has expired. Ask the office for a new one.";
@@ -100,22 +100,24 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
     window.location.assign(r.to); // eslint-disable-line @next/next/no-location-assign-relative-destination
   }
   // `to`: where to go after Google / Microsoft; a forgotten or new PIN is set right after, with nobody else involved
-  function provider(p: "google" | "microsoft", to?: string) {
+  function provider(p: "google" | "microsoft" | "zoho", to?: string) {
     setBusy(p); setErrorCode(null); setError(false);
     const next = to ?? params.get("next");
     window.location.assign(`/auth/${p}/start${next ? `?next=${encodeURIComponent(next)}` : ""}`); // eslint-disable-line @next/next/no-location-assign-relative-destination -- a route handler, not a page
   }
   const withGoogle = methods.includes("google");
   const withMicrosoft = methods.includes("microsoft");
+  const withZoho = methods.includes("zoho");
   const message = error ? t("auth.invalid") : errorCode ? errorText(errorCode, office, owner) : null;
 
-  const which = withGoogle && withMicrosoft ? "Google or Microsoft" : withMicrosoft ? "Microsoft" : "Google";
+  const names = [withGoogle && "Google", withMicrosoft && "Microsoft", withZoho && "Zoho"].filter(Boolean) as string[];
+  const which = names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : names[0] ?? "Google";
   const H1 = "text-[32px] font-[650] leading-[38px] tracking-[-0.03em] text-[#17181b]";
   const MAIN = "bg-[var(--auth,#c8102e)] text-white transition-[filter] hover:brightness-95 disabled:cursor-wait";
   const LINK = "text-[14px] font-semibold text-[#17181b]";
-  const way = (p: "google" | "microsoft", to?: string, verb = "Continue with") => (
+  const way = (p: "google" | "microsoft" | "zoho", to?: string, verb = "Continue with") => (
     <button key={p} onClick={() => provider(p, to)} disabled={busy !== null} className={WAY}>
-      <span className={WAY_MARK}>{p === "google" ? <GoogleMark /> : <MicrosoftMark />}</span>{verb} {p === "google" ? "Google" : "Microsoft"}
+      <span className={WAY_MARK}>{p === "google" ? <GoogleMark /> : p === "zoho" ? <ZohoMark /> : <MicrosoftMark />}</span>{verb} {p === "google" ? "Google" : p === "zoho" ? "Zoho" : "Microsoft"}
       {busy === p && <span className="absolute right-4 top-1/2 flex -translate-y-1/2"><Dots /></span>}
     </button>
   );
@@ -142,8 +144,8 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
     <div key="confirm" className="ct-step w-full max-w-[372px] text-center">
       <h1 className={H1}>{newHere ? "Set your PIN" : "Reset your PIN"}</h1>
       {who}
-      {withGoogle || withMicrosoft ? (
-        <div className="mt-6 grid gap-2">{withGoogle && way("google", "/pin/set", "Confirm with")}{withMicrosoft && way("microsoft", "/pin/set", "Confirm with")}</div>
+      {names.length > 0 ? (
+        <div className="mt-6 grid gap-2">{withGoogle && way("google", "/pin/set", "Confirm with")}{withMicrosoft && way("microsoft", "/pin/set", "Confirm with")}{withZoho && way("zoho", "/pin/set", "Confirm with")}</div>
       ) : <p className="mt-6 text-[14px] font-medium">Ask your {office} for a link to set your PIN.</p>}
       {!newHere && <button type="button" className={`mt-6 ${LINK}`} onClick={() => setPinHelp(false)}>Back</button>}
     </div>
@@ -195,6 +197,7 @@ export function LoginView({ brand, kind = "campus", methods = ["google", "micros
       <div className="mt-3.5 flex gap-2.5">
         {withGoogle && tile("google", "Google", <GoogleMark size={22} />, () => provider("google"))}
         {withMicrosoft && tile("microsoft", "Microsoft", <MicrosoftMark size={20} />, () => provider("microsoft"))}
+        {withZoho && tile("zoho", "Zoho", <ZohoMark size={44} />, () => provider("zoho"))}
         {tile("fingerprint", "fingerprint", <TouchIdMark size={26} />, () => void fingerprint())}
       </div>
     </div>

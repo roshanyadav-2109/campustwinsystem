@@ -94,6 +94,7 @@ jobs:
             echo "NEXT_PUBLIC_SUPABASE_URL=$SUPA_URL"
             echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$SUPA_ANON"
             echo "MS_CLIENT_ID=$MS_ID"
+            echo "ZOHO_SIGNIN=1"
             case "$APP" in
               hr)  echo "HR_GOOGLE_SIGNIN=1";  echo "HR_MICROSOFT_SIGNIN=1" ;;
               ops) echo "OPS_GOOGLE_SIGNIN=1"; echo "OPS_MICROSOFT_SIGNIN=1" ;;
