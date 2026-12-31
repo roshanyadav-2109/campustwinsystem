@@ -20,7 +20,7 @@ export async function ParentPhoneHome({ session }: { session: Session }) {
       {due > 0 && online ? <Btn kind="primary" icon="receipt" href={to("fees")}>Pay fees</Btn> : !he && can(`${D}/leave`) && <Btn kind="primary" icon="calendar-minus" href={`${D}/leave`}>Apply leave</Btn>}
     </>}>
       <ChildSwitch kids={p.kids} shown={child.id} />
-      <div className="ph-now" key={`n${child.id}`}><b>{today}</b><span>{[p.kids.length === 1 ? child.name : null, child.section, child.roll ? `Roll ${child.roll}` : null].filter(Boolean).join(", ")}</span></div>
+      <div className="ph-now" key={`n${child.id}`}><b>{today}</b>{p.kids.length === 1 && <span>{[child.name, child.section].filter(Boolean).join(", ")}</span>}</div>
       <Part key={`w${child.id}`}><ChildNeeds p={p} /></Part>
       <Tiles links={p.links} />
       <Part h={104} key={`s${child.id}`}><Standing c={c} results={to(he ? "results" : "progress")} /></Part>

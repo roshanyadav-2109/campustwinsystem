@@ -19,7 +19,7 @@ export function NowCard({ slots, now: start, href, what }: { slots: Slot[]; now:
   const cur = i >= 0 ? timed[i] : null, then = cur ? timed[i + 1] : null;
   const all = `${slots.length} ${slots.length === 1 ? what : `${what === "class" ? "classe" : what}s`}`;
   if (!cur) return (
-    <Link prefetch={false} href={href} className="ph-now is-row"><span><b>{timed.length ? "Done for today" : `${all} today`}</b>{timed.length > 0 && <small>{all} finished</small>}</span><span className={btnClass(28, "secondary", "ph-btn")}>Schedule</span></Link>
+    <Link prefetch={false} href={href} className="ph-now is-row"><span><b>{timed.length ? "Done for today" : `${all} today`}</b></span><span className={btnClass(28, "secondary", "ph-btn")}>Schedule</span></Link>
   );
   const total = toMin(cur.end!) - toMin(cur.start!), gone = now - toMin(cur.start!);
   return (

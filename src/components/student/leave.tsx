@@ -156,7 +156,7 @@ export function StudentLeave({ title, higherEd, guardian, students, leaves, noti
       {(notices.length > 0 || !seesLeave) && (
         <Records title="Days marked absent" named={seesLeave} rows={notices} rowKey={(n) => `n${n.id}`} name={(n) => `${n.studentName}, ${d(n.on_date)}`} none="No days marked absent" open={open} onOpen={show}
           phone={(n) => ({ title: many ? n.studentName : d(n.on_date), pic: many && <Face name={n.studentName} photo={n.photo} gender={n.gender} size={40} />, line: n.reason, act: n.status === "pending" ? "Give reason" : "View",
-            chips: [many && { text: d(n.on_date) }, n.status === "pending" ? { text: t("leave.awaitingReason"), tone: "bad" } : { text: t("leave.explained"), tone: "good" }] })}
+            chips: [many && { text: d(n.on_date) }] })}
           tick={{ can: (n) => n.status === "pending", on: ticked, set: setTicked }}
           bar={ticked.size > 0 && (
             <div className="ct-filterbar"><Button size="sm" variant="subtle" onClick={() => show("reasons")}>{t("leave.applyToSelected", { n: ticked.size })}</Button><button type="button" className="kc-clear" onClick={() => setTicked(new Set())}>Clear</button></div>

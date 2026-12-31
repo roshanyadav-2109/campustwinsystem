@@ -101,12 +101,11 @@ export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [
             </table>
           </div>
           {phone ? <ul className="ph-list lg:hidden">{shown.map((r) => {
-            const own = act?.cell(r), choose = can.length > 1 && tick!.can(r), key = rowKey(r);
+            const own = act?.cell(r), key = rowKey(r), say = own ? { ...phone(r), act: undefined } : phone(r);
             return (
-              <li key={key} className={own || choose ? "is-more" : undefined}>
-                {onOpen ? <button type="button" className="ph-in" onClick={() => onOpen(key)}><BlockInside {...phone(r)} /></button> : <div className="ph-in"><BlockInside {...phone(r)} /></div>}
-                {choose && <div className="ph-under"><Checkbox label="Choose" checked={tick!.on.has(key)} onChange={() => flip(r)} /></div>}
-                {own && <div className="ph-under">{own}</div>}
+              <li key={key} className={own ? "is-more" : undefined}>
+                {onOpen ? <button type="button" className="ph-in" onClick={() => onOpen(key)}><BlockInside {...say} /></button> : <div className="ph-in"><BlockInside {...say} /></div>}
+                {own}
               </li>
             );
           })}</ul> : <ul className="space-y-3 lg:hidden">

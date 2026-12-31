@@ -144,7 +144,7 @@ export function StudentExams({ higherEd, parent, family, kid, sessions, papers, 
 
       {exam ? (
         <Records key={exam.id} title={exam.name} named={exams.length === 1} rows={mine} rowKey={(p) => String(p.id)} name={(p) => p.subject?.name ?? "Paper"} none="" page={40}
-          phone={(p) => ({ title: p.subject?.name ?? "Paper", line: [hours(p), p.note].filter(Boolean).join(", "), chips: [{ text: day(p.exam_date) }, { text: `${p.max_marks} marks` }, barred.has(p.subject_id) && { text: "Debarred", tone: "bad" }] })}
+          phone={(p) => ({ title: p.subject?.name ?? "Paper", on: p.exam_date, line: [hours(p), p.note].filter(Boolean).join(", "), chips: [ barred.has(p.subject_id) && { text: "Debarred", tone: "bad" }] })}
           cols={[
             { head: "Day", cell: (p) => day(p.exam_date), width: "20%" },
             { head: "Time", cell: hours, width: "22%" },

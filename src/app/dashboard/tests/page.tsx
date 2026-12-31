@@ -203,7 +203,9 @@ export default async function TestsPage({ searchParams }: { searchParams: SP }) 
         rows={tests.map((t): RecordRow => {
           const o = origins.get(t.id), fl = flags[String(t.id)], setter = t.my_role === "setter", st = stage(t);
           return {
-            id: t.id, name: t.title, find: `${t.subject} ${t.sections}`, tags: { stage: st, kind: t.kind === "survey" ? "survey" : "test" },
+            id: t.id, name: t.title,
+            phone: { title: t.title, line: t.sections, act: t.to_mark ? "Mark" : "Open", chips: [{ text: st === "open" ? `Open till ${when(t.closes_at)}` : word[st], tone: st === "open" ? "good" : undefined }] },
+            find: `${t.subject} ${t.sections}`, tags: { stage: st, kind: t.kind === "survey" ? "survey" : "test" },
             cells: [prac[String(t.id)] ? `${t.title}, practice` : t.title, t.subject, t.sections, when(t.closes_at), word[st], t.attempts || "", t.to_mark ? <span key="m" className="font-semibold text-down">{t.to_mark}</span> : ""],
             body: <Facts facts={[["Kind", t.kind === "survey" ? (t.anonymous ? "Survey, anonymous" : "Survey") : fl?.exam ? "Online exam" : prac[String(t.id)] ? "Practice test" : "Test"], ["Subject", t.subject], ["For", t.sections], ["Opens", when(t.opens_at)], ["Closes", when(t.closes_at)], ["Submitted", t.attempts], ["To mark", t.to_mark || null],
               ["Proctored", fl?.proctor ? "Yes" : null], ["Results", fl?.results_mode === "manual" ? (fl.released ? "Released" : "Held") : null], ["From", o ? o.university ?? o.from_campus : null], ["Sent to campuses", uniIds.has(t.id) ? "A university test" : null], ["Your part", t.my_role === "invigilator" ? "Invigilator" : null]]} />,

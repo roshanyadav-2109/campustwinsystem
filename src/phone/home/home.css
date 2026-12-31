@@ -67,3 +67,18 @@
 .ct .ph.ph.ph .ph-fold .kc-facts :is(dd, dd *) { font-size: 15px !important; line-height: 22px !important; }
 /* names of blocks are bold: the eye finds them first (the kit sets every heading light) */
 :root:root:root:root .ct main .ph.ph :is(h1, .ph-sec h2, .ph-fold > summary h2) { font-weight: 600; letter-spacing: -.014em; }
+
+/* flat (owner, 31 Dec 2026: no section blocks on a phone): only "now" keeps its light sky ground, the rest is parted by air */
+.ph.ph.ph { --ph-lift: none; gap: 26px; }
+.ph.ph.ph > :is(h1, .ph-acts) { margin-bottom: -10px; }
+.ph.ph :is(.ph-sec, .ph-fold, .ph-nums a) { border-radius: 0; background: none; padding: 0; }
+.ph.ph .ph-sec h2, .ph.ph .ph-fold > summary h2 { font-size: 18px; }
+.ph.ph .ph-rows a { min-height: 58px; }
+.ph.ph .ph-nums { gap: 20px; }
+.ph.ph .ph-fold > summary { min-height: 44px; padding: 0; }
+.ph.ph .ph-fold > div { padding: 6px 0 0; }
+.ph.ph .ph-fold + .ph-fold { margin-top: -14px; }
+/* the figures are the summary of the home: one block, the two side by side */
+.ph.ph.ph .ph-nums { padding: 18px 16px; border-radius: 16px; background: #fff; box-shadow: 0 0 1px rgb(23 24 27 / .22), 0 4px 18px rgb(23 24 27 / .09); }
+.ph.ph.ph .ph-nums b { font-weight: 600; }
+.ct .ph.ph.ph .ph-btn { min-width: 74px; height: 36px; }

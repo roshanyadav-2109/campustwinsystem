@@ -79,7 +79,7 @@ export function ProgressClass({ subjectAverages, distribution, termTrend = [], s
             const move = Math.round(Number(s.recent_trend));
             return (
               <GoRow key={s.student_id} href={href(s.student_id)}>
-                <th scope="row" className="font-normal"><StudentName id={s.student_id} name={s.student_name}>{s.student_name}<span className="block text-[13px] lg:hidden">{supportReason(t, s)}</span></StudentName></th>
+                <th scope="row" className="font-normal"><StudentName id={s.student_id} name={s.student_name}>{s.student_name}{move ? <span className="block lg:hidden"><Change by={`${Math.abs(move)} points`} up={move > 0} /></span> : null}</StudentName></th>
                 {withSection && <td className="max-lg:hidden">{s.section_name}</td>}
                 <td className="font-semibold tabular-nums">{one(s.avg_percent)}</td><td className="max-lg:hidden">{move ? <Change by={String(Math.abs(move))} up={move > 0} /> : ""}</td>
                 <td className="max-lg:hidden">{supportReason(t, s)}</td><td className="kc-go"><OpenButton label={`Open ${s.student_name}`} href={href(s.student_id)} /></td>

@@ -75,7 +75,7 @@ export function MarksList({ rows, years, yearId, sections, sectionId, oneSection
     <div>
       <PageHead title={t("marks.title")}>{tools}</PageHead>
       {rows.length > 0 && (
-        <InsightRow className="[&>section]:min-h-0!">
+        <InsightRow className="[&>section]:min-h-0! max-lg:hidden!">
           <Insight title="Marks to enter" figure={num(left)} word={left ? exams(toEnter.length) : undefined}>
             {dueAll > 0 && <Bar pct={((dueAll - left) / dueAll) * 100} label={`${num(dueAll - left)} of ${num(dueAll)} marks entered`} />}
           </Insight>
@@ -105,7 +105,7 @@ export function MarksList({ rows, years, yearId, sections, sectionId, oneSection
       {shown.length === 0 ? (
         rows.length === 0 ? <Empty art="no-exams" icon="exams" title="No exams yet" /> : <Empty art="no-results" icon="exams" title="No exams match" action={<Btn size={28} onClick={() => choose({ subject: "", state: "", ...(oneSection ? {} : { section: "" }) })}>Clear filters</Btn>} />
       ) : (
-        <><PhoneMarks rows={shown.slice(0, upTo).map((r) => { const s = markState(r.released, school ? r.approval : null); return { id: r.id, subject: r.subject, exam: r.name, cls: r.cls, day: fmtDate(locale, r.date, { day: "numeric", month: "short" }), entered: r.entered, size: r.size, state: s, word: WORD[s], href: hrefOf(r) }; })} />
+        <><PhoneMarks rows={shown.slice(0, upTo).map((r) => { const s = markState(r.released, school ? r.approval : null); return { id: r.id, subject: r.subject, exam: r.name, cls: r.cls, day: r.date, entered: r.entered, size: r.size, state: s, word: WORD[s], href: hrefOf(r) }; })} />
         <table className={`w-full text-left max-lg:hidden ${tb.table}`}>
           <thead>
             <tr>

@@ -216,16 +216,17 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
           <HomeworkForm key={`${sectionId ?? 0}-${subjectId ?? 0}`} sections={formSections} defaultSectionId={sectionId} defaultSubjectId={subjectId} today={today} policy={policy} />
         </PanelButton>}
       </PageHead>
-      {rows.length > 0 && <Figures items={[
+      {rows.length > 0 && <div className="max-lg:hidden"><Figures items={[
         { title: "Set", value: num(rows.length) }, { title: "Still open", value: num(rows.filter((h) => h.due_date >= today).length) },
         asked > 0 && { title: "Handed in", value: num(sent), word: `/${num(asked)}`, graph: <Bar pct={(sent / asked) * 100} label={`${sent} of ${asked} handed in`} /> },
         { title: "To be checked", value: num(toCheck), bad: !isAdmin && toCheck > 0 },
-      ]} />}
+      ]} /></div>}
       <HomeworkFilters higherEd={!!session.school.higherEd} classes={isAdmin ? scope.classes.map((c) => ({ id: c.id, label: c.name })) : undefined}
         sections={sectionPool.map((m) => ({ id: m.id, label: m.label }))} subjects={subjectPool.map((s) => ({ id: s.id, label: s.name }))} classId={classId} sectionId={sectionId} subjectId={subjectId} />
       <Records art="no-homework" label={TITLE} none={session.school.higherEd ? "No assignments yet" : "No homework yet"}
         columns={[{ label: "Title", width: "26%" }, { label: "Section", width: "12%" }, { label: session.school.higherEd ? "Course" : "Subject" }, { label: "Due", width: "13%" }, { label: "Handed in", width: "13%" }, { label: "Checked", width: "10%", align: "right" }, ...(isAdmin ? [{ label: "Set by", width: "15%", wide: true }] : [])]}
         rows={all.map(({ h, c, total }): RecordRow => ({ id: h.id, name: h.title, href: openHref(h.id),
+          phone: { title: [names.subject.get(h.subject_id), sectionLabel.get(h.section_id)].filter(Boolean).join(", "), line: h.title, act: !isAdmin && c.submitted > c.checked ? "Check" : "Open", on: h.due_date, chips: [] },
           cells: [h.title, sectionLabel.get(h.section_id) ?? "", names.subject.get(h.subject_id) ?? "", fmtDay(h.due_date), total ? `${c.submitted}/${total}` : c.submitted, c.checked, ...(isAdmin ? [<StaffName key="s" id={h.created_by} name={names.staffName.get(h.created_by) ?? ""} />] : [])] }))} />
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 // The staff's exam timetable: one exam, its papers in one table by date, every form at the side. Hall tickets (admit cards in
 // schools) come from one button. Rules as before: the exam department edits, everybody else reads.
+import { PhonePapers } from "@/phone/papers";
 import { useState, useTransition } from "react";
 import { useNavigate } from "@/components/nav-progress";
 import { downloadPdfBook } from "@/lib/pdf";
@@ -83,9 +84,10 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
       </FilterBar>}
       {panel === null && note && <div className="mb-4">{note}</div>}
       {children ?? (!s ? <Empty art="no-exams" icon="exams" title="No exams yet" action={canEdit && <Btn onClick={() => show({ kind: "new" })}>New exam</Btn>} /> : <>
-        <FactsRow facts={[["Status", s.published_at ? "Published" : "Draft, families cannot see it"], ["Dates", first ? first === last ? day(first) : `${day(first)} to ${day(last)}` : null], ["Papers", num(all.length)], ["Exam type", types.find((t) => t.id === s.assessment_type_id)?.name], ["Term", s.term]]} />
+        <div className="ph-two"><FactsRow facts={[["Status", s.published_at ? "Published" : "Draft, families cannot see it"], ["Dates", first ? first === last ? day(first) : `${day(first)} to ${day(last)}` : null], ["Papers", num(all.length)], ["Exam type", types.find((t) => t.id === s.assessment_type_id)?.name], ["Term", s.term]]} /></div>
         {!list.length ? <Empty art="no-exams" icon="exams" title={picked ? "No papers for this class yet" : "No papers yet"} /> : (
-          <table className={`kc-stick w-full text-left ${tb.table}`}>
+          <><PhonePapers rows={list.map((p) => ({ id: p.id, day: p.exam_date, name: p.subject?.name ?? "Paper", cls: nameOf(p.class_id), time: span(p.starts_at, p.ends_at) }))} heading={shortDay} onOpen={(id) => show({ kind: "paper", id })} />
+          <table className={`max-lg:hidden! kc-stick w-full text-left ${tb.table}`}>
             <thead><tr><th>Date</th><th>Time</th><th className="max-lg:hidden">Class</th><th>Subject</th><th className="max-lg:hidden">Paper</th><th className="text-right max-lg:hidden">Marks</th><th className="max-lg:hidden">Note</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
             <tbody>{list.map((p, i) => {
               const same = list[i - 1]?.exam_date === p.exam_date;
@@ -101,7 +103,7 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
                   <td className="kc-go"><OpenButton label={`Paper, ${p.subject?.name ?? ""}, ${nameOf(p.class_id)}`} open={paper?.id === p.id} onClick={() => show({ kind: "paper", id: p.id })} /></td>
                 </tr>);
             })}</tbody>
-          </table>
+          </table></>
         )}
       </>)}
       <SidePanel open={!!panel && (panel.kind !== "paper" || !!paper)} onClose={close} title={title}>

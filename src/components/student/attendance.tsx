@@ -166,7 +166,7 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
     subjects.length > 1 ? (
       <Insight key="by" title="By subject"><ul>{ranked.slice(0, 6).map(subjectRow)}</ul>{ranked.length > 6 && <button type="button" className="mt-1 underline underline-offset-[3px]" onClick={() => show("subjects")}>All {ranked.length} subjects</button>}</Insight>
     ) : months.length > 1 && (
-      <Insight key="by" title="By month"><div className="ct-fill"><BarList label={away ? "Absence by month" : "Attendance by month"} max={100} items={[...months].reverse().map((m) => ({ key: m.key, label: monthName(m.key).split(" ")[0].slice(0, locale === "en" ? 3 : undefined), value: (m.ok / m.n) * 100, text: `${Math.round((m.ok / m.n) * 100)}%`, note: `${m.ok}/${m.n} ${unit}` }))} /></div></Insight>
+      <Insight key="by" wide title="By month"><div className="ct-fill"><BarList label={away ? "Absence by month" : "Attendance by month"} max={100} items={[...months].reverse().map((m) => ({ key: m.key, label: monthName(m.key).split(" ")[0].slice(0, locale === "en" ? 3 : undefined), value: (m.ok / m.n) * 100, text: `${Math.round((m.ok / m.n) * 100)}%`, note: `${m.ok}/${m.n} ${unit}` }))} /></div></Insight>
     ),
     behind.length === 1 ? (
       <Insight key="short" title={behind[0].name} figure={`${share(behind[0].pct, behind[0].minimum)}%`} bad word={`Minimum ${behind[0].minimum}%`}>

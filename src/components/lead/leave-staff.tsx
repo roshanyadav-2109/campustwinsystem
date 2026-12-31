@@ -37,7 +37,7 @@ export function StaffLeave({ title, leaves, notices, today, higherEd }: { title:
   return (
     <>
       <PageHead title={title} />
-      <InsightRow>
+      <InsightRow className="max-lg:hidden!">
         <Insight title="Waiting for you" figure={waiting} bad={waiting > 0} />
         <Insight title="On leave today" figure={away} />
         <Insight title="Absent without a reason yet" figure={silent} bad={silent > 0} />
@@ -53,7 +53,7 @@ export function StaffLeave({ title, leaves, notices, today, higherEd }: { title:
         decide={(r, ok, note) => decideLeave(r.id, ok ? "approved" : "rejected", ok ? undefined : note)} many={approveLeaves}
         extra={(r) => r.proof && <Proof id={r.id} />} />
       <Records<AbsenceNotice> title="Absences" named rows={notices} rowKey={(n) => String(n.id)} name={(n) => n.studentName} none="No absences this year."
-        phone={(n) => ({ title: n.studentName, pic: <Face name={n.studentName} photo={n.photo} gender={n.gender} size={40} />, line: n.status === "pending" ? null : n.reason, chips: [{ text: day(n.on_date) }, n.status === "pending" && { text: "No reason yet", tone: "bad" }] })} page={12}
+        phone={(n) => ({ title: n.studentName, pic: <Face name={n.studentName} photo={n.photo} gender={n.gender} size={40} />, line: [day(n.on_date), n.status !== "pending" && n.reason].filter(Boolean).join(", "), chips: [] })} page={12}
         filters={[{ key: "why", label: "Show", all: "All", options: [{ value: "pending", label: "Waiting for a reason" }, { value: "explained", label: "With a reason" }], test: (n, v) => (n.status === "pending") === (v === "pending") }]}
         cols={[{ head: "Student", lead: true, width: "24%", cell: (n) => <span className="flex items-center gap-3"><Face name={n.studentName} photo={n.photo} gender={n.gender} size={28} />{n.studentName}</span> }, { head: "Absent on", width: "24%", cell: (n) => day(n.on_date) }, { head: "Reason", cell: (n) => (n.status === "pending" ? "Waiting for the family" : n.reason ?? "") }]} />
     </>

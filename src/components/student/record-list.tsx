@@ -2,6 +2,7 @@
 // The student's (and parent's) list page: filters, one table with headings, and the details of a row in the side panel.
 // On phones the same rows are a list of blocks and the panel fills the screen. The page gives plain content; nothing here loads
 // or changes data. PanelButton is the page's main button when its form opens in the same side panel.
+import { BlockInside, type PhoneBlock } from "@/phone/block";
 import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EmptyState, tellsMore, type ArtName } from "@/components/ui/empty";
@@ -62,7 +63,7 @@ export function None({ art, title, children }: { art?: ArtName; title?: string; 
 }
 
 export type RecordColumn = { label: string; width?: string; align?: "center" | "right"; /** left out on phones */ wide?: boolean };
-export type RecordRow = {
+export type RecordRow = { /** how it reads on a phone */ phone?: PhoneBlock;
   id: string | number;
   /** what the row is called: the panel's title and what a screen reader hears */
   name: string;
@@ -165,7 +166,9 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
           </div>
           {/* phones: a block for each row */}
           <ul className="space-y-2 lg:hidden">
-            {page.map((r) => (
+            {page.map((r) => r.phone ? (
+              <li key={r.id} className="ph-list relative"><div className="ph-in"><BlockInside {...r.phone} /></div>{opens && <button type="button" className="absolute inset-0 rounded-[8px]" aria-label={`Details, ${r.name}`} onClick={() => go(r)} />}</li>
+            ) : (
               <li key={r.id} className="relative flex items-center gap-3 rounded-[8px] bg-panel px-4 py-3">
                 <div className={`flex min-w-0 flex-1 text-[14px] text-ink-900 ${flow ? "flex-wrap items-center gap-x-4 gap-y-1" : "flex-col gap-1"}`}>
                   {r.cells.map((c, n) => (columns[n]?.wide || c == null || c === "" || (flow && c === "Read") ? null

@@ -121,7 +121,7 @@
 
   /* a list block with a face, or with its own button or tick under it */
   .ph-list .ph-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 14px; width: 100%; padding: 16px; border-radius: 14px; background: #fff; box-shadow: var(--k-lift); text-align: left; }
-  .ph-list .ph-in > span:first-child:last-child, .ph-list div.ph-in > span:first-child { grid-column: 1 / -1; }
+  .ph-list .ph-in > span:first-child:last-child { grid-column: 1 / -1; }
   .ph-list .ph-who { display: flex; min-width: 0; align-items: center; gap: 12px; }
   .ph-list .ph-who > :first-child { flex: none; }
   .ph-list .ph-who > span:last-child { min-width: 0; }
@@ -146,4 +146,62 @@
   :root:root:root:root:root .ct main .kc-ins > :is([data-wide] + *, :has(.kc-ins-b > :not(.kc-bar))) { flex-basis: 100%; }
   :root:root:root:root:root .ct main form:has(> #fee-q), :root:root:root:root:root .ct main form:has(#fee-q) { flex-wrap: wrap; }
   :root:root:root:root:root .ct main form #fee-q { flex: 1 1 100%; width: 100%; }
+
+  /* ---------- flat (owner, 31 Dec 2026: no section blocks on a phone). Nothing stands in a box: a bold name starts a part, clear air ends it */
+  :root:root:root:root:root:root:root:root .ct main :is(.kc-card, .ct-card:not(.ct-card-bare), .kc-sec, .kc-facts > div, .kc-ins > *, .ct-rs > section, .ct-form > section, .st-top, .st-family li, .ct-care > li, .ct-white, .live-card):not(.kc-panel *, .kc-dialog *) { border: 0; border-radius: 0; background: none; box-shadow: none; padding-inline: 0; }
+  :root:root:root:root:root:root:root:root .ct main :is(.kc-card, .ct-card:not(.ct-card-bare)):not(.kc-panel *, .kc-dialog *) > * { padding-inline: 0; }
+  :root:root:root:root:root:root:root:root .ct main .bg-panel:not(.kc-panel *, .kc-dialog *, table *, [aria-pressed="true"]) { border-radius: 0; background: none; box-shadow: none; }
+  :root:root:root:root:root:root:root:root .ct main ul > li.bg-panel > :is(button, div) { padding-inline: 0; }
+  :root:root:root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr:not([data-tt-off]) { padding: 14px 0; border-radius: 0; background: none; box-shadow: none; }
+  :root:root:root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-l=""]:last-child:not(:has(button, input, a:not(:has(> svg:only-child)))) { right: 0; }
+  :root:root:root:root:root .ct main .kc-ins { gap: 22px 20px; margin-bottom: 26px; }
+  :root:root:root:root:root .ct main .kc-ins > * { flex-basis: calc(50% - 10px); }
+  :root:root:root:root:root:root .ct main .kc-ins > * { padding-block: 0; }
+  :root:root:root:root:root .ct main .kc-sec.ct-att { padding-block: 6px 12px; }
+  :root:root:root:root:root .ct main :is(.kc-ch-t, .ct-card-head h2, .ct-h2, .t-h2, .t-h3, .kc-ins > :has(.ct-chart, .ct-bl-row) h2) { font-size: 18px; font-weight: 600; line-height: 25px; }
+  .ph-list { gap: 0; }
+  .ph-list li > :is(a, button:not(.ph-in)), .ph-list .ph-in { gap: 4px 14px; padding: 14px 0; border-radius: 0; background: none; box-shadow: none; }
+  .ph-list > .is-more { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; border-radius: 0; background: none; box-shadow: none; }
+  :root:root:root:root:root .ct main .ph-list > .is-more > :is(.kc-btn, .ct-btn) { height: 38px; padding: 0 14px; border-radius: 8px; font-size: 14px; }
+  .ph-list b { font-size: 16px; line-height: 22px; }
+  .ph-list .ph-btn { grid-column: 2; grid-row: 1 / span 2; }
+  .ph-list .ph-chips { grid-column: 1; gap: 2px 14px; }
+  .ph-list .ph-chips > span { padding: 0; border-radius: 0; background: none; color: #4a4f57; }
+  .ph-list .ph-chips > [data-tone="good"] { background: none; color: #0d6a30; font-weight: 500; }
+  .ph-list .ph-chips > [data-tone="bad"] { background: none; color: #d90000; font-weight: 500; }
+  /* what a phone does without: counts the list itself shows (hidden where they stand), and the emoji of a notice that is not open */
+  .ct main :is(.reactable-n, .react-pop) { display: none !important; }
+  :root:root:root:root:root:root:root:root .ct main ul > li.bg-panel, :root:root:root:root:root:root:root:root .ct main ul > li > button.bg-panel { padding-inline: 0; }
+  :root:root:root:root:root .ct main .kc-ins-f + .kc-ins-b > p { font-size: 14px; }
+
+  /* the summary at the top is the one block of a page (owner, 31 Dec 2026: "make sure summary one is sectioned"): its figures stand together inside it */
+  :root:root:root:root:root:root:root:root:root .ct main :is(.ct-rs, .kc-ins, .kc-facts):not(.ct-rs *, .kc-ins *, .kc-sec *, .kc-card *, .ct-card *, .ph-fold *, .kc-panel *, .kc-dialog *):has(> *) { margin-bottom: 24px; padding: 18px 16px; border-radius: 16px; background: #fff; box-shadow: 0 0 1px rgb(23 24 27 / .22), 0 4px 18px rgb(23 24 27 / .09); }
+  :root:root:root:root:root:root .ct main .ct-rs { gap: 16px; }
+  :root:root:root:root:root:root:root:root:root .ct main .ct-rs > section { padding: 0; }
+  :root:root:root:root:root:root .ct main .ct-rs .ct-rs-big { font-size: 30px; line-height: 36px; }
+  :root:root:root:root:root:root .ct main .ct-rs .ct-rs-big[data-word] { font-size: 17px; line-height: 36px; }
+  :root:root:root:root:root:root .ct main .kc-facts { gap: 16px; }
+  :root:root:root:root:root:root:root:root:root .ct main .kc-facts > div { min-height: 0; padding: 0; }
+  :root:root:root:root:root:root:root:root:root .ct main .kc-facts :is(dd, dd *) { font-size: 16px; font-weight: 600; line-height: 23px; }
+  /* a row: its day as a small calendar leaf, its name, one line; a button only where there is something to do */
+  .ph-list .ph-day { display: grid; align-content: center; width: 46px; height: 48px; border-radius: 12px; background: #eaf2ff; color: #0b3f9e; font-size: 12px; font-weight: 500; line-height: 15px; text-align: center; }
+  .ph-list .ph-day b { font-size: 18px; line-height: 21px; letter-spacing: -.02em; }
+  .ph-list .ph-go { grid-column: 2; grid-row: 1 / span 2; color: #6b7078; }
+  .ph-list .ph-who { gap: 14px; }
+  .ph-list :is(a, button, .ph-in) > span:first-child { grid-column: 1; }
+  .ph-list :is(a, button, .ph-in) > span:first-child:last-child { grid-column: 1 / -1; }
+  :root:root:root:root:root .ct main .ph-btn { min-width: 74px; height: 36px; }
+  :root:root:root:root:root .ct main ul:has(> .ph-list) { margin: 0; }
+  :root:root:root:root:root .ct main ul:has(> .ph-list) > * + * { margin-top: 0; }
+  .ph-list.relative { display: block; }
+  /* of a longer row of facts a phone shows the first two; the rest is in its settings */
+  :root:root:root:root:root .ct main .ph-two .kc-facts > div:nth-child(n + 3) { display: none; }
+  /* four buttons under a title: two by two */
+  :root:root:root:root:root .ct main .kc-head-end:has(> :is(.kc-btn, .ct-btn):nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 8px; }
+  :root:root:root:root:root .ct main .kc-head-end:has(> :is(.kc-btn, .ct-btn):nth-child(4)) > :is(.kc-btn, .ct-btn) { width: 100%; height: 44px; justify-content: center; }
+  /* filters stay grey (owner, 31 Dec 2026): the one grey on the page, so they read as controls; the search box in their row too */
+  :root:root:root:root:root:root:root:root .ct main .ct-filter:not(.is-changed, td *), :root:root:root:root:root:root:root:root .ct main .ct-filterbar :is(.ct-input, input[type="search"]) { border-color: transparent; background-color: #f1f2f4; }
+  :root:root:root:root:root:root:root:root .ct main .ct-filter.is-changed { background-color: #f1f2f4; }
+  :root:root:root:root:root:root:root:root .ct main .ct-filter:hover { background-color: #e8eaed; }
+  .ph-list .ph-chips { margin-top: 2px; }
 }

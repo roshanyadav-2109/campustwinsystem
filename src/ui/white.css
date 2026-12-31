@@ -76,4 +76,8 @@
   :root:root:root:root:root .ct main .kc-ins-b .ct-plot { min-height: 156px !important; }
   /* a main button that waits for something is still seen as a button */
   :root:root:root:root:root .ct main :is(.kc-btn-primary, .ct-btn-primary):is(:disabled, [aria-disabled="true"]):not([data-state="working"], [data-state="done"]) { background: #ffe5e3; color: #b3261e; }
+  /* filters stay grey (owner, 31 Dec 2026): the one grey on the page, so they read as controls; the search box in their row too */
+  :root:root:root:root:root:root:root:root .ct main .ct-filter:not(.is-changed, td *), :root:root:root:root:root:root:root:root .ct main .ct-filterbar :is(.ct-input, input[type="search"]) { border-color: transparent; background-color: #f1f2f4; }
+  :root:root:root:root:root:root:root:root .ct main .ct-filter.is-changed { background-color: #f1f2f4; }
+  :root:root:root:root:root:root:root:root .ct main .ct-filter:hover { background-color: #e8eaed; }
 }

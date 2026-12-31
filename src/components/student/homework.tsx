@@ -66,7 +66,7 @@ export function StudentHomework({ title, higherEd, parent, studentId, family, no
       {noClass ? <Line>{higherEd ? "No class section this year yet." : "No class this year yet."}</Line> : (
         <>
           {items.length > 0 && (
-            <InsightRow>
+            <InsightRow className="max-lg:hidden!">
               <Insight title="To do" figure={todo.length}>{todo[0] && <><p>Next, {day(todo[0].dueDate)}</p><p className="truncate" title={todo[0].title}>{todo[0].title}</p></>}</Insight>
               <Insight title="Submitted" figure={sent.length + checked.length} word={`/${items.length}`}>
                 <Columns label="Submitted work" values height={76} format={(n) => (Number.isInteger(n) ? String(n) : "")} items={[{ key: "ok", label: "Checked", value: checked.length }, { key: "wait", label: "Waiting", value: sent.length }, { key: "left", label: "Not sent", value: Math.max(0, items.length - sent.length - checked.length) }]} />
@@ -82,8 +82,8 @@ export function StudentHomework({ title, higherEd, parent, studentId, family, no
               ...(subjects.length > 1 ? [{ key: "subject", label: "Subject", all: "All subjects", options: subjects.map((s) => ({ value: s, label: s })), test: (h: HomeworkItem, v: string) => h.subject === v }] : []),
             ]}
             phone={(h) => { const s = statusOf(h), m = h.submission; return {
-              title: h.subject, line: h.title, act: s === "todo" || s === "overdue" ? (parent ? "Open" : "Submit") : "Open",
-              chips: [{ text: `Due ${day(h.dueDate)}` }, s === "overdue" ? { text: "Overdue", tone: "bad" as const } : s === "checked" ? { text: m?.marks != null ? `${num(m.marks)}${h.maxMarks != null ? `/${num(h.maxMarks)}` : ""} marks` : "Checked", tone: "good" as const } : { text: s === "todo" ? "To do" : m!.is_late ? "Submitted late" : "Submitted" }],
+              title: h.subject, on: h.dueDate, line: h.title, act: s === "todo" || s === "overdue" ? (parent ? "Open" : "Submit") : "Open",
+              chips: [s === "todo" ? null : s === "overdue" ? { text: "Overdue", tone: "bad" as const } : s === "checked" ? { text: m?.marks != null ? `${num(m.marks)}${h.maxMarks != null ? `/${num(h.maxMarks)}` : ""}` : "Checked", tone: "good" as const } : { text: m!.is_late ? "Submitted late" : "Submitted" }],
             }; }}
             cols={[
               { head: "Due", cell: (h) => day(h.dueDate), width: "15%" },

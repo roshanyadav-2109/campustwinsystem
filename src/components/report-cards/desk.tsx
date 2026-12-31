@@ -37,7 +37,7 @@ export function FamilyCards({ cards: given, chosen, none }: { cards: Family[]; /
     <>
       <Records title="Report cards" rows={cards} rowKey={(c) => String(c.id)} name={(c) => `${c.s.term_name}, ${c.s.student.name}`} none={none}
         open={open} onOpen={(k) => setOpen((o) => (o === k ? null : k))}
-        phone={(c) => ({ title: c.s.term_name, line: [kids.length > 1 && c.s.student.name, [c.s.class, c.s.year].filter(Boolean).join(", ")].filter(Boolean).join(", "), act: "View", chips: [share(c.s) && { text: String(share(c.s)) }, grade(c.s) && { text: `Grade ${grade(c.s)}` }, { text: date(c.publishedAt) }] })}
+        phone={(c) => ({ title: c.s.term_name, line: [kids.length > 1 && c.s.student.name, [c.s.class, c.s.year].filter(Boolean).join(", ")].filter(Boolean).join(", "), act: "View", chips: [share(c.s) && { text: String(share(c.s)) }, grade(c.s) && { text: `Grade ${grade(c.s)}` }] })}
         filters={kids.length > 1 ? [{ key: "child", label: "Student", all: "All children", start: kids.some(([id]) => id === chosen) ? String(chosen) : "", options: kids.map(([id, label]) => ({ value: String(id), label })), test: (c, v) => String(c.studentId) === v }] : []}
         cols={[
           { head: "Report card", cell: (c) => c.s.term_name, lead: true },

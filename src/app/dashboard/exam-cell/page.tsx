@@ -92,7 +92,7 @@ export default async function ExamCellPage() {
       </PageHead>
       {items.length > 0 && <section className="mb-7 lg:hidden"><h2 className="t-h2 mb-3">Needs you</h2><ul className="ph-list">{items.map((i) => {
         const [title, line] = i.label.includes(": ") ? i.label.split(": ") : [i.label, null];
-        return <li key={i.key}><Link prefetch={false} href={i.href}><BlockInside title={title} act={VERB[i.key.replace(/\d+$/, "")] ?? "Open"} chips={[i.word && { text: line ? `${i.word} ${line}` : `${i.word} waiting` }, !i.word && line && { text: line, tone: "bad" }, i.late && !!i.word && { text: "Late", tone: "bad" }]} /></Link></li>;
+        return <li key={i.key}><Link prefetch={false} href={i.href}><BlockInside title={title} act={VERB[i.key.replace(/\d+$/, "")] ?? "Open"} line={!i.word || i.late ? line : null} chips={[i.late && { text: i.word ? `Late, ${i.word}` : "Late", tone: "bad" }]} /></Link></li>;
       })}</ul></section>}
       <div className={s.home}>
         <div className={`${s.grid} items-start`}>
@@ -130,7 +130,7 @@ export default async function ExamCellPage() {
 
       <TableHead title="Exams this year" />
       {o.sessions.length > 0 && <ul className="ph-list lg:hidden">{o.sessions.map((x) => { const stage = stageOf(x), on = starts.get(x.id); return (
-        <li key={x.id}><Link prefetch={false} href={openExam(x)}><BlockInside title={x.name} act="Open" chips={[{ text: stage, tone: stage === "Ready" ? "good" : undefined }, x.papers > 0 && { text: count(x.papers, "paper") }, on && { text: `From ${shortDay(on)}` }]} /></Link></li>); })}</ul>}
+        <li key={x.id}><Link prefetch={false} href={openExam(x)}><BlockInside title={x.name} act="Open" chips={[{ text: stage, tone: stage === "Ready" ? "good" : undefined }, on && { text: `From ${shortDay(on)}` }]} /></Link></li>); })}</ul>}
       {!o.sessions.length ? <p>No exams yet</p> : (
         <table className={`w-full text-left max-lg:hidden ${tb.table}`}>
           <thead><tr><th>Exam</th><th className="max-lg:hidden">Kind</th><th className="max-lg:hidden">Next paper</th><th className="text-center max-lg:hidden">Papers</th><th className="text-center max-lg:hidden">Hall tickets</th><th className="text-center max-lg:hidden">Seated</th><th>Stage</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
@@ -154,7 +154,7 @@ export default async function ExamCellPage() {
 
       {o.semesters.length > 0 && <>
         <TableHead title="Results published" />
-        <ul className="ph-list lg:hidden">{o.semesters.map((m) => <li key={m.id}><Link prefetch={false} href={`${D}/results?semester=${m.id}`}><BlockInside title={semesterName(m)} act="Open" chips={[{ text: `${num(m.published)}/${num(m.registered)} students` }]} /></Link></li>)}</ul>
+        <ul className="ph-list lg:hidden">{o.semesters.map((m) => <li key={m.id}><Link prefetch={false} href={`${D}/results?semester=${m.id}`}><BlockInside title={semesterName(m)} act="Open" chips={[]} /></Link></li>)}</ul>
         <table className={`w-full text-left max-lg:hidden ${tb.table}`}>
           <thead><tr><th>Semester</th><th>Students</th><th>Published</th><th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
           <tbody>{o.semesters.map((m) => (
