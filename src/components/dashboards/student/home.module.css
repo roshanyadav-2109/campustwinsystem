@@ -7,14 +7,14 @@
 .head h1 { min-width: 0; margin-right: auto; font-size: 25px; font-weight: 640; line-height: 32px; letter-spacing: -.022em; overflow-wrap: anywhere; }
 .head a { flex: none; }
 
-/* quick links: equal blocks of one sky on the same edges as the cards below */
+/* quick links: equal grey blocks on the same edges as the cards below (owner, 31 Dec 2026; were sky) */
 .quick { container-type: inline-size; margin-bottom: 16px; }
 .quickWait { height: 112px; }
 .quick ul { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; }
-.quick a { --s1: #d0e9ff; --s2: #c3e2ff; --s3: #b6dbff; display: grid; justify-items: center; align-content: center; gap: 7px; height: 112px; padding: 0 4px; border-radius: 8px;
-  background: linear-gradient(180deg, var(--s1), var(--s2) 52%, var(--s3)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .9); text-align: center; transition: transform .12s; }
-.quick a:is(:hover, :focus-visible) { --s1: #b8deff; --s2: #a9d6ff; --s3: #9bceff; }
-.quick a:active { transform: scale(.97); --s1: #a9d6ff; --s2: #9bceff; --s3: #8dc6ff; }
+.quick a { display: grid; justify-items: center; align-content: center; gap: 7px; height: 112px; padding: 0 4px; border-radius: 8px;
+  background: #f7f7f8; text-align: center; transition: background .15s, transform .12s; }
+.quick a:is(:hover, :focus-visible) { background: #e9e9e9; }
+.quick a:active { transform: scale(.97); }
 .quick img { width: 60px; height: 60px; object-fit: contain; }
 .quick span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

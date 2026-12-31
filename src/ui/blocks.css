@@ -1,0 +1,66 @@
+/* blocks seen before they are read (blocks.tsx): white on a grey section, one icon, one number, a word or two */
+:root:root:root .ct main .ct-work { container-type: inline-size; display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+:root:root:root .ct main .ct-work > li > * { display: grid; align-content: space-between; height: 100%; min-height: 124px; padding: 16px; border-radius: 8px; background: #fff; transition: background .15s, transform .12s; }
+:root:root:root .ct main .ct-work > li > a:hover { background: var(--k-over); }
+:root:root:root .ct main .ct-work > li > a:active { transform: scale(.98); }
+:root:root:root .ct main .ct-work b { margin-top: 12px; font-size: 26px; font-weight: 600; line-height: 32px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+:root:root:root .ct main .ct-work b[data-words] { font-size: 16px; line-height: 32px; letter-spacing: -.01em; }
+:root:root:root .ct main .ct-work li > * > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13px; line-height: 18px; }
+:root:root:root .ct main .ct-work [data-bad] :is(b, svg) { color: var(--k-alert); }
+
+:root:root:root .ct main .ct-dates { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+:root:root:root .ct main .ct-dates > li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 16px; }
+:root:root:root .ct main .ct-dates time { overflow: hidden; border-radius: 8px; background: #fff; text-align: center; }
+:root:root:root .ct main .ct-dates time small { display: block; background: var(--k-red); color: #fff; font-size: 11px; font-weight: 600; line-height: 16px; }
+:root:root:root .ct main .ct-dates time b { display: block; font-size: 19px; font-weight: 600; line-height: 32px; font-variant-numeric: tabular-nums; }
+:root:root:root .ct main .ct-dates > li > span { font-weight: 500; overflow-wrap: anywhere; }
+
+/* today's classes: a white block each, in order; over is quiet, the one running has the red edge */
+:root:root:root .ct main .ct-hours { height: 100%; grid-auto-rows: 1fr; display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+:root:root:root .ct main .ct-hours > li { position: relative; display: grid; align-content: start; min-height: 116px; padding: 14px 16px; border-radius: 8px; background: #fff; }
+:root:root:root .ct main .ct-hours time { font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+:root:root:root .ct main .ct-hours > li > b { margin-top: 8px; font-size: 20px; font-weight: 600; line-height: 26px; letter-spacing: -.015em; }
+:root:root:root .ct main .ct-hours > li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; }
+:root:root:root .ct main .ct-hours > li > em { position: absolute; top: 14px; right: 16px; font-size: 12px; font-style: normal; font-weight: 600; line-height: 18px; }
+:root:root:root .ct main .ct-hours > li > .ct-hours-sign { position: absolute; top: 14px; right: 14px; }
+:root:root:root .ct main .ct-hours > [data-state="now"] { box-shadow: inset 0 0 0 1.5px var(--k-red); }
+:root:root:root .ct main .ct-hours > [data-state="now"] > em { color: var(--k-alert); }
+:root:root:root .ct main .ct-hours > [data-state="done"] > :is(time, b, span) { opacity: .5; }
+:root:root:root .ct main .ct-hours > li > .ct-btn { margin-top: 10px; }
+
+/* a class: its two pages as white halves, not buttons that shout */
+:root:root:root .ct main .ct-classcard { border-radius: 8px; }
+:root:root:root .ct main .ct-classcard > p > a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; height: 38px; border-radius: 8px; background: #fff; font-size: 13px; font-weight: 500; transition: background .15s; }
+:root:root:root .ct main .ct-classcard > p > a:hover { background: var(--k-over); }
+
+/* leave: what is left, large, over a thin line of the whole */
+:root:root:root .ct main .ct-left { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+:root:root:root .ct main .ct-left > li { padding: 14px 16px 16px; border-radius: 8px; background: #fff; }
+:root:root:root .ct main .ct-left > .is-add { padding: 0; }
+:root:root:root .ct main .ct-left > .is-add > a { display: grid; place-items: center; place-content: center; gap: 6px; height: 100%; min-height: 96px; border-radius: 8px; font-weight: 600; transition: background .15s; }
+:root:root:root .ct main .ct-left > .is-add > a:hover { background: var(--k-over); }
+:root:root:root .ct main .ct-left b { font-size: 26px; font-weight: 600; line-height: 32px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+:root:root:root .ct main .ct-left small { margin-left: 4px; font-size: 13px; }
+:root:root:root .ct main .ct-left span { display: block; margin-bottom: 10px; font-size: 13px; line-height: 18px; }
+
+/* children who need care: the face, the name, what to keep away from; the block opens the emergency card */
+:root:root:root .ct main .ct-care { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+:root:root:root .ct main .ct-care > li { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; column-gap: 12px; min-height: 84px; padding: 14px 16px; border-radius: 8px; background: var(--k-sec); transition: background .15s; }
+:root:root:root .ct main .ct-care > li:hover { background: var(--k-sec2); }
+:root:root:root .ct main .ct-care b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+:root:root:root .ct main .ct-care p { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 13px; line-height: 18px; }
+:root:root:root .ct main .ct-care p > svg { flex: none; color: var(--k-alert); }
+:root:root:root .ct main .ct-care p > em { margin-left: auto; font-style: normal; font-weight: 600; }
+:root:root:root .ct main .ct-care .ct-redlink { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 8px; color: transparent; text-decoration: none; }
+
+/* the month of a student's attendance: a block for each day with its sign */
+:root:root:root .ct main .ct-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+:root:root:root .ct main .ct-month > small { font-size: 12px; line-height: 20px; text-align: center; }
+:root:root:root .ct main .ct-month > :is(button, div) { display: flex; align-items: center; justify-content: space-between; height: 58px; padding: 0 14px; border-radius: 8px; background: #fff; font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; }
+:root:root:root .ct main .ct-month > div { background: none; color: var(--k-off); }
+:root:root:root .ct main .ct-month > button { cursor: pointer; transition: background .15s; }
+:root:root:root .ct main .ct-month > button:hover { background: var(--k-over); }
+:root:root:root .ct main .ct-month > button[data-s="absent"] { background: #fde7e7; }
+:root:root:root .ct main .ct-month > button[data-s="leave"] { background: var(--k-on); }
+:root:root:root .ct main .ct-month > button[aria-expanded="true"] { box-shadow: inset 0 0 0 1.5px var(--k-ink); }
+:root:root:root .ct main .ct-month > [data-today] { box-shadow: inset 0 0 0 1.5px var(--k-pick); }

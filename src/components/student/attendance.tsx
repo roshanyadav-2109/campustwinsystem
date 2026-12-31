@@ -14,6 +14,7 @@ import { useI18n } from "@/i18n/provider";
 import { intlTag } from "@/i18n";
 import { requestCorrection } from "@/app/dashboard/lectures/actions";
 import type { AttClass, AttSubject, OwnAttendance } from "./attendance-data";
+import { AttendanceMonth } from "./attendance-month";
 import { day, Line, Notice, Records, State, useAct, type StateKind } from "./records";
 
 const DAY = 86_400_000;
@@ -210,7 +211,7 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
       {family.length > 1 && <FilterBar label="Child"><Filter label={t("common.student")} items={family.map((k) => ({ href: `?child=${k.id}`, label: k.name, active: k.id === data.studentId }))} /></FilterBar>}
       {data.noSemester && !days.length && <Line>The current semester is not set yet. Ask the office.</Line>}
       {insights.length > 1 && held > 1 ? <InsightRow>{insights}</InsightRow> : pct != null && <FactsRow facts={[["Attendance", `${share(pct, minimum)}%`], [t("attendance.present"), `${present}/${held} ${unit}`]]} />}
-      {empty ? !data.noSemester && <p>No attendance marked yet</p> : byClass ? <>{classes.length > 0 && classTable(false)}{both && dayTable(true)}</> : <>{days.length > 0 && dayTable(false)}{classes.length > 0 && classTable(both)}</>}
+      {empty ? !data.noSemester && <p>No attendance marked yet</p> : byClass ? <>{classes.length > 0 && classTable(false)}{both && dayTable(true)}</> : <>{days.length > 0 && <><AttendanceMonth rows={days} signs={signs} open={open} onOpen={show} name={monthName} word={(s) => t(`attendance.${s}`)} /><div className="lg:hidden">{dayTable(false)}</div></>}{classes.length > 0 && classTable(both)}</>}
       {sent.length > 0 && (
         <Records title="Corrections" named rows={sent} rowKey={(c) => `f${c.id}`} name={(c) => `${fixWhat(c)}, ${d(c.on_date)}`} none="" open={open} onOpen={show}
           cols={[

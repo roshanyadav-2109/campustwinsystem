@@ -3,6 +3,7 @@
 import { Suspense, cache } from "react";
 import { getCurrentYear, type Session } from "@/lib/session";
 import { financeHref, staffIn } from "@/lib/product-redirect";
+import { roleCanOpen } from "@/lib/access";
 import { getT } from "@/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { getOfficeStats } from "@/lib/data/dashboard";
@@ -23,7 +24,7 @@ import { getAttendanceOverview } from "@/lib/data/attendance";
 import { StudentsDrill } from "@/components/dashboards/students-drill";
 import { getAttendanceDaily, getClassGender, getSectionGender, getFeeYear, dayLabel } from "@/lib/data/charts";
 import { todayIST } from "@/components/fees/shared";
-import { Figures, LeadHome, Lines, News, Row, Tile, Wait, Waiting, num, type Line, rupees as inr } from "@/components/lead/parts";
+import { Figures, LeadHome, News, Row, Tile, Wait, Waiting, num, type Line, rupees as inr } from "@/components/lead/parts";
 
 type OfficeDay = { collected_today: number; receipts_today: number; enquiries: Record<string, number>; follow_ups_due: number;
   certificates_month: number; visitors_today: number; visitors_inside: number; id_cards_to_print: number };
@@ -43,15 +44,19 @@ export async function OfficeHome({ session, lead }: { session: Session; lead?: R
   // and the CampusTwin fee figures (its archive) are not shown
   const showFees = !higherEd && !staffIn(session, "finance", "fees");
 
+  const can = (href: string) => roleCanOpen(session.navRole, href, session.school.modules, session.school.edition, session.accessTypes);
+  const quick = ([
+    ["Fees", "pay-fees", `${D}/fees`], ["Receipts", "fee-receipt", `${D}/fees?view=dayend`], ["Attendance", "attendance", `${D}/attendance`], ["Students", "grade-card", `${D}/students`],
+    ["ID cards", "hall-ticket", `${D}/students/manage?view=files`], ["Calendar", "exam-timetable", `${D}/calendar`],
+  ] as [string, string, string][]).filter(([, , href]) => (href.startsWith(`${D}/fees`) ? showFees : true) && can(href.split("?")[0]));
+
   return (
-    <LeadHome name={session.fullName} actions={<>
+    <LeadHome name={session.fullName} quick={quick} actions={<>
       <Btn kind={higherEd ? "primary" : "secondary"} href={`${D}/announcements#new-notice`}>{t("dashboard.ctaPostNotice")}</Btn>
       {!higherEd && <Btn kind="primary" icon="fees" href={financeHref(session, "fees", "/fees/collect", `${D}/fees`)}>Collect fees</Btn>}
     </>}>
-      <Row>
-        <Tile title={t("todo.title")} size="c7"><Waiting session={session} /></Tile>
-        <Tile title="Front office today" href={`${D}/front-desk`} size="c5"><FrontOffice /></Tile>
-      </Row>
+      {/* what waits and the front office together: one row of blocks (owner, 31 Dec 2026) */}
+      <Row><Tile title={t("todo.title")}><TodayWork session={session} /></Tile></Row>
       {lead}
       <Suspense fallback={<Wait />}><Today yearId={year?.id ?? null} higherEd={higherEd} fees={showFees} t={t} /></Suspense>
       {!higherEd && year && (
@@ -111,8 +116,8 @@ export async function frontLines(): Promise<Line[]> {
     { key: "b", label: "Buses running", n: f?.buses ? `${num(f.running)}/${num(f.buses)}` : null, href: `${D}/transport` },
   ];
 }
-export async function FrontOffice() {
-  return <Lines none="Quiet today" items={await frontLines()} />;
+async function TodayWork({ session }: { session: Session }) {
+  return <Waiting session={session} after={await frontLines()} />;
 }
 
 // ---------------------------------------------------------------- fees: this month against the same days last month, then 30 days

@@ -24,6 +24,8 @@ import { NoticesList } from "@/components/dashboards/student/notices-list";
 import { AreaTrend, Btn, Card, Columns, Track, fmtPct } from "@/ui/parts";
 import { Sign } from "@/ui/kit";
 import { Icon } from "@/ui/icon";
+import { DateBlocks, WorkBlocks } from "@/ui/blocks";
+import { CareBlocks } from "@/components/medical/care-blocks";
 import s from "@/components/dashboards/student/home.module.css";
 import { FigBlock, FigBlocks } from "@/ui/fig-blocks";
 import { PeriodMenu } from "@/ui/period-menu";
@@ -149,7 +151,6 @@ function Tile({ title, href, size, right, children }: { title: string; href?: st
   );
 }
 const Plain = ({ children, art = "nothing-yet" }: { children: React.ReactNode; art?: ArtName }) => <EmptyState size={150} art={art} title={children} />;
-const Go = () => <span className={s.rd} aria-hidden><Icon name="chevron-right" size={13} /></span>;
 
 // ---------------------------------------------------------------- today
 // One line per class: the time, what and where. At a college each lecture not marked yet has its own Take attendance, which
@@ -171,28 +172,24 @@ async function Today({ sections, higherEd, canTake }: { sections: SectionMeta[];
   if (!all) return <Plain art="no-timetable">No timetable yet</Plain>;
   if (!all.length) return <Plain art="no-classes-today">{higherEd ? "No lectures today" : "No classes today"}</Plain>;
   const { now, next } = currentOrNext(all.map((p) => ({ period: p.period, label: p.label, start: p.start, end: p.end, subject: p.subject })));
-  // the day as a timeline (owner, 26 Dec 2026: the plain list looked bad): time on the left, a rail with a dot per class
-  // (done, now, to come), the class and room large, the subject under it; classes already over are quieter
+  // the day as blocks in order (owner, 31 Dec 2026): time, class, room. The subject only where the teacher has more than one
   const nowMin = minutesIST();
   const mins = (t: string | null) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
+  const many = new Set(all.map((p) => p.subject).filter(Boolean)).size > 1;
   return (
-    <ol className="ct-day">
+    <ol className="ct-hours">
       {all.map((p) => {
         const meta = sections.find((m) => m.label === p.section), subject = meta?.subjects.find((x) => x.name === p.subject);
         const word = now?.period === p.period ? "Now" : next?.period === p.period ? "Next" : null;
         const end = mins(p.end), done = word !== "Now" && end != null && end <= nowMin;
+        const under = [many && p.section ? p.subject : null, p.room, p.cover ? "Cover" : null].filter(Boolean).join(", ");
         return (
-          <li key={p.key} data-state={word === "Now" ? "now" : done ? "done" : "next"}>
-            <time>{p.start ? <><b>{p.start}</b>{p.end && <small>{p.end}</small>}</> : <b>{p.label}</b>}</time>
-            <i aria-hidden />
-            <div>
-              <b>{p.section ?? p.subject ?? "Free period"}{p.room ? <small>{p.room}</small> : null}</b>
-              <span>{p.section ? (p.subject ?? "Free period") : ""}{p.cover ? " (cover)" : ""}</span>
-            </div>
-            {word && <em>{word}</em>}
-            {p.marked != null && (p.marked
-              ? <span className="ct-day-ok"><Sign kind="ok" size={16} />Marked</span>
-              : canTake && meta && <Btn kind="primary" size={28} href={`${D}/lectures?section=${meta.id}${subject ? `&subject=${subject.id}` : ""}&period=${p.period}`}>Take attendance</Btn>)}
+          <li key={p.key} data-state={word === "Now" ? "now" : done ? "done" : "next"} title={[p.section, p.subject, p.room].filter(Boolean).join(", ")}>
+            <time>{p.start ? `${p.start}${p.end ? ` to ${p.end}` : ""}` : p.label}</time>
+            <b>{p.section ?? p.subject ?? "Free"}</b>
+            {under && <span>{under}</span>}
+            {p.marked ? <span className="ct-hours-sign"><Sign kind="ok" size={18} /><span className="sr-only">Attendance marked</span></span> : word && <em>{word}</em>}
+            {p.marked === false && canTake && meta && <Btn kind="primary" size={28} href={`${D}/lectures?section=${meta.id}${subject ? `&subject=${subject.id}` : ""}&period=${p.period}`}>Take attendance</Btn>}
           </li>
         );
       })}
@@ -223,11 +220,8 @@ export async function todoItems({ myClass, higherEd, yearId }: { myClass: Sectio
 async function ToDo({ myClass, higherEd, yearId }: { myClass: SectionMeta | null; higherEd: boolean; yearId: number | null }) {
   const items = await todoItems({ myClass, higherEd, yearId });
   if (!items.length) return <Plain art="all-done">All caught up</Plain>;
-  return (
-    <ul className={s.list}>{items.map((i) => (
-      <li key={i.key}><Link prefetch={false} href={i.href} className={`${s.row} ${s.near}`}><span title={i.label}>{i.label}</span><em className="font-semibold">{i.word}</em><Go /></Link></li>
-    ))}</ul>
-  );
+  const exams = items.filter((i) => i.word.endsWith(" marks")).length; // one exam needs no name
+  return <WorkBlocks items={items.map((i) => ({ key: i.key, label: exams === 1 && i.word.endsWith(" marks") ? `Marks to enter, ${i.label}` : i.label, n: i.word.replace(/ marks$/, ""), href: i.href, bad: i.word === "Returned" }))} />;
 }
 
 // ---------------------------------------------------------------- the class teacher's own class
@@ -263,8 +257,8 @@ export function OtherClasses({ title, sections, yr, higherEd }: { title: string;
       <b>{m.label}</b>
       <span title={m.subjects.map((x) => x.name).join(", ")}>{m.subjects.map((x) => x.name).join(", ") || (higherEd ? "No courses" : "No subjects")}</span>
       <p>
-        <Btn kind="primary" size={28} href={`${D}/marks?section=${m.id}`}>Marks</Btn>
-        <Btn kind="primary" size={28} href={`${D}/progress?section=${m.id}&year=${yr}${m.subjects[0] ? `&subject=${m.subjects[0].id}` : ""}`}>Progress</Btn>
+        <Link prefetch={false} href={`${D}/marks?section=${m.id}`}><Icon name="exam" size={17} />Marks</Link>
+        <Link prefetch={false} href={`${D}/progress?section=${m.id}&year=${yr}${m.subjects[0] ? `&subject=${m.subjects[0].id}` : ""}`}><Icon name="chart-bar" size={17} />Progress</Link>
       </p>
     </li>
   );
@@ -307,15 +301,12 @@ export async function CarePlans({ bare }: { bare?: boolean } = {}) {
   const supabase = await createClient();
   const { data: who } = await supabase.from("student").select("id, photo_path, gender").in("id", rows.map((r) => r.student_id));
   const pic = new Map(((who ?? []) as { id: number; photo_path: string | null; gender: string | null }[]).map((w) => [w.id, w]));
-  return (
-    <section className={bare ? undefined : "mb-8"}>
-      {!bare && <h2 className="ct-h2 mb-3">Care plans</h2>}
-      <CarePlansTable tableClass={tb.table} rows={rows.map((r) => ({
-        id: r.student_id, name: r.student_name, photo: pic.get(r.student_id)?.photo_path ?? null, gender: pic.get(r.student_id)?.gender ?? null,
-        plans: r.plans.map((p) => ({ name: p.name, instruction: p.instruction ?? null })), allergies: r.allergies ?? null, blood: r.blood_group ?? null,
-      }))} />
-    </section>
-  );
+  const list = rows.map((r) => ({
+    id: r.student_id, name: r.student_name, photo: pic.get(r.student_id)?.photo_path ?? null, gender: pic.get(r.student_id)?.gender ?? null,
+    plans: r.plans.map((p) => ({ name: p.name, instruction: p.instruction ?? null })), allergies: r.allergies ?? null, blood: r.blood_group ?? null,
+  }));
+  if (bare) return <CarePlansTable tableClass={tb.table} rows={list} />;
+  return <section className="mb-8"><h2 className="ct-h2 mb-3">Care plans</h2><CareBlocks rows={list} /></section>;
 }
 
 // ---------------------------------------------------------------- leave, notices, events
@@ -323,13 +314,10 @@ async function Leave() {
   const leave = (await myDay())?.leave ?? [];
   return (
     <div className="flex flex-col gap-4">
-      {leave.length ? <ul className="flex flex-col gap-3">{leave.map((l) => (
-        <li key={l.name}>
-          <span className="flex justify-between gap-3"><span>{l.name}</span><b className="font-semibold">{l.paid ? `${num(l.left)}/${num(l.allowed)} left` : `${num(l.taken)} taken`}</b></span>
-          {l.paid && l.allowed > 0 && <Track pct={(l.left / l.allowed) * 100} className="mt-1.5" />}
-        </li>
-      ))}</ul> : <Plain>No leave types</Plain>}
-      <div><Btn icon="calendar-minus" href={`${D}/hr`}>Apply for leave</Btn></div>
+      {leave.length ? <ul className="ct-left">{leave.filter((l) => l.paid || l.taken > 0).map((l) => (
+        <li key={l.name}><b>{num(l.paid ? l.left : l.taken)}</b><small>{l.paid ? `/${num(l.allowed)} left` : "taken"}</small><span>{l.name}</span>{l.paid && l.allowed > 0 && <Track pct={(l.left / l.allowed) * 100} />}</li>
+      ))}<li className="is-add"><Link href={`${D}/hr`}><Icon name="plus" size={20} />Apply for leave</Link></li></ul> : <Plain>No leave types</Plain>}
+      {!leave.length && <div><Btn icon="calendar-minus" href={`${D}/hr`}>Apply for leave</Btn></div>}
     </div>
   );
 }
@@ -341,9 +329,5 @@ async function Events() {
   const today = todayIST(), rows = (await readEvents())?.filter((e) => e.to >= today).slice(0, 4);
   if (!rows) return <Plain>This could not be loaded. Reload the page to try again.</Plain>;
   if (!rows.length) return <Plain>Nothing coming up</Plain>;
-  return (
-    <ul>{rows.map((e, i) => (
-      <li key={i} className="flex min-h-[48px] items-center gap-4"><time dateTime={e.from} className="w-16 flex-none font-semibold tabular-nums">{shortDate(e.from)}</time><span className="min-w-0 flex-1">{e.title}</span><span className="capitalize">{e.type.replace(/_/g, " ")}</span></li>
-    ))}</ul>
-  );
+  return <DateBlocks rows={rows} />;
 }
