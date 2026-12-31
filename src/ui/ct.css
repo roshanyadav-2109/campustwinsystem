@@ -1,4 +1,5 @@
 @import "./kit.css"; /* the approved design (24 Dec 2026) for the dashboard content area; it wins by its selector, not by its place */
+@import "./white.css"; /* white blocks with a thin line (owner, 31 Dec 2026), over kit.css */
 /* CampusTwin UI, new foundation (Dec 2026). Built from zero: nothing here reads the old
    tokens in globals.css. Everything is scoped under .ct so pages move over one by one.
    Brand kit: ink + crimson + cool greys, a five-hue category palette, blue for clickable figures; gold is Twin (AI) only.

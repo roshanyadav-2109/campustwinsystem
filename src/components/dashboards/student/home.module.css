@@ -184,3 +184,16 @@
 @container pg (max-width: 760px) { .grid > :is(.c7, .c5) { grid-column: 1 / -1; } }
 @container pg (max-width: 520px) { .head { flex-wrap: wrap; } .head h1 { flex: 1 0 100%; } }
 @media (prefers-reduced-motion: reduce) { .home *, .panel[open] { animation: none; transition: none; } }
+
+/* computers: white blocks with a thin line, close together (owner, 31 Dec 2026), as src/ui/white.css */
+@media (min-width: 1024px) {
+  .home { --in: #f5f6f8; }
+  .quick, .fees { margin-bottom: 10px; }
+  .quick ul, .grid, .lines { gap: 10px; }
+  .quick a { height: 98px; gap: 5px; }
+  .quick img { width: 52px; height: 52px; }
+  .quick a, .fees, .line { border: 1px solid #dfe2e8; background: #fff; }
+  .quick a:is(:hover, :focus-visible), .fees:hover { border-color: #b9bfca; background: #fff; }
+  .grid + .grid { margin-top: -6px; }
+  .row1, .row2, .row3, .row4 { min-height: 0; }
+}

@@ -1,0 +1,38 @@
+/* White blocks with a thin grey line, small and close together, as in Admissions (owner, 31 Dec 2026: "still section blocks grey").
+   Loaded after kit.css. Computers only: phones keep their own look (src/phone). What sits INSIDE a block is the soft grey now. */
+@media (min-width: 1024px) {
+  :root:root:root:root .ct main { --k-edge: #dfe2e8; --k-th: #f4f5f8; --k-soft: #f5f6f8; }
+
+  /* the blocks themselves */
+  :root:root:root:root .ct main :is(.kc-card, .ct-card:not(.ct-card-bare), .kc-sec, .kc-facts > div, .ct-classcard, .ct-rs > section, .ct-form > section, .st-top, .st-family li, .ct-care > li, .ct-white),
+  :root:root:root:root:root .ct main section:not(.ct-card, .kc-card, .ct-card *, .kc-card *, .kc-sec, .kc-sec *, .kc-panel *, .kc-dialog *, .bg-panel, .bg-panel *, .kc-ins *, .ct-rs *):is(:has(> .kc-ft), :has(> h2:first-child + p:last-child)) {
+    border: 1px solid var(--k-edge); border-radius: 8px; background: #fff; box-shadow: none;
+    --k-in: var(--k-soft); --k-in2: #eaecf0; --k-rd: var(--k-soft); --k-lab: var(--k-soft); --color-panel: var(--k-soft); --ct-paper: var(--k-soft); --ct-paper-hover: #eaecf0; --ct-sunk: var(--k-soft); }
+  /* a block inside a block is soft grey, with no second line */
+  :root:root:root:root .ct main :is(.kc-card, .ct-card, .kc-sec, .kc-panel, .kc-dialog) :is(.kc-card, .ct-card:not(.ct-card-bare), .kc-sec) { border: 0; background: var(--k-soft); }
+  :root:root:root:root .ct main :is(a.kc-card, a.ct-card, a.ct-white, .ct-care > li):hover { border-color: #b9bfca; background: #fff; }
+  :root:root:root:root .ct main .ct-rs .ct-bar-stack > em { background: #fff; }
+
+  /* small blocks inside */
+  :root:root:root:root .ct main :is(.ct-work > li > *, .ct-hours > li, .ct-left > li, .ct-classcard > p > a, .ct-month > button:not([data-s="absent"], [data-s="leave"])) { background: var(--k-soft); }
+  :root:root:root:root .ct main :is(.ct-work > li > a, .ct-left > .is-add > a, .ct-classcard > p > a, .ct-month > button:not([data-s="absent"], [data-s="leave"])):hover { background: #eaecf0; }
+  :root:root:root:root .ct main .ct-dates time { box-shadow: inset 0 0 0 1px var(--k-edge); }
+
+  /* a block that only holds a table: the line goes round the table, its title inside */
+  :root:root:root:root .ct main .kc-card:has(> table, > .overflow-x-auto > table, > .kc-cb.p-0 > table, > .kc-cb.p-0 > .overflow-x-auto > table, > .kc-cb.overflow-x-auto > table):not(.kc-card *, :has(> form)) { border-radius: 8px; overflow: clip; }
+  :root:root:root:root .ct main .ct-card:has(> .ct-card-body > table, > .ct-card-body > .overflow-x-auto > table):not(.ct-card *, :has(> form)) { border-radius: 8px; overflow: clip; }
+  :root:root:root:root .ct main .kc-card:has(> table, > .overflow-x-auto > table, > .kc-cb.p-0 > table, > .kc-cb.p-0 > .overflow-x-auto > table, > .kc-cb.overflow-x-auto > table):not(.kc-card *, :has(> form)) > .kc-ch,
+  :root:root:root:root .ct main .ct-card:has(> .ct-card-body > table, > .ct-card-body > .overflow-x-auto > table):not(.ct-card *, :has(> form)) > .ct-card-head { padding: 14px 16px 12px; }
+
+  /* closer together */
+  :root:root:root:root .ct main { --k-pt: 16px; --k-px: 18px; --k-pb: 18px; }
+
+  /* the big number blocks */
+  :root:root:root:root .ct main .kc-ins { gap: 10px; margin-bottom: 10px; }
+  :root:root:root:root .ct main .kc-ins > * { padding: 16px 18px; border: 1px solid var(--k-edge); background: #fff; }
+  /* a strip or a table that stands straight on the page */
+  :root:root:root:root .ct main > .bg-panel { border: 1px solid var(--k-edge); background: #fff; }
+  :root:root:root:root .ct main .overflow-x-auto:has(> table):not(.kc-card *, .ct-card *, .kc-sec *, .kc-panel *, .kc-dialog *, .print-area, .print-area *, .kc-plain, .kc-plain *) { border: 1px solid var(--k-edge); border-radius: 8px; }
+  :root:root:root:root .ct main table.kc-stick:not(.kc-card *, .ct-card *, .kc-sec *, .kc-panel *, .kc-dialog *) { outline: 1px solid var(--k-edge); outline-offset: -1px; border-radius: 8px; }
+  :root:root:root:root .ct main table.kc-stick:not(.kc-card *, .ct-card *, .kc-sec *, .kc-panel *, .kc-dialog *) > thead > tr > th { border-top: 1px solid var(--k-edge); }
+}
