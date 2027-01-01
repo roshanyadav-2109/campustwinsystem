@@ -5,7 +5,7 @@ import { StudentName } from "@/ui/student-name";
 import { useEffect, useState, useTransition } from "react";
 import { roomRoster, markExamAttendance, reportIncident, saveBooklets, type RosterRow } from "@/app/dashboard/exam-cell/actions";
 import { UnsavedGuard } from "@/components/marks/unsaved-guard";
-import { MarkSeg } from "@/components/teacher/mark-seg";
+import { MarkCount, MarkSeg } from "@/components/teacher/mark-seg";
 import tb from "@/components/teacher/teacher.module.css";
 import { Btn, Empty, Filter, FilterBar, Fld, Input, Note, Textarea } from "@/ui/parts";
 import { Checkbox, Choices, ConfirmDialog, FactsRow, FactsTable, Icon, MarkCell, OpenButton, SidePanel, StateButton } from "@/ui/kit";
@@ -88,7 +88,7 @@ export function InvigilationDesk({ duties, today }: { duties: Duty[]; today: str
             </tr>); })}</tbody>
         </table>
         <div className={`kc-save ${tb.save}`} role="region" aria-label="Save the room">
-          <p aria-live="polite" className={msg && !msg.ok ? "kc-warn" : undefined}>{msg && !msg.ok ? <><Icon name="warning-circle" size={18} />{msg.text}</> : <><b className="font-semibold">{seats.length - absent.size}</b> present, <b className="font-semibold">{absent.size}</b> absent</>}</p>
+          <p aria-live="polite" className={msg && !msg.ok ? "kc-warn" : undefined}>{msg && !msg.ok ? <><Icon name="warning-circle" size={18} />{msg.text}</> : <><MarkCount present={seats.length - absent.size} absent={absent.size} /></>}</p>
           <StateButton state={pending ? "working" : msg?.ok ? "done" : "ready"} ready="Save" working="Saving" done="Saved" disabled={!dirty && !unmarked} onClick={save} />
         </div>
       </>}

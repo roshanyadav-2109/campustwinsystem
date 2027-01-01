@@ -7,7 +7,7 @@ import { batchDetail, markBacklogLecture, saveBacklogMarks, type Batch, type Lec
 import { UnsavedGuard } from "@/components/marks/unsaved-guard";
 import { Empty, Filter, FilterBar, FilterDate, Fld, Input, Select } from "@/ui/parts";
 import { Checkbox, FactsRow, Icon, StateButton } from "@/ui/kit";
-import { MarkSeg } from "./mark-seg";
+import { MarkCount, MarkSeg } from "./mark-seg";
 import tb from "./teacher.module.css";
 
 const today = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
@@ -102,7 +102,7 @@ function BatchWork({ b, types, view, filters }: { b: Batch; types: { id: number;
             ))}</tbody>
           </table>
           <div className={`kc-save ${tb.save}`} role="region" aria-label="Save attendance">
-            {say(<><b className="font-semibold">{roster.length - absent.size}</b> present, <b className="font-semibold">{absent.size}</b> absent</>)}
+            {say(<><MarkCount present={roster.length - absent.size} absent={absent.size} /></>)}
             {already && <Input required value={reason} onChange={(e) => edit(setReason)(e.target.value)} placeholder="Already marked: reason for the change *" aria-label="Reason for the change" className="w-auto! min-w-[260px] flex-1" />}
             <StateButton state={state} ready="Save attendance" working="Saving" done="Saved" disabled={!!already && !msg?.ok && !reason.trim()}
               onClick={() => run(() => markBacklogLecture(b.id, date, time, [...absent], reason), () => { setSaved(true); setReason(""); })} />

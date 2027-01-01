@@ -71,9 +71,6 @@
      "block and button all white"); black is for computers */
   :root:root:root:root:root:root:root:root:root:root:root:root .ct main :is(.kc-btn, .ct-btn):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-danger, .ct-btn-danger, .ph-btn, .ct-filter, [aria-pressed="true"], .kc-btn-good, .ph-list *) { border: 0; background: #e6eeff; box-shadow: none; color: #0b47c9; }
   :root:root:root:root:root:root:root:root:root:root:root:root .ct main :is(.kc-btn, .ct-btn) { border-radius: 10px; font-size: 14px; font-weight: 500; }
-  /* one button beside the title stands on its line, and the title leaves it room */
-  :root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-title ~ * .kc-head:has(> .sr-only:first-child) > .kc-head-end:has(> :is(.kc-btn, .ct-btn):only-child) > * { height: 36px; max-width: 46vw; padding: 0 12px; }
-  .ct main:has(.ph-title ~ * .kc-head > .kc-head-end > :is(.kc-btn, .ct-btn):only-child) .ph-title { max-width: calc(100% - 160px); }
 
   /* ---- words */
   .ph-title b { font-weight: 600; }

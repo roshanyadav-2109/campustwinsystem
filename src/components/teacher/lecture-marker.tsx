@@ -13,7 +13,7 @@ import type { AttRow, Batch, SubjectParts } from "@/components/courses/lectures"
 import { UnsavedGuard } from "@/components/marks/unsaved-guard";
 import { Btn, Face, Empty, Filter, FilterBar, FilterDate, Info, Input } from "@/ui/parts";
 import { Icon, StateButton } from "@/ui/kit";
-import { MarkSeg } from "./mark-seg";
+import { MarkCount, MarkSeg } from "./mark-seg";
 import tb from "./teacher.module.css";
 
 const todayIST = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
@@ -142,7 +142,7 @@ export function LectureRegister({ sectionId, subjects, roster, lockNote, electiv
       <div className={`kc-save ${tb.save}`} role="region" aria-label="Save lecture">
         <p aria-live="polite" className={msg && !msg.ok ? "kc-warn" : undefined}>
           {failed && !msg ? <><Icon name="warning-circle" size={18} />Couldn&apos;t check if this lecture is already marked. <button type="button" className="underline" onClick={() => setAgain((n) => n + 1)}>Try again</button></>
-            : loading ? "Loading this lecture" : msg ? <>{!msg.ok && <Icon name="warning-circle" size={18} />}{msg.text}</> : <>{base && !changed && "Already marked: "}<b className="font-semibold">{shown.length - away}</b> present, <b className="font-semibold">{away}</b> absent</>}
+            : loading ? "Loading this lecture" : msg ? <>{!msg.ok && <Icon name="warning-circle" size={18} />}{msg.text}</> : <>{base && !changed && "Already marked: "}<MarkCount present={shown.length - away} absent={away} /></>}
         </p>
         {askWhy && <Input required value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason for the change *" aria-label="Reason for changing this lecture" className="w-auto! min-w-[220px] flex-1" />}
         {locked && <AskButton key={`${subjectId}-${date}`} label="Ask to unlock this day" ariaLabel="Reason to unlock" send={(why) => askRelaxation({ kind: "unlock", sectionId, subjectId, date, reason: why })} />}

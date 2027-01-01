@@ -11,6 +11,7 @@ import { AttendanceFilters } from "./attendance-filters";
 import { useTwinInsights, TwinHead, TwinBody } from "./twin-insight";
 import { TwinOrb } from "@/ui/twin-orb";
 import { Btn, Chip, Empty, Face, Filter, Input, PageHead, fmtPct } from "@/ui/parts";
+import { MarkCount } from "@/components/teacher/mark-seg";
 import { AttendanceMark, Bar, Checkbox, FactsRow, Icon, SidePanel, StateButton } from "@/ui/kit";
 import tb from "@/components/teacher/teacher.module.css";
 
@@ -202,8 +203,8 @@ export function AttendanceBoard({
                     {tappable ? (
                       <span className="flex items-center gap-3">
                         <span className="ct-seg ct-att shrink-0" role="group" data-mark="" aria-label={`${r.name}, ${r.roll ?? ""}`} onKeyDown={(e) => onKey(e, r.id)}>
-                          <button type="button" aria-pressed={!absent && m !== "leave"} onClick={() => setTo(r.id, "present")}>{t("attendance.present")}</button>
-                          <button type="button" aria-pressed={absent} onClick={() => setTo(r.id, "absent")}>{t("attendance.absent")}</button>
+                          <button type="button" aria-pressed={!absent && m !== "leave"} title={t("attendance.present")} onClick={() => setTo(r.id, "present")}><span className="sr-only">{t("attendance.present")}</span></button>
+                          <button type="button" aria-pressed={absent} title={t("attendance.absent")} onClick={() => setTo(r.id, "absent")}><span className="sr-only">{t("attendance.absent")}</span></button>
                         </span>
                         {m === "leave" && <AttendanceMark status="leave" />}
                         {m === "late" && <Chip>{t("attendance.late")}</Chip>}
@@ -233,7 +234,7 @@ export function AttendanceBoard({
             {err ? <><Icon name="warning-circle" size={18} />{err}</>
               : saved && !dirty ? t("attendance.savedFor", { date: fmtDate(locale, date) })
               : holiday ? <>Holiday on {dayLabel}, not saved</>
-              : <><b className="font-semibold">{counts.present}</b> present, <b className="font-semibold">{counts.absent}</b> absent{counts.leave ? <>, <b className="font-semibold">{counts.leave}</b> on leave</> : null}</>}
+              : <><MarkCount present={counts.present} absent={counts.absent} />{counts.leave ? <>, <b className="font-semibold">{counts.leave}</b> on leave</> : null}</>}
           </p>
           {askReason && (
             <Input required value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} autoFocus placeholder="Reason for the change *"

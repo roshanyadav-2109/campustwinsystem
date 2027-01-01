@@ -8,17 +8,17 @@
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .kc-head > h1:is(.ct-h1, .t-h1, .ph-own) { position: static; flex: 1 1 0; width: auto; height: auto; min-width: 0; margin: 0; padding: 0 0 0 36px; overflow: visible; clip: auto; clip-path: none; white-space: normal; text-align: left; font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -.01em; color: #17181b; overflow-wrap: anywhere; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main:has(> p.ph-title) .kc-head > h1:is(.ct-h1, .t-h1, .ph-own) { padding-left: 0; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .kc-head:has(> h1:is(.ct-h1, .t-h1, .ph-own)) > * { pointer-events: auto; }
-  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .kc-head:has(> h1:is(.ct-h1, .t-h1, .ph-own)) > .kc-head-end:not(:has(> :is(.kc-btn, .ct-btn) ~ :is(.kc-btn, .ct-btn), > .ct-btnrow)) { flex: none; width: auto; max-width: 46vw; }
   /* a page the menu does not know still says what it is */
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main:has(> .ph-title.is-bare) .kc-head { display: flex; align-items: center; gap: 10px 12px; min-height: 48px; margin: -68px 0 20px; pointer-events: none; }
   :root:root:root .ct main .ph-title.is-bare { max-width: 40px; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main:has(> .ph-title.is-bare) .kc-head > * { pointer-events: auto; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main:has(> .ph-title.is-bare) .kc-head > h1.sr-only:first-child { position: static; flex: 1 1 0; width: auto; min-width: 0; height: auto; margin: 0; padding: 0 0 0 36px; overflow: visible; clip: auto; clip-path: none; white-space: normal; font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -.01em; }
-  /* one button stands on the title's line, also when its panel stands beside it in the page */
-  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main:has(> .ph-title) .kc-head:has(> .sr-only:first-child):has(> .kc-head-end > :is(.kc-btn, .ct-btn)):not(:has(> .kc-head-end > :is(.kc-btn, .ct-btn) ~ :is(.kc-btn, .ct-btn), .ct-redlink)) { min-height: 48px; margin: -68px 0 20px; pointer-events: none; }
-  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main:has(> .ph-title) .kc-head:has(> .sr-only:first-child) > .kc-head-end:has(> :is(.kc-btn, .ct-btn)):not(:has(> :is(.kc-btn, .ct-btn) ~ :is(.kc-btn, .ct-btn))) { justify-content: flex-end; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .kc-head:not(.kc-head-none) { margin-bottom: 20px; }
-  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main:has(> .ph-title) .kc-head > .kc-head-end:not(:has(> :is(.kc-btn, .ct-btn) ~ :is(.kc-btn, .ct-btn), .ct-redlink)) > :is(.kc-btn, .ct-btn) { flex: none; height: 36px; max-width: 46vw; padding: 0 12px; font-size: 14px; overflow: hidden; white-space: nowrap; }
+  /* no button beside a title: its buttons stand on their own line under it (owner, 1 Jan 2027) */
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main:has(> .ph-title) .kc-head:has(> .kc-head-end) { flex-wrap: wrap; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main:has(> .ph-title) .kc-head > h1:is(.ct-h1, .t-h1, .ph-own), :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main:has(> .ph-title.is-bare) .kc-head > h1.sr-only:first-child { flex: 1 0 100%; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main:has(> .ph-title) .kc-head > .kc-head-end { flex: 1 0 100%; width: 100%; max-width: none; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main:has(> .ph-title) .kc-head > .kc-head-end > :is(.kc-btn, .ct-btn) { flex: 1 1 0; justify-content: center; height: 44px; }
   /* the first thing on a page begins where the title ends */
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .kc-head-none + :is(section, div, ul, ol, nav) { margin-top: 0; }
 
@@ -155,30 +155,22 @@
   /* a face with its name, then what the person does: always under the name */
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .pr-in:has(> span:first-child:has(img, svg)):not(:has(.flex-col)) > span:first-child:has(img) ~ span { flex: 1 0 auto; }
   /* the name and its one button share the line and never meet */
-  :root:root:root .ct main:has(.ph-title ~ .kc-head > .kc-head-end > :is(.kc-btn, .ct-btn):only-child, .ph-title ~ * .kc-head > .kc-head-end > :is(.kc-btn, .ct-btn):only-child) .ph-title:not(.is-bare) { max-width: calc(54vw - 24px); }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main:has(> .ph-title.is-bare) .kc-head > h1.sr-only:first-child { display: flex; align-items: center; min-height: 48px; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main button[class*="linear-gradient(180deg,#4a4d54"] { background: #e6eeff; color: #0b47c9; box-shadow: none; }
 }
 /* the narrowest phones: a title's word is never broken and its button never cut */
 @media (max-width: 389px) {
-  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main:has(> .ph-title) .kc-head > .kc-head-end:not(:has(> :is(.kc-btn, .ct-btn) ~ :is(.kc-btn, .ct-btn), .ct-redlink)) > :is(.kc-btn, .ct-btn) { max-width: 50vw; padding: 0 10px; font-size: 13px; }
-  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main:has(> .ph-title) .kc-head > .kc-head-end:not(:has(> :is(.kc-btn, .ct-btn) ~ :is(.kc-btn, .ct-btn), .ct-redlink)) > :is(.kc-btn, .ct-btn) > svg { display: none; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .sh-quick a span { font-size: 10.5px; letter-spacing: -.01em; white-space: nowrap; overflow-wrap: normal; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main dl.kc-facts dd :is(span, b) { font-size: inherit; }
   :root:root:root .ct main .ph-title b { overflow-wrap: normal; font-size: 17px; line-height: 23px; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-two dd, :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main dl:is(.ct-facts, .kc-facts) dd { font-size: 15px; }
-  /* the register: both choices fit */
-  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-att button { padding-inline: 7px; font-size: 13px; gap: 4px; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main tr:has(.ct-att) > :is(td, th) { padding-inline: 2px; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main tr:has(.ct-att) > th > span { gap: 6px; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main table:has(.ct-att) thead svg { display: none; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main table:has(.ct-att) { width: 100%; min-width: 0; table-layout: auto; }
 }
 @media (max-width: 359px) {
-  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main:has(> .ph-title) .kc-head > .kc-head-end:not(:has(> :is(.kc-btn, .ct-btn) ~ :is(.kc-btn, .ct-btn), .ct-redlink)) > :is(.kc-btn, .ct-btn) { max-width: 52vw; }
-  :root:root:root .ct main:has(.ph-title ~ .kc-head > .kc-head-end > :is(.kc-btn, .ct-btn):only-child, .ph-title ~ * .kc-head > .kc-head-end > :is(.kc-btn, .ct-btn):only-child) .ph-title:not(.is-bare) { max-width: calc(48vw - 20px); gap: 6px; }
   :root:root:root .ct main .ph-title b { font-size: 17px; line-height: 22px; }
-  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-att button { padding-inline: 5px; font-size: 12.5px; gap: 3px; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main tr:has(.ct-att) > th > span > :first-child { width: 24px; height: 24px; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main dl.kc-facts dd { font-size: 14px; }
 }

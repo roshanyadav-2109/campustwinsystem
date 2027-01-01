@@ -15,9 +15,6 @@
   :root:root:root:root:root .ct main .kc-head-end > .ct-btnrow > * { flex: 1 1 0; justify-content: center; height: 44px; font-size: 15px; }
   :root:root:root:root:root .ct main .ct-filterbar :is(input[type="search"], .ct-input) { height: 48px; border-radius: 10px; font-size: 16px; }
   :root:root:root:root:root .ct main .kc-head-end:has(> :is(.kc-btn, .ct-btn):first-child + :is(.kc-btn, .ct-btn):last-child) > * { flex: 1 1 0; justify-content: center; height: 44px; font-size: 15px; }
-  /* one button stands in the title's own row */
-  :root:root:root:root:root .ct main .ph-title ~ * .kc-head:has(> .sr-only:first-child):has(> .kc-head-end > :is(.kc-btn, .ct-btn):only-child) { margin-top: -63px; margin-bottom: 25px; pointer-events: none; }
-  :root:root:root:root:root .ct main .ph-title ~ * .kc-head:has(> .sr-only:first-child) > .kc-head-end:has(> :is(.kc-btn, .ct-btn):only-child) { justify-content: flex-end; }
   .ct main .kc-head-end > * { pointer-events: auto; }
 
   /* ---------- the blocks */
