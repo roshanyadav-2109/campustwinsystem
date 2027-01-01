@@ -57,7 +57,7 @@
 :root:root:root:root .ct main .ph.ph :is(h1, .ph-sec h2, .ph-fold > summary h2) { font-weight: 500; letter-spacing: -.014em; }
 
 /* flat (owner, 31 Dec 2026: no section blocks on a phone): only "now" keeps its light sky ground, the rest is parted by air */
-.ph.ph.ph { --ph-lift: none; gap: 26px; }
+.ph.ph.ph { --ph-lift: none; gap: 32px; }
 .ph.ph.ph > :is(h1, .ph-acts) { margin-bottom: -10px; }
 .ph.ph :is(.ph-sec, .ph-fold, .ph-nums a) { border-radius: 0; background: none; padding: 0; }
 .ph.ph .ph-sec h2, .ph.ph .ph-fold > summary h2 { font-size: 18px; }
@@ -73,11 +73,11 @@
 
 /* ---------- owner, 1 Jan 2027, after PhonePe Invest and PolicyBazaar: a soft blue sky at the top with the four pages used most, work as cards that
    slide sideways, each with its button */
-.ph.ph.ph > .ph-sky { margin: -24px calc(var(--ph-side, 16px) * -1) 0; padding: 22px var(--ph-side, 16px) 4px; background: linear-gradient(#dcebff, #eef5ff 55%, #fff); }
+.ph.ph.ph > .ph-sky { margin: -24px calc(var(--ph-side, 16px) * -1) 0; padding: 32px var(--ph-side, 16px) 6px; background: linear-gradient(#dcebff, #eef5ff 55%, #fff); }
 .ph.ph.ph .ph-sky h1 { font-size: 23px; line-height: 30px; }
-.ph.ph.ph .ph-sky .ph-acts { margin: 18px 0 6px; }
+.ph.ph.ph .ph-sky .ph-acts { margin: 26px 0 4px; }
 .ph .ph-sky .ph-wait { background: none; box-shadow: none; }
-.ph .ph-top { margin-top: 18px; }
+.ph .ph-top { margin-top: 26px; }
 /* four whole circles and half of the fifth */
 .ph .ph-top ul[data-more] { grid-auto-columns: calc((100vw - var(--ph-side, 16px)) / 4.5); gap: 0; margin-inline: calc(var(--ph-side, 16px) * -1); padding-inline: calc(var(--ph-side, 16px) - 6px) var(--ph-side, 16px); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .ph .ph-top ul::-webkit-scrollbar { display: none; }
@@ -91,7 +91,7 @@
 /* what waits: white cards, a round sign at the head */
 .ph .ph-sign { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #e4f2ff; }
 .ph .ph-sign img { width: 30px; height: 30px; object-fit: contain; }
-.ph .ph-jobs { display: flex; gap: 12px; margin: 10px calc(var(--ph-side, 16px) * -1) 0; padding: 2px var(--ph-side, 16px) 22px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: var(--ph-side, 16px); overscroll-behavior-x: contain; scrollbar-width: none; }
+.ph .ph-jobs { display: flex; gap: 12px; margin: 14px calc(var(--ph-side, 16px) * -1) 0; padding: 2px var(--ph-side, 16px) 22px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: var(--ph-side, 16px); overscroll-behavior-x: contain; scrollbar-width: none; }
 .ph .ph-jobs::-webkit-scrollbar { display: none; }
 .ph .ph-sec:has(> .ph-jobs) { margin-bottom: -22px; }
 .ph .ph-jobs > li { flex: 0 0 82%; max-width: 320px; scroll-snap-align: start; }

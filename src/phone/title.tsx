@@ -18,6 +18,6 @@ export function PhoneTitle({ trail, name, top }: { trail: CrumbLink[]; name: str
   const words = inside ? parent?.label : name ?? parent?.label;
   if (!words) return null;
   return parent && !(top && !inside)
-    ? <Link prefetch={false} href={parent.href} aria-label={`Back to ${parent.label}`} className="ph-title lg:hidden"><Icon name="chevron-left" size={20} /><b>{words}</b></Link>
+    ? <Link prefetch={false} href={parent.href} aria-label={`Back to ${parent.label}`} className="ph-title lg:hidden"><Icon name="chevron-left" size={24} /><b>{words}</b></Link>
     : <p aria-hidden className="ph-title lg:hidden"><b>{words}</b></p>;
 }

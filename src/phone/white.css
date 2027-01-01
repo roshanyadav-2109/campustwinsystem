@@ -5,9 +5,9 @@
   :root:root:root:root:root .ct main .home { --in: #fff; }
 
   /* ---------- the page's name, and its buttons */
-  .ph-title { display: flex; width: fit-content; max-width: 100%; align-items: center; gap: 6px; min-height: 40px; margin: -8px 0 12px -5px; color: #17181b; }
+  .ph-title { display: flex; width: fit-content; max-width: 100%; align-items: center; gap: 14px; min-height: 48px; margin: 0 0 20px -2px; color: #17181b; } /* room around the title as in PhonePe Invest (owner, 1 Jan 2027) */
   p.ph-title { margin-left: 0; }
-  .ph-title b { min-width: 0; font-size: 22px; font-weight: 500; line-height: 28px; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  .ph-title b { min-width: 0; font-size: 21px; font-weight: 500; line-height: 28px; letter-spacing: -.02em; overflow-wrap: anywhere; }
   .ph-title svg { flex: none; }
   :root:root:root:root:root .ct main .kc-head:not(.kc-head-none) { min-height: 0; margin-bottom: 14px; }
   :root:root:root:root:root .ct main .kc-head-end { width: 100%; margin: 0; }
@@ -16,7 +16,7 @@
   :root:root:root:root:root .ct main .ct-filterbar :is(input[type="search"], .ct-input) { height: 48px; border-radius: 10px; font-size: 16px; }
   :root:root:root:root:root .ct main .kc-head-end:has(> :is(.kc-btn, .ct-btn):first-child + :is(.kc-btn, .ct-btn):last-child) > * { flex: 1 1 0; justify-content: center; height: 44px; font-size: 15px; }
   /* one button stands in the title's own row */
-  :root:root:root:root:root .ct main .ph-title ~ * .kc-head:has(> .sr-only:first-child):has(> .kc-head-end > :is(.kc-btn, .ct-btn):only-child) { margin-top: -52px; pointer-events: none; }
+  :root:root:root:root:root .ct main .ph-title ~ * .kc-head:has(> .sr-only:first-child):has(> .kc-head-end > :is(.kc-btn, .ct-btn):only-child) { margin-top: -63px; margin-bottom: 25px; pointer-events: none; }
   :root:root:root:root:root .ct main .ph-title ~ * .kc-head:has(> .sr-only:first-child) > .kc-head-end:has(> :is(.kc-btn, .ct-btn):only-child) { justify-content: flex-end; }
   .ct main .kc-head-end > * { pointer-events: auto; }
 
@@ -38,7 +38,7 @@
   /* ---------- what is typed in or chosen */
   :root:root:root:root:root:root:root .ct main :is(.ct-filter, .ct-input, .kc-in, .ct-select):not(.is-changed, td *) { border: 1px solid #dfe3ea; background-color: #fff; }
   /* filters stand two and two, the name small over what is chosen */
-  :root:root:root:root:root:root .ct main .ct-filterbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+  :root:root:root:root:root:root .ct main .ct-filterbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 22px; }
   :root:root:root:root:root:root .ct main .ct-filterbar > :is(:last-child:nth-child(odd), .ml-auto, form, .kc-clear, :has(form[role="search"])) { grid-column: 1 / -1; width: 100%; margin: 0; }
   :root:root:root:root:root:root:root .ct main .ct-filterbar .ct-filter { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; width: 100%; min-height: 54px; padding: 7px 12px; border-radius: 10px; font-size: 15px; line-height: 20px; }
   :root:root:root:root:root:root:root .ct main .ct-filterbar .ct-filter > .ct-filter-k { grid-column: 1; font-size: 13px; line-height: 17px; }
@@ -47,7 +47,7 @@
   /* what acts on the whole list: one row of equal buttons */
   :root:root:root:root:root .ct main .ph-all { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; }
   :root:root:root:root:root .ct main .ph-all > * { justify-content: center; height: 40px; padding: 0 6px; font-size: 14px; }
-  :root:root:root:root:root .ct main .ph-days { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  :root:root:root:root:root .ct main .ph-days { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-bottom: 20px; }
   :root:root:root:root:root .ct main .ph-days > button { justify-content: center; height: 42px; padding: 0; font-size: 15px; }
   :root:root:root:root:root .ct main .ct-seg > :is(a, button, label):not([aria-pressed="true"], [aria-current]) { background: #fff; box-shadow: inset 0 0 0 1px #dfe3ea; }
 
