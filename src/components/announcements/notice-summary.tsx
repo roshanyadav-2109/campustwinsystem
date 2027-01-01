@@ -28,9 +28,10 @@ export function NoticeSummary({ marks, ticks, onTicks, deadlines, today }: { mar
   const lone = ticks.kind.length === 1 ? KINDS.find((k) => k.key === ticks.kind[0]) : undefined, first = lone ?? kinds[0];
   const reads = READ.filter((r) => marks.some((m) => m.read === r.key)), onlyRead = ticks.read.length === 1 && ticks.read[0] === "read";
   return (
-    <div className="ct-rs">
+    // a phone goes straight to the list: bold and a dot already say what is new (owner, 1 Jan 2027)
+    <div className={deadlines[0] ? "ct-rs" : "ct-rs max-lg:hidden!"}>
       {marks.length > 0 && (
-        <section>
+        <section className="max-lg:hidden!">
           <h2>{onlyRead ? "Read" : "New"}</h2>
           <p className="ct-rs-big">{ofKind.filter((m) => m.read === (onlyRead ? "read" : "new")).length}</p>
           <Columns label="Announcements each month" values height={130} format={whole} empty="None match" items={months(marks).map((x) => ({ ...x, value: both.filter((m) => m.month === x.key).length }))} />
@@ -38,7 +39,7 @@ export function NoticeSummary({ marks, ticks, onTicks, deadlines, today }: { mar
         </section>
       )}
       {first && (
-        <section>
+        <section className="max-lg:hidden!">
           <h2>{first.label}</h2>
           <p className="ct-rs-big">{ofRead.filter((m) => m.kinds.includes(first.key)).length}</p>
           <Columns label="Announcements by kind" values height={130} format={whole} empty="None match" highlight={lone?.key} items={kinds.map((k) => ({ ...k, value: ofRead.filter((m) => m.kinds.includes(k.key)).length }))} />
