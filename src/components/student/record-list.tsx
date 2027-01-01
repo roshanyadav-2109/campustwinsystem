@@ -3,6 +3,7 @@
 // On phones the same rows are a list of blocks and the panel fills the screen. The page gives plain content; nothing here loads
 // or changes data. PanelButton is the page's main button when its form opens in the same side panel.
 import { BlockInside, type PhoneBlock } from "@/phone/block";
+import { PhoneRow } from "@/phone/row";
 import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EmptyState, tellsMore, type ArtName } from "@/components/ui/empty";
@@ -102,7 +103,7 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
   /** at the right end: in the filters' row, else beside the title */ right?: React.ReactNode;
   columns: RecordColumn[]; rows: RecordRow[]; filters?: RecordFilter[];
   /** the words in the search box; left out: no search */ search?: string;
-  /** on a phone: the values that need no heading (date, sender) follow each other on one line under the title */ flow?: boolean;
+  /** on a phone: "Read" is left out: what is read is already lighter */ flow?: boolean;
   art?: ArtName; none?: React.ReactNode; size?: number; startOpen?: string | number | null; onOpen?: (id: string | number) => void;
 }) {
   const router = useRouter();
@@ -126,7 +127,7 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
   // a list whose rows hold nothing more than their cells has no arrows
   const opens = rows.some((r) => r.href || r.body);
   // on a phone a block is headed by what it is, not by its date
-  const second = /^(date|day|time|when|roll|no\.?)$/i.test(columns[0]?.label ?? "") ? columns.findIndex((c, n) => n > 0 && !c.wide) : 0;
+  const second = /^(date|day|time|when|roll|no\.?)$/i.test(columns[0]?.label ?? "") ? columns.findIndex((c, n) => n > 0 && !c.wide && !/^(date|day|time|when|roll|no\.?)$/i.test(c.label)) : 0;
   const lead = Math.max(second, 0);
   return (
     <section aria-label={label}>
@@ -169,16 +170,10 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
             {page.map((r) => r.phone ? (
               <li key={r.id} className="ph-list relative"><div className="ph-in"><BlockInside {...r.phone} /></div>{opens && <button type="button" className="absolute inset-0 rounded-[8px]" aria-label={`Details, ${r.name}`} onClick={() => go(r)} />}</li>
             ) : (
-              <li key={r.id} className="relative flex items-center gap-3 rounded-[8px] bg-panel px-4 py-3">
-                <div className={`flex min-w-0 flex-1 text-[14px] text-ink-900 ${flow ? "flex-wrap items-center gap-x-4 gap-y-1" : "flex-col gap-1"}`}>
-                  {r.cells.map((c, n) => (columns[n]?.wide || c == null || c === "" || (flow && c === "Read") ? null
-                    : n === lead ? <div key={n} className={`order-first text-[15px] font-semibold ${flow ? "w-full" : ""}`}>{brief(c)}</div>
-                    : flow ? <div key={n} className="min-w-0 text-[13px]">{brief(c)}</div>
-                    : <div key={n} className="flex gap-2 text-[13px]"><span className="w-24 shrink-0">{columns[n]?.label}</span><span className="min-w-0">{brief(c)}</span></div>))}
-                </div>
-                {opens && <><Icon name="caret-right" size={14} />
-                <button type="button" className="absolute inset-0 rounded-[8px]" aria-label={`Details, ${r.name}`} onClick={() => go(r)} /></>}
-              </li>
+              <li key={r.id} className="ph-list relative"><div className="ph-in">
+                <PhoneRow lead={brief(r.cells[lead])} items={r.cells.map((c, n) => ({ head: columns[n]?.label ?? "", value: n === lead || columns[n]?.wide || (flow && c === "Read") ? null : brief(c) }))} />
+                {opens && <span className="ph-go"><Icon name="caret-right" size={16} /></span>}
+              </div>{opens && <button type="button" className="absolute inset-0 rounded-[8px]" aria-label={`Details, ${r.name}`} onClick={() => go(r)} />}</li>
             ))}
           </ul>
           {list.length > shown && (

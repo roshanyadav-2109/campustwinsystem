@@ -3,6 +3,7 @@
 // panel, the word or sign for a state, the way an action runs, and the notice at the bottom. A page keeps one SidePanel and says
 // which row is open; the table only reports the press. Under 1024px the same rows stand as blocks, one under another.
 import { BlockInside, type PhoneBlock } from "@/phone/block";
+import { PhoneRow } from "@/phone/row";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { EmptyState, type ArtName } from "@/components/ui/empty";
@@ -108,22 +109,14 @@ export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [
                 {own}
               </li>
             );
-          })}</ul> : <ul className="space-y-3 lg:hidden">
+          })}</ul> : <ul className="ph-list lg:hidden">
             {shown.map((r) => {
-              const body = (
-                <>
-                  <span className="flex items-start justify-between gap-3 text-[16px] font-semibold leading-[22px]"><span className="min-w-0">{lead.cell(r)}</span>{last !== lead && <span className="shrink-0 font-normal">{last.cell(r)}</span>}</span>
-                  {cols.filter((c) => c !== lead && c !== last).map((c) => {
-                    const v = c.cell(r);
-                    return v == null || v === "" || v === false ? null : <span key={c.head} className="mt-1.5 flex justify-between gap-3 text-[14px]"><span className="shrink-0">{c.head}</span><span className="min-w-0 text-right tabular">{v}</span></span>;
-                  })}
-                </>
-              );
+              const body = <PhoneRow lead={lead.cell(r)} items={cols.filter((c) => c !== lead).map((c) => ({ head: c.head, value: c.cell(r) }))} />;
               return (
-                <li key={rowKey(r)} className="rounded-lg bg-panel">
-                  {tick?.can(r) && <div className="px-3 pt-1"><Checkbox label="Choose" checked={tick.on.has(rowKey(r))} onChange={() => flip(r)} /></div>}
-                  {onOpen ? <button type="button" className="block w-full p-4 text-left" onClick={() => onOpen(rowKey(r))}>{body}</button> : <div className="p-4">{body}</div>}
-                  {act && <div className="px-4 pb-4 empty:hidden">{act.cell(r)}</div>}
+                <li key={rowKey(r)}>
+                  {tick?.can(r) && <div className="pt-2"><Checkbox label="Choose" checked={tick.on.has(rowKey(r))} onChange={() => flip(r)} /></div>}
+                  {onOpen ? <button type="button" className="ph-in" onClick={() => onOpen(rowKey(r))}>{body}<span className="ph-go"><Icon name="caret-right" size={16} /></span></button> : <div className="ph-in">{body}</div>}
+                  {act && <div className="pr-act empty:hidden">{act.cell(r)}</div>}
                 </li>
               );
             })}

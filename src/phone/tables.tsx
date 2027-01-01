@@ -3,6 +3,8 @@ import { useEffect } from "react";
 import { words } from "@/ui/cell-words";
 import "./pages.css";
 import "./white.css";
+import "./rows.css";
+import { needsHeading } from "./say";
 
 // Tables on a phone (owner, 28 Dec 2026: no overflow, easy to understand). A list too wide for the screen turns into one block
 // for each row: its name on top, then each value beside its heading; empty values are left out. Grids (timetables, marks one
@@ -18,7 +20,8 @@ function way(t: T): "stack" | "slide" | null {
   const grid = t.tHead?.rows.length !== 1 || heads.some((h) => h.colSpan > 1) || heads.filter((h) => GRID.test(words(h))).length > 2
     || !!t.querySelector("tbody :is(input:not([type=checkbox], [type=hidden]), select, textarea, [contenteditable=true], [draggable=true])");
   if (grid) return wide ? "slide" : null;
-  return wide ? "stack" : null; // a list that fits keeps its rows as they are (owner, 28 Dec 2026)
+  // a list that fits keeps its rows as they are (owner, 28 Dec 2026), unless it only fits because its words are broken over many lines
+  return wide || [...(t.tBodies[0]?.rows ?? [])].slice(0, 12).some((r) => r.cells.length > 2 && r.getBoundingClientRect().height > 84) ? "stack" : null;
 }
 
 const NOT_NAME = /^(roll|no\.?|s\.? ?no\.?|sr\.? ?no\.?|#|rank|date|day|time|when)$/i; // a block is called by what it is, not by its number or date
@@ -33,7 +36,8 @@ function label(t: T) {
         while (held[col]?.left > 0) { over.push(held[col].text); next[col] = { ...held[col], left: held[col].left - 1 }; col++; }
         const l = c.colSpan > 1 ? "" : heads[col], text = words(c), full = !!text || !!c.querySelector("img, svg, button, a, input, [role=img]");
         const off = l === null || !full;
-        put(c, "data-l", off ? null : l ?? "");
+        put(c, "data-l", off ? null : l && needsHeading(l, text) ? l : "");
+        put(c, "data-do", !off && c.querySelector("button:not(:has(> svg:only-child)), input, select, a[class*=btn]") ? "" : null);
         const lead: boolean = !off && !title && !!text && !!l && !NOT_NAME.test(l) && !/^[\d\s.,/%₹+-]+$/.test(text);
         put(c, "data-lead", lead ? "" : null); title ||= lead;
         if (c.rowSpan > 1) next[col] = { left: c.rowSpan - 1, text };
@@ -48,6 +52,8 @@ function label(t: T) {
 
 function run() {
   const phone = matchMedia("(max-width: 1023px)").matches;
+  // more than two filters stand in one row that slides (rows.css)
+  for (const bar of document.querySelectorAll("main .ct-filterbar")) put(bar, "data-many", phone && [...bar.children].filter((c) => !c.matches("input, form, .ml-auto, .kc-clear") && !c.querySelector("input[type=search]")).length > 2 ? "" : null);
   for (const t of document.querySelectorAll<T>("main table")) {
     if (t.closest('[data-phone="keep"], .print-area, .kc-panel, .kc-dialog, .sheet') || !t.offsetParent && !t.ptWay) continue;
     if (!phone) { if (t.ptWay) { put(t, "data-phone", null); t.ptWay = null; t.ptKey = ""; } continue; }
