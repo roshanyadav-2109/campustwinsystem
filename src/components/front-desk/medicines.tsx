@@ -22,7 +22,7 @@ function MedicineForm({ onDone }: { onDone: (m: Msg) => void }) {
   const [f, setF] = useState({ adm: "", medicine: "", dose: "", times: "10:30", from: today, to: today, instructions: "", doctor: "", consent: false });
   const [pending, start] = useTransition();
   return (
-    <div className="flex flex-wrap items-end gap-2 text-[13px]">
+    <div className="ph-form flex flex-wrap items-end gap-2 text-[13px]">
       <label>Admission no.<Input required className="mt-1 h-8 w-32" aria-label="Admission number for the medicine" value={f.adm} onChange={(e) => setF({ ...f, adm: e.target.value })} /></label>
       <label>Medicine<Input required className="mt-1 h-8 w-40" aria-label="Medicine" value={f.medicine} onChange={(e) => setF({ ...f, medicine: e.target.value })} /></label>
       <label>Dose<Input required className="mt-1 h-8 w-24" aria-label="Dose" placeholder="5 ml" value={f.dose} onChange={(e) => setF({ ...f, dose: e.target.value })} /></label>

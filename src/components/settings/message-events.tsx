@@ -27,7 +27,7 @@ export function MessagesPage({ channels, events, templates, sent, canEdit, paren
   const list = { id: "sent", label: "Sent", body: <Sent rows={sent} /> };
   return (
     <div>
-      <SettingsHead title="Messages and alerts" actions={canEdit && <Btn icon="paper-plane-tilt" disabled={act.pending} onClick={() => act.run(() => sendTestMessage(), undefined, "Sent")}>Send me a test message</Btn>} />
+      <SettingsHead title="Messages and alerts" actions={canEdit && <Btn icon="paper-plane-tilt" disabled={act.pending} onClick={() => act.run(() => sendTestMessage(), undefined, "Sent")}>Send a test</Btn>} />
       {!canEdit && <Line>Only the office can change these settings.</Line>}
       <Views label="Messages and alerts" items={canEdit ? [
         { id: "where", label: "What goes where", body: <Where act={act} events={events} templates={templates} live={live} parents={parents} /> },

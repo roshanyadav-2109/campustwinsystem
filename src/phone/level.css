@@ -37,8 +37,8 @@
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main :is(form, div):has(> input[type="search"], > * > input[type="search"], > label > input[type="search"]) > :is(.kc-btn, .ct-btn) { height: 48px; border-radius: 12px; }
 
   /* ---- rows: what is under a name stands under the name; a bar has a line of its own */
-  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr:has(> [data-lead] :is(img, .kc-face, .ct-face)) { padding-left: 42px; }
-  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr:has(> [data-lead] :is(img, .kc-face, .ct-face)) > [data-lead] { flex-basis: calc(100% + 42px); max-width: none; margin-left: -42px; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr:has(> [data-lead] :is(img, .kc-face, .ct-face)) { padding-left: 40px; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr:has(> [data-lead] :is(img, .kc-face, .ct-face)) > [data-lead] { flex-basis: calc(100% + 40px); max-width: none; margin-left: -40px; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-l]:has(.kc-bar), .ct main .pr-in > span:has(.kc-bar) { flex: 1 0 100%; flex-wrap: nowrap; gap: 10px; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main :is(table[data-phone="stack"], .pr-in) .kc-bar { flex: 1 1 0; width: auto !important; min-width: 60px; height: 6px; }
 
@@ -77,7 +77,7 @@
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main img.rounded-full { background: #eef0f3; }
 
   /* ---- parts of a page that were boxes on a computer: their box is gone here, so its inner edge goes too */
-  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main :is(section, aside, article).bg-panel:not(.kc-panel *, .kc-dialog *, table *) { padding-inline: 0; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main :is(section, aside, article, form).bg-panel:not(.kc-panel *, .kc-dialog *, table *) { padding-inline: 0; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main aside.bg-panel :is(h2, li > button):not(.kc-panel *, .kc-dialog *) { padding-inline: 0; background: none; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main li.bg-panel:not(.kc-panel *, .kc-dialog *, table *) { padding-inline: 0; }
 
@@ -85,8 +85,8 @@
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-tabs { display: flex; gap: 8px; margin: 0 -16px 20px; padding: 0 16px; border: 0; background: none; overflow-x: auto; scrollbar-width: none; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-tabs::-webkit-scrollbar { display: none; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-tabs > .ct-tab { justify-content: center; height: 40px; margin: 0; padding: 0 14px; border: 0; border-radius: 10px; font-size: 14px; font-weight: 500; }
-  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-tabs > .ct-tab:not([aria-current]) { background: #f1f2f4; color: #17181b; }
-  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-tabs > .ct-tab[aria-current] { background: #d6e9ff; color: #0b3f9e; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-tabs > .ct-tab:not([aria-current], [aria-selected="true"]) { background: #f1f2f4; color: #17181b; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-tabs > .ct-tab:is([aria-current], [aria-selected="true"]) { background: #d6e9ff; color: #0b3f9e; }
 
   /* ---- beside the filters: a button or a tick box fills its place like a filter */
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-filterbar > .ml-auto { flex: 1 1 calc(50% - 4px); display: flex; gap: 8px; width: auto; margin: 0; }
@@ -129,4 +129,29 @@
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .kc-head-end > .ct-redlink, :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .kc-head-end > * > .ct-redlink { display: inline-flex; flex: 1 1 0; align-items: center; justify-content: center; height: 44px; padding: 0 12px; border-radius: 10px; background: #e6eeff; color: #0b47c9; font-size: 14px; font-weight: 500; text-decoration: none; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-sum .kc-ft > tbody > tr { justify-content: space-between; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .kc-head-end:has(.ct-redlink) > :is(.kc-btn, .ct-btn) { flex: 1 1 0; height: 44px; }
+
+  /* a header with nothing in it on a phone takes no room */
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .kc-head:has(> h1.sr-only:first-child:not(.ph-own)):not(:has(> .kc-head-end > :not(.max-lg\:hidden))) { min-height: 0; margin: 0; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .kc-head > h1:is(.ct-h1, .t-h1, .ph-own) { display: flex; align-items: center; min-height: 48px; }
+  /* a name written in a table has room for it */
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main td input:is([type="text"], :not([type])) { min-width: 104px; }
+  /* a form that stands on one line on a computer: two short fields beside each other, each under its name */
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-form > label:not(:has([type="checkbox"])) { display: grid; gap: 4px; align-content: start; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-form > label :is(input:not([type="checkbox"]), span:has(> input)) { width: 100%; margin: 0; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-form > :is(label:has([type="checkbox"]), button) { grid-column: 1 / -1; justify-content: center; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-form > label:has([type="checkbox"]) { justify-content: flex-start; gap: 8px; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-form > button { height: 48px; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main form.bg-panel > :is(.kc-btn-primary, .ct-btn-primary) { width: 100%; height: 48px; justify-content: center; }
+  /* the software team's page in the same colours */
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main button[class*="bg-[#14161a]"][aria-pressed="true"] { background: #d6e9ff; color: #0b3f9e; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main button[class*="rounded-full"][aria-pressed] { height: 40px; border-radius: 10px; }
+  /* rows of settings begin on the page's edge */
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main ul > li > :is(a, button)[class*="px-"]:not(.kc-btn, .ct-btn, .kc-panel *, .kc-dialog *) { padding-inline: 0; }
+  /* a face with its name, then what the person does: always under the name */
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .pr-in:has(> span:first-child:has(img, svg)):not(:has(.flex-col)) > span:first-child:has(img) ~ span { flex: 1 0 auto; }
+  /* the name and its one button share the line and never meet */
+  :root:root:root .ct main:has(.ph-title ~ .kc-head > .kc-head-end > :is(.kc-btn, .ct-btn):only-child, .ph-title ~ * .kc-head > .kc-head-end > :is(.kc-btn, .ct-btn):only-child) .ph-title:not(.is-bare) { max-width: calc(54vw - 24px); }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main:has(> .ph-title.is-bare) .kc-head > h1.sr-only:first-child { display: flex; align-items: center; min-height: 48px; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main button[class*="linear-gradient(180deg,#4a4d54"] { background: #e6eeff; color: #0b47c9; box-shadow: none; }
 }

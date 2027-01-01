@@ -55,6 +55,11 @@ function run() {
   const phone = matchMedia("(max-width: 1023px)").matches;
   // more than two filters stand in one row that slides (rows.css)
   for (const bar of document.querySelectorAll("main .ct-filterbar")) put(bar, "data-many", phone && [...bar.children].filter((c) => !c.matches("input, form, .ml-auto, .kc-clear") && !c.querySelector("input[type=search]")).length > 2 ? "" : null);
+  // the open tab of a long row is brought into view once
+  if (phone) for (const row of document.querySelectorAll<HTMLElement & { ptAt?: string }>("main .ct-tabs")) {
+    const on = row.querySelector<HTMLElement>("[aria-current], [aria-selected=true]"); if (!on || row.ptAt === on.textContent) continue;
+    row.ptAt = on.textContent ?? ""; if (on.offsetLeft + on.offsetWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - 16;
+  }
   for (const t of document.querySelectorAll<T>("main table")) {
     if (t.closest('[data-phone="keep"], .print-area, .kc-panel, .kc-dialog, .sheet') || !t.offsetParent && !t.ptWay) continue;
     if (!phone) { if (t.ptWay) { put(t, "data-phone", null); t.ptWay = null; t.ptKey = ""; } continue; }

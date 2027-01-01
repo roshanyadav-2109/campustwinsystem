@@ -73,7 +73,7 @@ export function StudentMarks({ title, data, standing, year, years, family, stude
 
   const rank = (r: number | null | undefined, of: number | null | undefined) => (r && of ? `${r}/${of}` : null);
   const inSection = rank(standing?.sectionRank, standing?.sectionSize), inClass = rank(standing?.classRank, standing?.classSize);
-  const when = all && now ? ` in ${now.label}` : ""; // the rank is always of one year
+  const when = all && now ? ` ${now.label}` : ""; // the rank is always of one year
   const facts: [string, React.ReactNode][] = [
     [t("progress.sectionStanding") + when, inSection], [t("progress.sectionAvg"), inSection && pct(standing?.sectionAvg)],
     [t("progress.classStanding") + when, inClass], [t("progress.classAvg"), inClass && pct(standing?.classAvg)],
