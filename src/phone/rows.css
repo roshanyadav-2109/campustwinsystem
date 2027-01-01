@@ -107,6 +107,7 @@
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .test-card .test-score { display: flex; align-items: baseline; gap: 8px; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .test-card .test-score .big-score { font-size: 22px; font-weight: 600; line-height: 28px; color: #17181b; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .test-card .test-score .big-score small { font-size: 13px; font-weight: 400; color: #5d6876; }
+  :root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-days > button:not([aria-pressed="true"]) { border: 0; background: #f1f2f4; box-shadow: none; color: #17181b; }
   /* the month of a calendar stands on the page's own edge, all its days in one size */
   :root:root:root:root:root:root:root:root:root:root:root:root .ct main section.bg-panel:has(> .grid-cols-7) { padding-inline: 0; }
   :root:root:root:root:root:root:root:root:root:root:root:root .ct main .grid-cols-7 > :is(span, button) { font-size: 15px; font-weight: 400; }
@@ -123,5 +124,6 @@
 
 /* a small phone: words in the place of a figure stay on one line, level with the figures beside them */
 @media screen and (max-width: 385px) {
+  :root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-rs:has(.ct-rs-big[data-word]) { grid-template-columns: none; grid-auto-columns: auto; justify-content: space-between; }
   :root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-rs-big[data-word] { font-size: 14px; white-space: nowrap; letter-spacing: -.02em; }
 }
