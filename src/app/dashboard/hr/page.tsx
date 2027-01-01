@@ -115,7 +115,7 @@ async function Requests({ staffId, yearId, types, status }: { staffId: number; y
   return (
     <BulkProvider ids={bulkIds} verb="Approve" action={approveStaffLeaves}>
       <FilterBar right={(
-        <PanelButton kind="secondary" size={28} label={`Away today, ${away.length}`} title="Away today">
+        <PanelButton kind="secondary" size={28} label={away.length ? `${away.length} away today` : "Nobody away today"} title="Away today">
           {away.length === 0 ? <None>Nobody is on approved leave today.</None> : (
             <ul className="space-y-2">{away.map((l) => <li key={l.id} className="rounded-[8px] bg-panel px-4 py-3"><b className="block font-semibold"><StaffName id={l.staff_id} name={nameOf(l.staff_id)} /></b>{[roleLabel(staffById.get(l.staff_id)?.role), typeById.get(l.leave_type_id)?.name ?? "Leave", l.days === 0.5 ? "half day" : fmtRange(l.from_date, l.to_date)].join(", ")}</li>)}</ul>
           )}

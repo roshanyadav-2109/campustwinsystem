@@ -116,7 +116,7 @@ export function AreaTrend({ points, label, format = n0, min, max, cap, limit, sa
           </div>
         </div>
         <span aria-hidden />
-        <div className="ct-xaxis" aria-hidden>
+        <div className="ct-xaxis" aria-hidden data-long={longNames(marks.map((i) => points[i].label)) ? "" : undefined}>
           {marks.map((i) => <span key={i} style={{ left: `${x(i)}%` }} className={i === 0 && n > 2 ? "is-first" : i === n - 1 && n > 2 ? "is-last" : ""}>{points[i].label}</span>)}
         </div>
       </div>

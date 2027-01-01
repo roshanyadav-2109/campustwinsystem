@@ -423,7 +423,7 @@ export function AppShell({
         <main id="main" tabIndex={-1} data-phonebar={barItems.length > 0 ? "" : undefined}
           className={cn("sh-main ct-frame-main w-full flex-1 px-4 py-4", barItems.length > 0 && "pb-[calc(92px+env(safe-area-inset-bottom))]")}>
           {role === "guardian" && <Suspense fallback={null}><ChildFromUrl /></Suspense>}
-          <PhoneTitle trail={trail} name={activeItem && !isDashboard ? pageName(activeItem) : null} top={pathname === "/dashboard/exam-cell" || barItems.some((i) => i.href === pathname)} />
+          <PhoneTitle trail={trail} name={activeItem && !isDashboard ? pageName(activeItem) : null} home={isDashboard || pathname === "/dashboard/exam-cell" || pathname === "/dashboard/university"} top={pathname === "/dashboard/exam-cell" || barItems.some((i) => i.href === pathname)} />
           <TableTools />
           <PhoneTables />
           {children}

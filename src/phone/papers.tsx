@@ -9,7 +9,7 @@ export function PhonePapers({ rows, heading, onOpen }: { rows: PhonePaper[]; hea
     <div className="space-y-6 lg:hidden">{days.map((d) => (
       <section key={d}><h2 className="t-h2">{heading(d)}</h2>
         <ul className="ph-list">{rows.filter((r) => r.day === d).map((r) => (
-          <li key={r.id}><button type="button" onClick={() => onOpen(r.id)}><BlockInside title={[r.name, r.cls].filter(Boolean).join(", ")} line={r.time} act="Open" chips={[]} /></button></li>
+          <li key={r.id}><button type="button" onClick={() => onOpen(r.id)}><BlockInside title={r.name} line={[r.cls, r.time].filter(Boolean).join(", ")} act="Open" chips={[]} /></button></li>
         ))}</ul>
       </section>
     ))}</div>

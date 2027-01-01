@@ -21,7 +21,7 @@ export default async function IdCardPage() {
   const details = !!session && roleCanOpen(session.navRole, "/dashboard/details", session.school.modules, session.school.edition, session.accessTypes);
   return (
     <div>
-      <PageHead title="ID card">{details && cards.length > 0 && <Btn href="/dashboard/details">Something wrong? Correct it</Btn>}</PageHead>
+      <PageHead title="ID card">{details && cards.length > 0 && <Btn href="/dashboard/details">Correct a detail</Btn>}</PageHead>
       {cards.length === 0 && <None>No ID card yet.</None>}
       <div className="space-y-10">
         {cards.map(({ student_id, card }) => (
@@ -33,7 +33,7 @@ export default async function IdCardPage() {
                 ["Admission number", card.admission_no], ["Class", card.class], ["Date of birth", dmy(card.dob)], ["Gender", genderLabel(card.gender) || null], ["Admitted on", dmy(card.profile?.admission_date)], ["Blood group", card.profile?.blood_group ?? "Not added"],
                 ["House", card.profile?.house], ["Address", card.profile?.address || "Not added"], ["Emergency contact", [card.profile?.emergency_name, showPhone(card.profile?.emergency_phone)].filter(Boolean).join(", ") || "Not added"], ["Allergies", card.profile?.allergies],
                 ["APAAR ID", card.identity?.apaar_id ?? "Not added"], ["PEN", card.identity?.pen], ["Aadhaar", card.identity?.aadhaar_last4 && `Ending ${card.identity.aadhaar_last4}`],
-                ["Parents", card.guardians.length > 0 && card.guardians.map((g) => <span key={g.name} className="block">{[`${g.name}${g.relation ? ` (${g.relation})` : ""}`, showPhone(g.phone), g.email].filter(Boolean).join(", ")}</span>)],
+                ...card.guardians.map((g): [string, React.ReactNode] => [g.relation || "Guardian", [g.name, showPhone(g.phone), g.email].filter(Boolean).join(", ")]),
               ]} /></section>
             </div>
           </section>

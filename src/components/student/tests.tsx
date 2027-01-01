@@ -118,7 +118,8 @@ export function StudentReview({ attemptId }: { attemptId: number }) {
   const passed = r && r.pass_marks != null && r.score != null && !r.to_mark ? Number(r.score) >= Number(r.pass_marks) : null;
   return (
     <div className="mx-auto max-w-[860px]">
-      <h1 className="mb-6 text-center text-[24px] font-semibold leading-8">Your answers</h1>
+      <div className="lg:hidden"><PageHeader title="Your answers" back={{ href: "/dashboard/tests", label: "Tests" }} /></div>
+      <h1 className="mb-6 text-center text-[24px] font-semibold leading-8 max-lg:hidden">Your answers</h1>
       {r === undefined ? <p role="status">Getting your answers</p> : r === null ? <Line bad>Couldn&apos;t load your answers. Refresh to try again.</Line> : r.held ? <p>Submitted! We&apos;ll show your result here once it&apos;s out.</p> : (
         <>
           {r.questions?.some((q) => Number(q.marks) > 0) ? (

@@ -2,7 +2,7 @@
 // A search of the catalogue or the e-library: one line to type in, and all its filters on one line under it. A filter works as soon as it is changed;
 // every search is a page address that can be shared.
 import Form from "next/form";
-import { useRef, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Btn, Filter, Input } from "@/ui/parts";
 import { Checkbox } from "@/ui/kit";
@@ -24,12 +24,12 @@ export function BookSearch({ action, child, q, words, choices, available }: {
         <div className="min-w-0 flex-1"><Input type="search" name="q" defaultValue={q} maxLength={120} aria-label={words} placeholder={words} className="h-10" /></div>
         <Btn type="submit" kind="primary" icon="magnifying-glass" className="h-10">Search</Btn>
       </div>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+      <div className="ct-filterbar mb-0! gap-x-2 gap-y-2">
         {choices.map((c) => (
-          <span key={c.name} className="contents">
+          <Fragment key={c.name}>
             <input type="hidden" name={c.name} value={picked[c.name] ?? ""} />
             <Filter label={c.label} options={c.options} value={picked[c.name] ?? ""} changed={(picked[c.name] ?? "") !== c.options[0].value} onChange={(v) => pick(c.name, v)} />
-          </span>
+          </Fragment>
         ))}
         {available !== undefined && <Checkbox name="avail" value="1" defaultChecked={available} label="Available now" onChange={go} />}
       </div>

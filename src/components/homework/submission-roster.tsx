@@ -33,7 +33,7 @@ export function SubmissionRoster({ entries, maxMarks, canCheck }: { entries: Ros
         <Filter label="Show" value={show} changed={!!show} onChange={setShow} options={[{ value: "", label: "Everyone" }, { value: "none", label: "Not handed in" }, { value: "check", label: "To be checked" }, { value: "late", label: "Handed in late" }]} />
       </FilterBar>
       <table className={`kc-stick w-full text-left ${tb.table}`}>
-        <thead><tr><th className="w-px whitespace-nowrap">Roll</th><th>Student</th><th className="max-lg:hidden">Date</th><th className="text-center">Handed in</th>{maxMarks !== null && <th className="lg:w-[150px]">{`Marks /${fmtMarks(maxMarks)}`}</th>}
+        <thead><tr><th className="w-px whitespace-nowrap max-lg:hidden">Roll</th><th>Student</th><th className="max-lg:hidden">Date</th><th className="text-center">Handed in</th>{maxMarks !== null && <th className="lg:w-[150px]">{`Marks /${fmtMarks(maxMarks)}`}</th>}
           <th className="max-lg:hidden">Remark</th>{canCheck && <th className="w-px">Checked</th>}<th className="kc-go"><span className="sr-only">Open</span></th></tr></thead>
         <tbody>
           {list.map((e) => <Row key={e.studentId} e={e} maxMarks={maxMarks} canCheck={canCheck} open={open === e.studentId} onOpen={() => setOpen(e.studentId)} />)}
@@ -74,7 +74,7 @@ function Row({ e, maxMarks, canCheck, open, onOpen }: { e: RosterEntry; maxMarks
   const edit = canCheck && !!sub;
   return (
     <tr data-row="" onClick={(ev) => { if (!onControl(ev)) onOpen(); }}>
-      <td className="tabular-nums">{e.roll ?? ""}</td><th scope="row" className="font-normal"><span className="flex min-w-0 items-center gap-3"><Face name={e.name} photo={e.photo} gender={e.gender} official={false} size={28} /><span className="min-w-0">{e.name}</span></span>{problem && <Note ok={false}>{problem}</Note>}</th>
+      <td className="tabular-nums max-lg:hidden">{e.roll ?? ""}</td><th scope="row" className="font-normal"><span className="flex min-w-0 items-center gap-3"><Face name={e.name} photo={e.photo} gender={e.gender} official={false} size={28} /><span className="min-w-0">{e.name}</span></span>{problem && <Note ok={false}>{problem}</Note>}</th>
       <td className="whitespace-nowrap max-lg:hidden">{sub ? fmtStamp(sub.submitted_at) : ""}</td><td className="text-center"><Sent e={e} /></td>
       {maxMarks !== null && <td className="tabular-nums">{edit ? <Input aria-label={`Marks for ${e.name}`} type="number" inputMode="decimal" min={0} max={maxMarks} step="any" className="w-24!" enterKeyHint="next" data-hw-check value={marks}
         onChange={(ev) => { setTouched(true); setMarks(ev.target.value); }} onKeyDown={enter} /> : sub?.marks != null ? fmtMarks(sub.marks) : ""}</td>}

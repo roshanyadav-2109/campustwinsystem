@@ -4,6 +4,7 @@ import { words } from "@/ui/cell-words";
 import "./pages.css";
 import "./white.css";
 import "./rows.css";
+import "./level.css";
 import { needsHeading } from "./say";
 
 // Tables on a phone (owner, 28 Dec 2026: no overflow, easy to understand). A list too wide for the screen turns into one block
@@ -21,7 +22,7 @@ function way(t: T): "stack" | "slide" | null {
     || !!t.querySelector("tbody :is(input:not([type=checkbox], [type=hidden]), select, textarea, [contenteditable=true], [draggable=true])");
   if (grid) return wide ? "slide" : null;
   // a list that fits keeps its rows as they are (owner, 28 Dec 2026), unless it only fits because its words are broken over many lines
-  return wide || [...(t.tBodies[0]?.rows ?? [])].slice(0, 12).some((r) => r.cells.length > 2 && r.getBoundingClientRect().height > 84) ? "stack" : null;
+  return wide || [...(t.tBodies[0]?.rows ?? [])].slice(0, 12).some((r) => { const n = [...r.cells].filter((c) => c.offsetWidth > 0).length; return n > 2 && r.getBoundingClientRect().height > (n > 3 ? 60 : 72); }) ? "stack" : null;
 }
 
 const NOT_NAME = /^(roll|no\.?|s\.? ?no\.?|sr\.? ?no\.?|#|rank|date|day|time|when)$/i; // a block is called by what it is, not by its number or date
@@ -37,7 +38,7 @@ function label(t: T) {
         const l = c.colSpan > 1 ? "" : heads[col], text = words(c), full = !!text || !!c.querySelector("img, svg, button, a, input, [role=img]");
         const off = l === null || !full;
         put(c, "data-l", off ? null : l && needsHeading(l, text) ? l : "");
-        put(c, "data-do", !off && c.querySelector("button:not(:has(> svg:only-child)), input, select, a[class*=btn]") ? "" : null);
+        put(c, "data-do", !off && c.querySelector("button:not(:has(> svg:only-child)), input:not([type=checkbox]), select, a[class*=btn]") ? "" : null);
         const lead: boolean = !off && !title && !!text && !!l && !NOT_NAME.test(l) && !/^[\d\s.,/%₹+-]+$/.test(text);
         put(c, "data-lead", lead ? "" : null); title ||= lead;
         if (c.rowSpan > 1) next[col] = { left: c.rowSpan - 1, text };

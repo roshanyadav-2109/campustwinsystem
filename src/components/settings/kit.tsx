@@ -16,8 +16,8 @@ export function SettingsFrame({ on, children }: { on: boolean; children: React.R
 }
 /** back: only for a page under a section, such as the staff list under Linked products; null: the home itself. */
 export function SettingsHead({ title, actions, back }: { title: string; actions?: React.ReactNode; back?: { href: string; label: string } | null }) {
-  // only a page opened from a list (given `back`) shows its name
-  return <PageHeader title={title} actions={actions} back={back ?? undefined} />;
+  // only a page opened from a list (given `back`) shows its name; on a phone every settings page does
+  return <PageHeader title={title} actions={actions} back={back ?? undefined} own />;
 }
 
 /** Settings one under another, only as wide as a name and its switch need. */
