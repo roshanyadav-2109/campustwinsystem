@@ -85,3 +85,16 @@
 :root:root:root .ct main .ct-att-sum > li { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 22px; }
 :root:root:root .ct main .ct-att-sum i { width: 12px; height: 12px; border-radius: 50%; background: #1f9d55; } :root:root:root .ct main .ct-att-sum > [data-s="absent"] i { background: #d90000; } :root:root:root .ct main .ct-att-sum > [data-s="leave"] i { background: #0f62fe; }
 :root:root:root .ct main .ct-att-sum b { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* tables: the row of column names is plain grey with no line under it, and a table has no edge around it (owner, 1 Jan 2027) */
+:root:root:root:root:root:root:root:root .ct main table:not(.border-collapse, .kc-plain, .kc-plain *, .kc-tt, .print-area *), :root:root:root:root:root:root:root:root .ct main div:has(> table:only-child:not(.border-collapse, .kc-plain, .kc-tt)) { border: 0; box-shadow: none; }
+:root:root:root:root:root:root:root:root .ct main table:not(.border-collapse, .kc-plain, .kc-plain *, .kc-tt, .print-area *) > thead > tr > :is(th, td) { background: #f1f2f4; box-shadow: none; }
+:root:root:root:root:root:root:root:root .ct main table:not(.border-collapse, .kc-plain, .kc-plain *, .kc-tt, .print-area *) > thead > tr > :first-child { border-radius: 10px 0 0 10px; }
+:root:root:root:root:root:root:root:root .ct main table:not(.border-collapse, .kc-plain, .kc-plain *, .kc-tt, .print-area *) > thead > tr > :last-child { border-radius: 0 10px 10px 0; }
+:root:root:root:root:root:root:root:root .ct main table:not(.border-collapse, .kc-plain, .kc-plain *, .kc-tt, .print-area *) > thead > tr > :only-child { border-radius: 10px; }
+@media screen and (max-width: 1023px) {
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main table:not(.border-collapse, .kc-plain, .kc-plain *, .kc-tt, .print-area *):not([data-phone="stack"]):has(> thead) > * > tr > :first-child { padding-left: 10px; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main table:not(.border-collapse, .kc-plain, .kc-plain *, .kc-tt, .print-area *):not([data-phone="stack"]):has(> thead) > * > tr > :last-child { padding-right: 10px; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main table:not(.border-collapse, .kc-plain, .kc-plain *, .kc-tt, .print-area *):not([data-phone="stack"]) > thead > tr > :has(+ .max-lg\:hidden:last-child) { border-radius: 0 10px 10px 0; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main table:not(.border-collapse, .kc-plain, .kc-plain *, .kc-tt, .print-area *):not([data-phone="stack"]) > thead > tr > :is(th, td) { height: 40px; padding-block: 0; }
+}
