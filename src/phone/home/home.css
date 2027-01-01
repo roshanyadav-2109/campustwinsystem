@@ -138,5 +138,9 @@
 :root:root:root:root:root .ct main .ph.ph.ph .kc-ins-f > b { font-size: 28px; font-weight: 500; line-height: 34px; }
 .ph.ph.ph [role="group"] > button { border-radius: 8px; font-weight: 400; }
 :root:root .ct .ph.ph.ph [role="group"] > button[aria-pressed="true"] { background: #e4f2ff; }
-/* notices: regular, a new one is known by its place at the top */
+/* notices: bold with a blue dot until opened, then regular and lighter, as in Gmail */
 :root:root .ct .ph.ph.ph .ph-sec li :is(a, button) > span:nth-child(2) { font-weight: 400; }
+:root:root .ct .ph.ph.ph .ph-sec li > [data-read="no"] > span:nth-child(2) { color: #17181b; font-weight: 700; }
+:root:root .ct .ph.ph.ph .ph-sec li > [data-read="yes"] > span:nth-child(2) { color: #4a4f57; }
+.ph.ph.ph .ph-sec li > [data-read="no"] > :last-child > svg { display: none; }
+.ph.ph.ph .ph-sec li > [data-read="no"] > :last-child::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #0f62fe; }

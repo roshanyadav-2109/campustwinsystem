@@ -36,7 +36,7 @@ export function TeacherNotices({ toOne, title, items, sections, courses, parents
     const e = a.extra, isNew = is.new(e);
     return {
       id: a.id, name: a.title,
-      phone: { title: a.title, pic: <SenderFace id={a.by} from={a.from} />, on: a.date, act: "Open", chips: [{ text: a.from }, e?.label && { text: LABEL[e.label], tone: e.label === "urgent" ? "bad" : undefined }, e?.poll && { text: "Poll" }, isNew && { text: "New", tone: "good" }] }, group: a.date, find: `${a.body} ${a.from} ${a.audience}`,
+      phone: { title: a.title, pic: <SenderFace id={a.by} from={a.from} />, on: a.date, act: "Open", chips: [{ text: a.from }, e?.label && { text: LABEL[e.label], tone: e.label === "urgent" ? "bad" : undefined }, e?.poll && { text: "Poll" }], unread: e ? isNew : undefined }, group: a.date, find: `${a.body} ${a.from} ${a.audience}`,
       tags: { show: [isNew && "new", e?.sender && "mine", e?.label, e?.poll && "polls"].filter(Boolean).join("|") },
       cells: [<span key="d" className="whitespace-nowrap">{a.date}</span>, <Reactable key="t" id={a.id} extra={e} about={a.title} onChanged={(patch) => setLive((cur) => ({ ...cur, [a.id]: { ...cur[a.id], ...patch } }))}><TitleWithClip title={a.title} n={attachmentsOf(a).length} bold={isNew} /></Reactable>, a.from, a.audience,
         ...(marked ? [e?.label === "urgent" ? <span key="l" className="kc-word"><Icon name="warning-circle" size={18} />Urgent</span> : e?.label ? LABEL[e.label] : e?.poll ? "Poll" : ""] : []),

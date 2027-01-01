@@ -185,6 +185,10 @@
   :root:root:root:root:root:root:root:root:root .ct main .kc-facts :is(dd, dd *) { font-size: 16px; font-weight: 400; line-height: 23px; }
   /* a row: a face or a subject, its name, one line, its day small at the end; a button only where there is something to do */
   .ph-list .ph-on { grid-column: 2; grid-row: 1 / span 2; align-self: start; color: #6b7078; font-size: 14px; line-height: 22px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  /* read and not read as in Gmail and Zoho Mail (owner, 1 Jan 2027): bold with a blue dot until it is opened, then plain and lighter */
+  .ph-list [data-read="no"] b, .ph-list [data-read="no"] ~ .ph-on { color: #17181b; font-weight: 700; }
+  .ph-list [data-read="no"] ~ .ph-on::after { content: ""; display: block; width: 10px; height: 10px; margin: 8px 0 0 auto; border-radius: 50%; background: #0f62fe; }
+  .ph-list [data-read="yes"] b { color: #4a4f57; }
   .ph-list .ph-go { grid-column: 2; grid-row: 1 / span 2; color: #6b7078; }
   .ph-list .ph-who { gap: 14px; }
   .ph-list :is(a, button, .ph-in) > span:first-child { grid-column: 1; }

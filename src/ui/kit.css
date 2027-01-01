@@ -1170,3 +1170,11 @@ a.note:hover { background: #eceef0; }
   :root:root:root .ct main .st-top { flex-direction: row; gap: 36px; }
   :root:root:root .ct main .st-top dl { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 24px; }
 }
+/* notices, read and not read as in Gmail and Zoho Mail: the whole row bold with a blue dot until it is opened, then plain and lighter */
+@media (min-width: 1024px) {
+  :root:root:root:root:root:root .ct main table tr[data-read="no"] > :is(th, td), :root:root:root:root:root:root .ct main table tr[data-read="no"] > :is(th, td) * { color: #17181b; font-weight: 700; }
+  :root:root:root:root:root:root .ct main table tr[data-read="yes"] > :is(th, td), :root:root:root:root:root:root .ct main table tr[data-read="yes"] > :is(th, td) * { font-weight: 400; }
+  :root:root:root:root:root:root .ct main table tr[data-read="yes"] > :is(th, td) { color: #4a4f57; }
+  .ct main table tr[data-read="no"] > :first-child { position: relative; }
+  .ct main table tr[data-read="no"] > :first-child::before { content: ""; position: absolute; top: calc(50% - 4px); left: 8px; width: 8px; height: 8px; border-radius: 50%; background: #0f62fe; }
+}

@@ -153,7 +153,7 @@ export function Records({ label, title, right, columns, rows, filters = [], sear
                 {page.map((r, i) => {
                   const same = !!r.group && page[i - 1]?.group === r.group;
                   return (
-                    <tr key={r.id} data-row={opens ? "" : undefined} onClick={(e) => { if (opens && !(e.target as HTMLElement).closest("a, button, input, label")) go(r); }}>
+                    <tr key={r.id} data-row={opens ? "" : undefined} data-read={r.phone?.unread === undefined ? undefined : r.phone.unread ? "no" : "yes"} onClick={(e) => { if (opens && !(e.target as HTMLElement).closest("a, button, input, label")) go(r); }}>
                       {r.cells.map((c, n) => (n === 0
                         ? <th key={n} scope="row" className={side(columns[n]?.align)}>{same ? <span className="sr-only">{c}</span> : c}</th>
                         : <td key={n} className={side(columns[n]?.align) + short(c)}>{c}</td>))}
