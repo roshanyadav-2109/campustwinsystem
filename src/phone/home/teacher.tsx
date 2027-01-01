@@ -13,7 +13,7 @@ import { readDepartment } from "@/components/dashboards/department-panel";
 import { departmentAttentionLines, DepartmentDetail, DepartmentNumbers, MenteesPanel } from "@/components/dashboards/higher-ed/panels";
 import { LeaveSteps } from "@/components/dashboards/leave-steps";
 import { CiaSignoff } from "@/components/dashboards/cia-signoff";
-import { Home, News, Numbers, Part, Rows, Tiles, lineRows, type Row } from "./parts";
+import { Home, Needs, News, Numbers, Part, lineRows, type Row } from "./parts";
 import { Fold } from "./fold";
 import { NowCard, type Slot } from "./now-card";
 
@@ -39,7 +39,6 @@ export async function TeacherPhoneHome({ session, extra }: { session: Session; e
       <Part h={176}><Now scope={scope} he={he} take={!!take} /></Part>
       <Part h={150}><Waits session={session} scope={scope} he={he} lead={lead} /></Part>
       {mine && <Part h={104}><MyClass id={mine.id} label={mine.label} yearId={scope.currentYearId} /></Part>}
-      <Tiles links={links} />
       {lead && <DepartmentParts session={session} />}
       {extra}
       <Part h={180}><News /></Part>
@@ -68,7 +67,7 @@ async function Now({ scope, he, take }: { scope: Scope; he: boolean; take: boole
 async function Waits({ session, scope, he, lead }: { session: Session; scope: Scope; he: boolean; lead: boolean }) {
   const mine = scope.sectionMeta.find((m) => m.isClassTeacher) ?? null;
   const [own, dept] = await Promise.all([todoItems({ myClass: mine, higherEd: he, yearId: scope.currentYearId }), lead ? departmentRows(session) : []]);
-  return <Rows title="Needs you" rows={[...dept, ...own.map((i) => ({ key: i.key, label: i.label, value: i.word, bad: i.word === "Not marked" || i.word === "Returned", href: i.href }))]} />;
+  return <Needs rows={[...dept, ...own.map((i) => ({ key: i.key, label: i.label, value: i.word, bad: i.word === "Not marked" || i.word === "Returned", href: i.href }))]} />;
 }
 
 async function MyClass({ id, label, yearId }: { id: number; label: string; yearId: number | null }) {

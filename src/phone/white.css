@@ -175,7 +175,7 @@
   :root:root:root:root:root .ct main .kc-ins-f + .kc-ins-b > p { font-size: 14px; }
 
   /* the summary at the top is the one block of a page (owner, 31 Dec 2026: "make sure summary one is sectioned"): its figures stand together inside it */
-  :root:root:root:root:root:root:root:root:root .ct main :is(.ct-rs, .kc-ins, .kc-facts):not(.ct-rs *, .kc-ins *, .kc-sec *, .kc-card *, .ct-card *, .ph-fold *, .kc-panel *, .kc-dialog *):has(> *) { margin-bottom: 24px; padding: 18px 16px; border-radius: 16px; background: #fff; box-shadow: 0 0 1px rgb(23 24 27 / .22), 0 4px 18px rgb(23 24 27 / .09); }
+  :root:root:root:root:root:root:root:root:root .ct main :is(.ct-rs, .kc-ins, .kc-facts):not(.ct-rs *, .kc-ins *, .kc-sec *, .kc-card *, .ct-card *, .ph-fold *, .kc-panel *, .kc-dialog *):has(> *) { margin-bottom: 24px; padding: 18px 16px; border-radius: 12px; background: #fff; box-shadow: 0 0 1px rgb(23 24 27 / .22), 0 4px 18px rgb(23 24 27 / .09); }
   :root:root:root:root:root:root .ct main .ct-rs { gap: 16px; }
   :root:root:root:root:root:root:root:root:root .ct main .ct-rs > section { padding: 0; }
   :root:root:root:root:root:root .ct main .ct-rs .ct-rs-big { font-size: 30px; line-height: 36px; }
@@ -211,7 +211,7 @@
   .ph-mark[data-tone="bad"] { background: #ffe5e3; color: #b30000; }
   .ph-list .ph-mark { grid-column: 2; grid-row: 1 / span 2; }
   /* the summary of a page whose figures stand in a card: the one white block, its facts two and two */
-  :root:root:root:root:root:root:root:root:root .ct main .ct-card.ph-sum { padding: 18px 16px; border-radius: 16px; background: #fff; box-shadow: 0 0 1px rgb(23 24 27 / .22), 0 4px 18px rgb(23 24 27 / .09); }
+  :root:root:root:root:root:root:root:root:root .ct main .ct-card.ph-sum { padding: 18px 16px; border-radius: 12px; background: #fff; box-shadow: 0 0 1px rgb(23 24 27 / .22), 0 4px 18px rgb(23 24 27 / .09); }
   :root:root:root:root:root:root:root .ct main .ph-sum .ct-card-head h2 { font-size: 15px; font-weight: 500; line-height: 20px; }
   :root:root:root:root:root:root:root:root:root .ct main .ct-card.ph-sum > * { margin: 0; padding: 0; }
   :root:root:root:root:root:root .ct main .ph-sum .ct-card-head { min-height: 0; }

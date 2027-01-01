@@ -5,13 +5,14 @@ import { EmptyState } from "@/components/ui/empty";
 import { holidayToday, minutesIST, readAttendance, readFees, readSchoolYear, readSgpa, readToday, readWork, todayIST } from "@/components/dashboards/student/home-data";
 import { QuickLinks, type Ctx } from "@/components/dashboards/student/student-home";
 import { Bus } from "@/components/dashboards/parent/parent-home";
-import { Home, Jobs, News, Numbers, Part, Sign, Tiles, TopPages, type Job } from "./parts";
+import { Home, News, Numbers, Part, TopPages } from "./parts";
+import { Sign, Waiting, type Job } from "./waiting";
 import { SubjectMark } from "../subject";
 import { dueIn } from "../due";
 import { NowCard } from "./now-card";
 
 const D = "/dashboard";
-// the first four stand at the top, the next four are cards, the rest pills
+// the order of the round pictures at the top
 const ORDER = ["Homework", "Assignments", "Exam timetable", "Online tests", "Attendance", "My progress", "Results", "Report card", "Grade card", "ID card", "Admit card", "Hall ticket"];
 
 export function StudentPhoneHome({ session }: { session: Session }) {
@@ -23,7 +24,6 @@ export function StudentPhoneHome({ session }: { session: Session }) {
       <Part h={176}><Now /></Part>
       <Part><Waits c={c} /></Part>
       <Part h={104}><Standing c={c} results={he ? `${D}/results` : `${D}/progress`} /></Part>
-      <Part h={200}><QuickLinks session={session} c={c} order={ORDER} view={Tiles} /></Part>
       <Part><Bus id={c.id} /></Part>
       <Part h={180}><News /></Part>
     </Home>
@@ -43,10 +43,10 @@ async function Waits({ c }: { c: Ctx }) {
   const [work, fees, att] = await Promise.all([c.can(`${D}/homework`) ? readWork(c.id).catch(() => null) : null, c.feesOn ? readFees(c.id) : null, readAttendance(c.id, c.schoolId, c.he).catch(() => null)]);
   const open = (work ?? []).filter((w) => !w.submittedAt), late = open.filter((w) => w.due < today), due = open.filter((w) => w.due >= today).sort((a, b) => a.due.localeCompare(b.due));
   const jobs: Job[] = [];
-  if (fees && fees.due > 0) { const when = fees.nextDue ? dueIn(fees.nextDue, today) : undefined; jobs.push({ key: "pay", lead: <Sign name="fees" bad={when?.tone === "bad"} />, title: "Fees due", line: inr(fees.due), when, act: "Pay", href: `${D}/fees` }); }
-  for (const w of [...due, ...late].slice(0, 6)) jobs.push({ key: `w${w.id}`, lead: <SubjectMark name={w.subject} />, title: w.subject, line: w.title, when: dueIn(w.due, today), act: "Submit", href: `${D}/homework` });
-  for (const name of att?.short ?? []) jobs.push({ key: `a${name}`, lead: <Sign name="attendance" bad />, title: name, when: { text: "Attendance short", tone: "bad" }, act: "View", href: c.attendance });
-  return <Jobs title="To do" href={open.length > 0 ? `${D}/homework` : undefined} jobs={jobs} />;
+  if (fees && fees.due > 0) jobs.push({ key: "pay", lead: <Sign pic="pay-fees" />, title: `Fees due, ${inr(fees.due)}`, when: fees.nextDue ? dueIn(fees.nextDue, today) : null, act: "Pay", say: "Pay now", href: `${D}/fees` });
+  for (const w of [...due, ...late].slice(0, 6)) jobs.push({ key: `w${w.id}`, lead: <SubjectMark name={w.subject} />, title: w.subject, line: w.title, when: dueIn(w.due, today), act: "Submit", say: c.he ? "Submit assignment" : "Submit homework", href: `${D}/homework` });
+  for (const name of att?.short ?? []) jobs.push({ key: `a${name}`, lead: <Sign pic="attendance" />, title: name, when: { text: "Attendance short", tone: "bad" }, act: "View", href: c.attendance });
+  return <Waiting title="To do" href={open.length > 0 ? `${D}/homework` : undefined} jobs={jobs} />;
 }
 
 /** Attendance and the latest result, for a student or a parent's child. */

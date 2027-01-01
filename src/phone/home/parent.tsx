@@ -3,8 +3,9 @@ import { Btn } from "@/ui/parts";
 import { ChildSwitch } from "@/components/dashboards/parent/child-switch";
 import { Bus, parentPage, readNeeds, Who, type ParentPage } from "@/components/dashboards/parent/parent-home";
 import { Fold } from "./fold";
-import { Home, Jobs, News, Part, Sign, Tiles } from "./parts";
-import type { IconName } from "@/ui/icon";
+import { Sign, Waiting } from "./waiting";
+import { picFor } from "./needs";
+import { Home, News, Part } from "./parts";
 import { Standing } from "./student";
 
 const D = "/dashboard";
@@ -23,7 +24,6 @@ export async function ParentPhoneHome({ session }: { session: Session }) {
       <div className="ph-now" key={`n${child.id}`}><b>{today}</b>{p.kids.length === 1 && <span>{[child.name, child.section].filter(Boolean).join(", ")}</span>}</div>
       <Part key={`w${child.id}`}><ChildNeeds p={p} /></Part>
       <Part h={104} key={`s${child.id}`}><Standing c={c} results={to(he ? "results" : "progress")} /></Part>
-      <Tiles links={p.links} />
       <Part key={`b${child.id}`}><Bus id={child.id} /></Part>
       <Part h={180}><News /></Part>
       <Fold title={`About ${first}`}>
@@ -37,6 +37,6 @@ export async function ParentPhoneHome({ session }: { session: Session }) {
 async function ChildNeeds({ p }: { p: ParentPage }) {
   const { needs } = await readNeeds(p.c!, p.child!, p.due ?? 0, p.by ?? null);
   if (!needs.length) return null;
-  const act: Record<string, string> = { fees: "Pay", reason: "Explain", late: "Open" }, sign: Record<string, IconName> = { fees: "fees", late: "notebook" };
-  return <Jobs title="Needs you" jobs={needs.map((n) => ({ key: n.key, lead: <Sign name={sign[n.key] ?? "attendance"} bad={n.mark !== "plain"} />, title: n.text, when: n.when ? { text: n.when, tone: n.mark === "plain" ? undefined : "bad" } : undefined, act: act[n.key] ?? "View", href: n.href }))} />;
+  const act: Record<string, [string, string]> = { fees: ["Pay", "Pay now"], reason: ["Explain", "Give the reason"], late: ["Open", "Open homework"] };
+  return <Waiting title="Needs you" jobs={needs.map((n) => ({ key: n.key, lead: <Sign pic={picFor(n.key, n.href)} />, title: n.text, when: n.when ? { text: n.when, tone: n.mark === "plain" ? undefined : "bad" } : null, act: act[n.key]?.[0] ?? "View", say: act[n.key]?.[1], href: n.href }))} />;
 }

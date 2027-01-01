@@ -18,16 +18,18 @@ export function NowCard({ slots, now: start, href, what }: { slots: Slot[]; now:
   const on = at >= 0, i = on ? at : timed.findIndex((p) => toMin(p.start!) > now);
   const cur = i >= 0 ? timed[i] : null, then = cur ? timed[i + 1] : null;
   const all = `${slots.length} ${slots.length === 1 ? what : `${what === "class" ? "classe" : what}s`}`;
+  // one step for each class of the day: done, on, still to come
+  const steps = slots.length <= 12 && <span className="ph-steps" aria-hidden>{(timed.length ? timed : slots).map((p) => <i key={p.key} data-at={!p.end ? undefined : toMin(p.end) <= now ? "done" : toMin(p.start!) <= now ? "on" : undefined} />)}</span>;
   if (!cur) return (
-    <Link prefetch={false} href={href} className="ph-now is-row"><span><b>{timed.length ? "Done for today" : `${all} today`}</b></span><span className={btnClass(28, "secondary", "ph-btn")}>Schedule</span></Link>
+    <Link prefetch={false} href={href} className="ph-now is-row"><span><b>{timed.length ? "Done for today" : `${all} today`}</b>{steps}</span><span className={btnClass(28, "secondary", "ph-btn")}>Schedule</span></Link>
   );
-  const total = toMin(cur.end!) - toMin(cur.start!), gone = now - toMin(cur.start!);
+  const gone = now - toMin(cur.start!);
   return (
     <section className="ph-now" aria-label={on ? "Now" : "Next"}>
       <div className="ph-now-top"><em data-on={on ? "" : undefined}>{on ? "Now" : "Next"}</em><span>{on ? `${long(toMin(cur.end!) - now)} left` : `in ${long(-gone)}`}</span></div>
       <Link prefetch={false} href={href}><b>{cur.title}</b></Link>
       <span>{[cur.sub, on ? null : clock(cur.start!)].filter(Boolean).join(", ")}</span>
-      {on && <i role="img" aria-label={`${gone} of ${total} minutes done`}><u style={{ width: `${(gone / total) * 100}%` }} /></i>}
+      {steps}
       {cur.act && <div className="ph-now-act"><Btn kind="primary" href={cur.act.href}>{cur.act.label}</Btn></div>}
       {then && <p><span>{clock(then.start!)}</span>{then.title}</p>}
     </section>

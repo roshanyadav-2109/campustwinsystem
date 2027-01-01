@@ -14,7 +14,7 @@ import { frontLines, Today } from "@/components/dashboards/office-home";
 import { Numbers as RecordNumbers } from "@/components/dashboards/office-dashboard";
 import { headAttentionLines, HeadPanel } from "@/components/dashboards/higher-ed/panels";
 import { seesMoney } from "@/lib/money";
-import { Home, News, Part, Rows, Tiles, lineRows } from "./parts";
+import { Home, Needs, News, Part, Rows, lineRows } from "./parts";
 import { Fold } from "./fold";
 import { DepartmentParts, departmentRows } from "./teacher";
 
@@ -31,7 +31,7 @@ const quick = (session: Session) => {
 };
 async function Waits({ session, more }: { session: Session; more: () => Promise<Line[] | null> }) {
   const [todo, bad] = await Promise.all([waitingLines(session), more()]);
-  return <Rows title="Needs you" rows={lineRows([...todo, ...(bad ?? [])])} />;
+  return <Needs rows={lineRows([...todo, ...(bad ?? [])])} />;
 }
 
 export function PrincipalPhoneHome({ session }: { session: Session }) {
@@ -39,7 +39,6 @@ export function PrincipalPhoneHome({ session }: { session: Session }) {
     <Home name={session.fullName} links={quick(session)} actions={notice("primary")}>
       <Part h={200}><Waits session={session} more={() => attentionLines(true)} /></Part>
       <Part h={210}><SchoolNumbers /></Part>
-      <Tiles links={quick(session)} />
       <Part h={180}><News /></Part>
       <Suspense fallback={null}><Health /></Suspense>
     </Home>
@@ -59,7 +58,6 @@ export function HeadPhoneHome({ session, extra }: { session: Session; extra?: Re
     <Home name={session.fullName} links={quick(session)} actions={notice("primary")}>
       <Part h={200}><Waits session={session} more={() => headAttentionLines(session.schoolId, money)} /></Part>
       <Part h={210}><HeadPanel schoolId={session.schoolId} money={money} part="figures" /></Part>
-      <Tiles links={quick(session)} />
       {extra}
       <Part h={180}><News /></Part>
       <Fold title="Departments and exams"><HeadPanel schoolId={session.schoolId} money={money} part="lists" /></Fold>
@@ -78,7 +76,6 @@ export async function OfficePhoneHome({ session, extra }: { session: Session; ex
       <Part h={200}><Waits session={session} more={async () => []} /></Part>
       <Part h={210}>{he ? <RecordNumbers /> : <Today yearId={year?.id ?? null} higherEd={false} fees={!staffIn(session, "finance", "fees")} t={t} />}</Part>
       {!he && <Part h={150}><Front /></Part>}
-      <Tiles links={quick(session)} />
       {extra}
       <Part h={180}><News /></Part>
     </Home>
@@ -101,5 +98,5 @@ export function PositionPhoneHome({ session, extra }: { session: Session; extra?
   );
 }
 async function DepartmentWaits({ session }: { session: Session }) {
-  return <Rows title="Needs you" rows={await departmentRows(session)} />;
+  return <Needs rows={await departmentRows(session)} />;
 }
