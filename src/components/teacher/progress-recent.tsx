@@ -12,24 +12,24 @@ export type RecentRow = { student_id: number; full_name: string; roll_no: number
 
 const pct = (r: RecentRow) => (r.marked ? Math.round((100 * r.present) / r.marked) : null);
 /** What is wrong, in words, and how much it counts when sorting. */
-function look(r: RecentRow) {
+function look(r: RecentRow, min: number) {
   const why: string[] = [];
   let weight = 0;
   const missed = r.homework_given - r.homework_done, skipped = r.tests_given - r.tests_taken, att = pct(r), avg = r.test_average;
   if (missed > 0) { why.push(`${missed} homework${missed === 1 ? "" : "s"} not handed in`); weight += missed * 2; }
   if (skipped > 0) { why.push(`${skipped} test${skipped === 1 ? "" : "s"} not taken`); weight += skipped * 2; }
-  if (att != null && att < 75) { why.push(`Attendance ${att}%`); weight += 2 + (75 - att) / 5; }
+  if (att != null && att < min) { why.push(`Attendance ${att}%`); weight += 2 + (min - att) / 5; }
   if (avg != null && Number(avg) < 40) { why.push(`Test average ${Math.round(Number(avg))}%`); weight += 2 + (40 - Number(avg)) / 5; }
   return { why, weight };
 }
 
-export function ProgressRecent({ rows, failed, sections, subjects, sectionId, subjectId, whole, higherEd }: {
+export function ProgressRecent({ rows, failed, sections, subjects, sectionId, subjectId, whole, higherEd, minimum }: {
   rows: RecentRow[]; failed: boolean; sections: { id: number; name: string }[]; subjects: { id: number; name: string }[]; sectionId: number; subjectId: number | null;
-  /** the class teacher and the heads may see all subjects together */ whole: boolean; higherEd: boolean;
+  /** the class teacher and the heads may see all subjects together */ whole: boolean; higherEd: boolean; /** the attendance the institution asks for */ minimum: number;
 }) {
   const navigate = useNavigate(), path = usePathname();
   const go = (section: number, subject: string) => navigate(`${path}?view=recent&section=${section}${subject ? `&subject=${subject}` : ""}`);
-  const list = rows.map((r) => ({ ...r, ...look(r) })).sort((a, b) => b.weight - a.weight || (a.roll_no ?? 0) - (b.roll_no ?? 0));
+  const list = rows.map((r) => ({ ...r, ...look(r, minimum) })).sort((a, b) => b.weight - a.weight || (a.roll_no ?? 0) - (b.roll_no ?? 0));
   type Row = (typeof list)[number];
   const need = list.filter((r) => r.why.length).length;
   const of = (done: number, given: number) => (given ? `${done}/${given}` : "");

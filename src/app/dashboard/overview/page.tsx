@@ -1,3 +1,4 @@
+import { attendanceMinimum } from "@/lib/data/attendance-minimum";
 import { Suspense } from "react";
 import { getSession } from "@/lib/session";
 import { guardTab } from "@/lib/access";
@@ -50,7 +51,7 @@ async function Part({ session, section }: { session: Session; section: OverviewS
   if (!res) return <Section title={SECTION_TITLE[section]}><None>Couldn&apos;t load that. Try again in a minute.</None></Section>;
   if (!res.shown || !res.data) return null;
   const d = res.data as Record<string, unknown>;
-  const full = viewOf(section, d), view = money ? full : { ...full, figures: full.figures.filter((f) => !MONEY_FIGURE.test(f.label)) };
+  const full = viewOf(section, d, await attendanceMinimum()), view = money ? full : { ...full, figures: full.figures.filter((f) => !MONEY_FIGURE.test(f.label)) };
   const failing = section === "links" && Number(d.finance_failing ?? 0) > 0;
   const finDrafts = section === "finance" && Number(d.drafts ?? 0) > 0;
   const own = SECTION_FROM[section];

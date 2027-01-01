@@ -1,5 +1,6 @@
 // The school office's home: what waits today and the front office first, then four figures of the day, then attendance, fees and
 // students as graphs. Each figure opens its list.
+import { attendanceMinimum } from "@/lib/data/attendance-minimum";
 import { Suspense, cache } from "react";
 import { getCurrentYear, type Session } from "@/lib/session";
 import { financeHref, staffIn } from "@/lib/product-redirect";
@@ -179,16 +180,16 @@ async function AttendanceTrend({ yearId, span }: { yearId: number; span: Span })
       days={days.map((d) => ({ key: d.date, label: dayLabel(d.date), tip: dayLabel(d.date), ok: d.present, n: d.total }))} />
   );
 }
-// The classes' average over the same days, in order (I to XII); below 75% in red.
+// The classes' average over the same days, in order (I to XII); below the minimum in red.
 async function ClassAttendance({ yearId, span }: { yearId: number; span: Span }) {
   const one = isOneDay(span);
   const { yearId: y, days: got } = await getAttendanceDaily(yearId, one ? 2 : span.days);
   const days = one ? got.filter((d) => d.date === span.from) : got;
   const ov = days.length && y ? await getAttendanceOverview(days[0].date, days[days.length - 1].date, y) : null;
-  const classes = (ov?.classes ?? []).filter((c) => c.pct != null);
+  const classes = (ov?.classes ?? []).filter((c) => c.pct != null), min = await attendanceMinimum();
   return (
     <BarList label="Attendance by class" max={100} empty="No attendance yet"
-      items={classes.map((c) => ({ key: String(c.id), label: c.name, value: c.pct ?? 0, text: fmtPct(c.pct ?? 0), color: (c.pct ?? 0) < 75 ? "var(--k-alert)" : undefined, note: `${c.name}: ${num(c.present)}/${num(c.total)}` }))} />
+      items={classes.map((c) => ({ key: String(c.id), label: c.name, value: c.pct ?? 0, text: fmtPct(c.pct ?? 0), color: (c.pct ?? 0) < min ? "var(--k-alert)" : undefined, note: `${c.name}: ${num(c.present)}/${num(c.total)}` }))} />
   );
 }
 

@@ -217,3 +217,45 @@
 /* small phones: the top bar and the bottom menu keep whole words */
 @media (max-width: 1023px) { .ct .sh-quick span { white-space: nowrap; } .ctdemo { right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)) !important; } .ctdemo-pill .ctdemo-muted { display: none; } }
 @media (max-width: 359px) { .ct .sh-quick span { font-size: 11px; letter-spacing: -.01em; } .sh .sh-top .sh-find > .sh-field { gap: 6px; padding: 0 8px; } .sh .sh-top .sh-ib { width: 34px; } .sh .sh-top { gap: 4px; } }
+
+/* ---------- owner, 1 Jan 2027, after studying Razorpay's Blade and RazorSense. Light with a meaning: two lights that meet (a twin, our own idea), blue by
+   itself, green when attendance is clear of what the institution asks for, amber when it is close, warm red under it (src/phone/mood.ts). */
+@property --l1 { syntax: "<color>"; inherits: false; initial-value: rgb(94 178 255); }
+@property --l2 { syntax: "<color>"; inherits: false; initial-value: rgb(104 160 255); }
+@property --g1 { syntax: "<color>"; inherits: false; initial-value: rgb(35 64 207); }
+@property --g2 { syntax: "<color>"; inherits: false; initial-value: rgb(28 35 180); }
+@property --g3 { syntax: "<color>"; inherits: false; initial-value: rgb(70 122 236); }
+@property --tw { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+.ph.ph.ph > .ph-sky { padding-bottom: 60px; transition: --l1 .64s, --l2 .64s, --g1 .64s, --g2 .64s, --g3 .64s;
+  background: radial-gradient(62% 36% at calc(10% + var(--tw)) 100%, var(--l1), transparent), radial-gradient(72% 40% at calc(90% - var(--tw)) 101%, var(--l2), transparent), radial-gradient(60% 40% at 6% 12%, rgb(120 160 250 / .55), transparent), linear-gradient(var(--g1), var(--g2) 46%, var(--g3)); }
+.ph.ph.ph > .ph-sky:has([data-mood="good"]) { --l1: rgb(92 224 190); --l2: rgb(88 158 255); }
+.ph.ph.ph > .ph-sky:has([data-mood="near"]) { --l1: rgb(255 196 92); --l2: rgb(255 168 84); --g1: rgb(38 58 190); --g2: rgb(33 32 142); --g3: rgb(116 84 128); }
+.ph.ph.ph > .ph-sky:has([data-mood="low"]) { --l1: rgb(255 122 72); --l2: rgb(244 74 58); --g1: rgb(40 44 156); --g2: rgb(38 26 104); --g3: rgb(150 44 62); }
+@media (prefers-reduced-motion: no-preference) {
+  .ph.ph.ph > .ph-sky { animation: ph-twin 14s ease-in-out infinite alternate; }
+  .ph .ph-hero b, .ph .ph-sheet > * { animation: ph-in .48s cubic-bezier(0, 0, .2, 1) backwards; }
+  .ph .ph-sheet > :nth-child(2) { animation-delay: .06s; }
+  .ph .ph-sheet > :nth-child(n + 3) { animation-delay: .12s; }
+}
+@keyframes ph-twin { to { --tw: 26%; } }
+@keyframes ph-in { from { opacity: 0; transform: translateY(10px); } }
+.ph .ph-hero { gap: 22px; }
+.ph .ph-hero small { font-size: 14px; line-height: 20px; }
+.ph .ph-hero b { font-size: 52px; line-height: 60px; letter-spacing: -.04em; }
+.ph .ph-hero li b { font-size: 20px; line-height: 28px; letter-spacing: -.02em; }
+.ph .ph-hero > :is(a, span) b[data-bad] { color: #fff; }
+.ph .ph-hero .ph-min { flex: 1 0 100%; justify-content: center; color: #fff; font-size: 14px; line-height: 20px; }
+/* one rhythm: 32 between parts, 12 under a heading */
+.ph.ph.ph > .ph-sheet { gap: 32px; padding-top: 24px; border-radius: 24px 24px 0 0; }
+.ph.ph.ph .ph-sec > header { margin-bottom: 12px; }
+:root:root:root:root .ct main .ph.ph.ph :is(.ph-sec h2, .ph-fold > summary h2) { font-size: 17px; line-height: 24px; letter-spacing: -.02em; }
+.ph.ph.ph :is(.ph-job-top small, .ph-now small) { color: #5d6876; }
+/* a card: white, a hair line, a soft lit panel inside. Where it only leads somewhere, its last line is a row with an arrow; a blue button is for doing */
+.ph.ph.ph :is(.ph-now, .ph-jobs > li > a) { border-radius: 16px; box-shadow: 0 0 0 1px #e6eaf0, 0 2px 6px -2px rgb(16 24 40 / .06); }
+.ph.ph.ph .ph-now:not(.is-row) { background: linear-gradient(#fff 35%, #eef4ff); }
+.ph.ph.ph .ph-now.is-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding: 6px; }
+.ph.ph.ph .ph-now.is-row > span:first-child { display: grid; gap: 2px; padding: 14px; border-radius: 11px; background: linear-gradient(#fff 30%, #eef4ff); }
+.ph.ph.ph .ph-now b { font-weight: 600; letter-spacing: -.025em; }
+.ph.ph.ph .ph-steps { margin-top: 10px; }
+:root:root:root:root:root .ct main .ph.ph.ph .ph-now.is-row > .ph-btn { justify-content: space-between; width: 100%; height: 44px; padding: 0 12px; background: none; box-shadow: none; color: #12161c; }
+.ph.ph.ph .ph-now.is-row > .ph-btn::after { content: ""; width: 18px; height: 18px; background: #5d6876; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain; }

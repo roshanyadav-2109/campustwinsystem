@@ -1,3 +1,4 @@
+import { attendanceMinimum } from "@/lib/data/attendance-minimum";
 import { chosenChildCookie } from "@/lib/chosen-child-server";
 import { getSession, getCurrentYear } from "@/lib/session";
 import { getDashT } from "@/i18n/server";
@@ -75,7 +76,7 @@ export default async function ProgressPage({ searchParams }: { searchParams: SP 
       <div>
         <PageHead title={t("progress.title")} />
         {tabs}
-        <ProgressRecent key={`${sec.id}-${subject?.id ?? 0}`} rows={(data ?? []) as unknown as RecentRow[]} failed={!!error} sectionId={sec.id} subjectId={subject?.id ?? null} whole={whole} higherEd={!!session.school.higherEd}
+        <ProgressRecent key={`${sec.id}-${subject?.id ?? 0}`} rows={(data ?? []) as unknown as RecentRow[]} failed={!!error} sectionId={sec.id} subjectId={subject?.id ?? null} whole={whole} higherEd={!!session.school.higherEd} minimum={await attendanceMinimum()}
           sections={scope.sectionMeta.map((s) => ({ id: s.id, name: s.label }))} subjects={sec.subjects.map((s) => ({ id: s.id, name: s.name }))} />
       </div>
     );

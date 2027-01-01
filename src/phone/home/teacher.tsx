@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getStaffScope } from "@/lib/data/scope";
 import { getMentees } from "@/components/dashboards/higher-ed/data";
+import { attendanceMinimum } from "@/lib/data/attendance-minimum";
 import { roleCanOpen } from "@/lib/access";
 import { isScopedLead } from "@/lib/roles";
 import type { Session } from "@/lib/session";
@@ -8,7 +9,7 @@ import { Btn } from "@/ui/parts";
 import { EmptyState } from "@/components/ui/empty";
 import { getClassCarePlans } from "@/lib/data/medical";
 import { minutesIST } from "@/components/dashboards/student/home-data";
-import { CarePlans, Duties, OtherClasses, below75, classDaily, dayLines, todoItems } from "@/components/dashboards/teacher-dashboard";
+import { CarePlans, Duties, OtherClasses, belowMinimum, classDaily, dayLines, todoItems } from "@/components/dashboards/teacher-dashboard";
 import { readDepartment } from "@/components/dashboards/department-panel";
 import { departmentAttentionLines, DepartmentDetail, DepartmentNumbers, MenteesPanel } from "@/components/dashboards/higher-ed/panels";
 import { LeaveSteps } from "@/components/dashboards/leave-steps";
@@ -77,12 +78,12 @@ async function DayCount({ he }: { he: boolean }) {
   return n ? <Hero items={[{ title: he ? "Lectures today" : "Classes today", value: String(n), href: `${D}/schedule` }]} /> : null;
 }
 async function MyClass({ id, label, yearId, view: View = Numbers }: { view?: typeof Numbers; id: number; label: string; yearId: number | null }) {
-  const [days, low] = await Promise.all([classDaily(id), yearId ? below75(id, yearId) : null]);
+  const [days, low, min] = await Promise.all([classDaily(id), yearId ? belowMinimum(id, yearId) : null, attendanceMinimum()]);
   const ok = days.reduce((a, d) => a + d.present, 0), n = days.reduce((a, d) => a + d.total, 0), href = `${D}/attendance?section=${id}`;
   return (
     <View items={[
-      n > 0 && { title: `${label} attendance`, value: `${Math.round((ok / n) * 100)}%`, bad: ok / n < 0.75, href },
-      low != null && { title: "Below 75%", value: String(low), bad: low > 0, href },
+      n > 0 && { title: `${label} attendance`, value: `${Math.round((ok / n) * 100)}%`, bad: (ok / n) * 100 < min, min, href },
+      low != null && { title: `Below ${min}%`, value: String(low), bad: low > 0, href },
     ]} />
   );
 }

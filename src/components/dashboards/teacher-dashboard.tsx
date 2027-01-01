@@ -1,6 +1,7 @@
 // The teacher's Home (class and subject teachers, schools and colleges), on the patterns of the student's Overview: today's
 // classes with Take attendance, and the work waiting, come first; then the class teacher's own class, the other classes, care
 // plans, leave, notices and events. The reads are the ones this page always had; every block fills in on its own.
+import { attendanceMinimum } from "@/lib/data/attendance-minimum";
 import { EmptyState, type ArtName } from "@/components/ui/empty";
 import { Suspense, cache } from "react";
 import Link from "@/components/ui/hover-link";
@@ -52,14 +53,14 @@ const classSummary = cache(async (sectionId: number) => {
   const { data } = await supabase.rpc("class_summary" as never, { p_section: sectionId } as never);
   return (data as ClassSummary | null) ?? null;
 });
-// Students of the class below 75% this year (whole-day attendance, holidays not counted).
-export const below75 = cache(async (sectionId: number, yearId: number) => {
+// Students of the class below the minimum attendance this year (whole-day attendance, holidays not counted).
+export const belowMinimum = cache(async (sectionId: number, yearId: number) => {
   const supabase = await createClient();
   const { data: y } = await supabase.from("academic_year").select("start_date").eq("id", yearId).maybeSingle();
   const start = (y as { start_date: string | null } | null)?.start_date;
   if (!start) return null;
-  const rows = await getSectionAttendanceRange(sectionId, start, todayIST(), yearId);
-  return rows.filter((r) => r.total > 0 && (r.pct ?? 0) < 75).length;
+  const [rows, min] = await Promise.all([getSectionAttendanceRange(sectionId, start, todayIST(), yearId), attendanceMinimum()]);
+  return rows.filter((r) => r.total > 0 && (r.pct ?? 0) < min).length;
 });
 // The class's present share on each of its last 30 marked days (migration 0825; empty until it is applied).
 export const classDaily = cache(async (sectionId: number, nDays = 30) => {
@@ -227,16 +228,16 @@ async function ToDo({ myClass, higherEd, yearId }: { myClass: SectionMeta | null
 // ---------------------------------------------------------------- the class teacher's own class
 async function ClassAttendance({ section, yearId, span }: { section: SectionMeta; yearId: number | null; span: Span }) {
   const one = isOneDay(span);
-  const [all, low] = await Promise.all([classDaily(section.id, one ? 2 : span.days), yearId ? below75(section.id, yearId) : null]);
+  const [all, low, min] = await Promise.all([classDaily(section.id, one ? 2 : span.days), yearId ? belowMinimum(section.id, yearId) : null, attendanceMinimum()]);
   const days = one ? all.filter((x) => x.date === span.from) : all;
   const present = days.reduce((a, x) => a + x.present, 0), total = days.reduce((a, x) => a + x.total, 0);
   if (!total) return <Plain art="attendance-not-marked">{one ? `Not marked ${span.label.toLowerCase()}` : "No attendance yet"}</Plain>;
-  if (one) return <FigBlocks><FigBlock label="Present" value={`${num(present)} /${num(total)}`} />{!!low && <FigBlock label="Below 75% this year" value={num(low)} bad><small>{low === 1 ? "student" : "students"}</small></FigBlock>}</FigBlocks>;
+  if (one) return <FigBlocks><FigBlock label="Present" value={`${num(present)} /${num(total)}`} />{!!low && <FigBlock label={`Below ${min}% this year`} value={num(low)} bad><small>{low === 1 ? "student" : "students"}</small></FigBlock>}</FigBlocks>;
   return (
     <>
       <FigBlocks>
         <FigBlock label="Present" value={fmtPct(Math.round((present / total) * 1000) / 10)} />
-        {!!low && <FigBlock label="Below 75% this year" value={num(low)} bad><small>{low === 1 ? "student" : "students"}</small></FigBlock>}
+        {!!low && <FigBlock label={`Below ${min}% this year`} value={num(low)} bad><small>{low === 1 ? "student" : "students"}</small></FigBlock>}
       </FigBlocks>
       <AreaTrend label={`${section.label} present each day`} height={150} min={days.some((x) => x.pct < 50) ? 0 : 50} max={100} format={(n) => `${Math.round(n)}%`}
         points={days.map((x) => ({ label: shortDate(x.date), value: x.pct, tip: `${shortDate(x.date)}: ${num(x.present)}/${num(x.total)}` }))} />

@@ -1,5 +1,6 @@
 // The principal's home (schools): what waits for a decision and what needs attention first, then how the school is doing in three
 // figures, marks by class and health (counts only, 0260). Every figure opens its list.
+import { attendanceMinimum } from "@/lib/data/attendance-minimum";
 import { Suspense, cache } from "react";
 import { getCurrentYear, type Session } from "@/lib/session";
 import { getT } from "@/i18n/server";
@@ -57,12 +58,12 @@ export async function Attention({ school }: { school: boolean }) {
 
 /** view: how the figures are drawn; a phone has its own (src/phone/home/hero.tsx). */
 export async function Numbers({ view: View = Figures }: { view?: typeof Figures }) {
-  const ov = await overview();
+  const [ov, min] = await Promise.all([overview(), attendanceMinimum()]);
   const att = ov?.attendancePct ?? null, avg = ov?.avg ?? null;
   return (
     <View items={[
       { title: "Students", value: ov ? num(ov.students) : "No figure yet", href: `${D}/students` },
-      { title: "Attendance this year", value: pct(att) ?? "Not marked yet", bad: att != null && att < 75, href: `${D}/attendance`, graph: att != null && <Bar pct={att} mark={75} bad={att < 75} label={`Attendance ${pct(att)}`} /> },
+      { title: "Attendance this year", value: pct(att) ?? "Not marked yet", bad: att != null && att < min, min, href: `${D}/attendance`, graph: att != null && <Bar pct={att} mark={min} bad={att < min} label={`Attendance ${pct(att)}`} /> },
       { title: "Average marks", value: pct(avg) ?? "No marks yet", href: `${D}/progress`, graph: avg != null && <Bar pct={avg} label={`Average marks ${pct(avg)}`} /> },
     ]} />
   );

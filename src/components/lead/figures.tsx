@@ -2,7 +2,7 @@
 import { Insight, InsightRow } from "@/ui/kit";
 
 /** A named row of up to four figures: for a position held beside the main one. */
-export type FigureBlock = { title: string; value: React.ReactNode; bad?: boolean; word?: string; href?: string; graph?: React.ReactNode };
+export type FigureBlock = { title: string; value: React.ReactNode; bad?: boolean; word?: string; href?: string; graph?: React.ReactNode; /** attendance: what the institution asks for, and how many subjects are short of their own; a phone shows it as light */ min?: number; short?: number };
 export function Figures({ title, right, items }: { title?: string; right?: React.ReactNode; items: (FigureBlock | null | false | undefined)[] }) {
   const shown = items.filter((i): i is FigureBlock => !!i);
   if (!shown.length) return null;

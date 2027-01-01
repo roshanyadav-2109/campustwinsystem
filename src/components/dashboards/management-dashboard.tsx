@@ -1,5 +1,6 @@
 // The home of the head of the institution (Founder, Chairman, Director, Trustee): the whole institution, read only. The overview
 // reads the whole institution, so it streams in and is kept for a minute (0249).
+import { attendanceMinimum } from "@/lib/data/attendance-minimum";
 import { Suspense } from "react";
 import type { Session } from "@/lib/session";
 import { getManagementOverview, getOwnerSettings } from "@/lib/data/management";
@@ -26,6 +27,7 @@ const when = (at: string) => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/
 async function Overview() {
   const ov = await getManagementOverview();
   if (!ov) return <Row><Tile title="Overview"><Plain>Couldn&apos;t load that. Try again in a minute.</Plain></Tile></Row>;
+  const min = await attendanceMinimum();
   const { fees, results } = ov, a = fees.ageing, att = ov.attendance_30d;
   const overdue = Number(a.d0_30) + Number(a.d31_60) + Number(a.d61_90) + Number(a.d90_plus);
   const paid = fees.billed_year > 0 ? Math.round((100 * fees.collected_year) / fees.billed_year) : null;
@@ -35,7 +37,7 @@ async function Overview() {
     <>
       <Figures items={[
         { title: "Students", value: num(ov.students) },
-        { title: "Attendance, last 30 days", value: pct(att) ?? "Not marked yet", bad: att != null && att < 75, graph: att != null && <Bar pct={att} mark={75} bad={att < 75} label={`Attendance ${pct(att)}`} /> },
+        { title: "Attendance, last 30 days", value: pct(att) ?? "Not marked yet", bad: att != null && att < min, min, graph: att != null && <Bar pct={att} mark={min} bad={att < min} label={`Attendance ${pct(att)}`} /> },
         { title: "Average result this year", value: pct(results?.average_pct) ?? "Results aren't out yet", word: results?.below_35_pct != null ? `${pct(results.below_35_pct)} of marks below 35%` : undefined },
         { title: "Fees collected this year", value: paid != null ? `${paid}%` : "No bills yet", word: paid != null ? `${rupees(fees.collected_year)}/${rupees(fees.billed_year)}` : undefined, graph: paid != null && <Bar pct={paid} label={`${paid}% collected`} /> },
       ]} />

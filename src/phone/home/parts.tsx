@@ -76,7 +76,7 @@ export function TopPages({ links }: { links: PageLink[] }) {
   );
 }
 
-export type Figure = { title: string; value: string; /** how it moved */ change?: { by: string; up: boolean }; bad?: boolean; href: string };
+export type Figure = { title: string; value: string; /** how it moved */ change?: { by: string; up: boolean }; bad?: boolean; href: string; min?: number; short?: number };
 /** Two figures beside each other; each opens its own page, where the graph is. */
 export function Numbers({ items }: { items: (Figure | null | false | undefined)[] }) {
   const shown = items.filter((i): i is Figure => !!i);

@@ -56,7 +56,7 @@ export async function Standing({ c, results, who }: { c: Ctx; results: string; /
   const moved = (by: number, unit = "") => (by ? { by: `${Math.abs(by)}${unit}`, up: by > 0 } : undefined);
   return (
     <Hero items={[
-      att?.pct != null && { title: who ? `${who}'s attendance` : "Attendance", value: `${att.pct < att.minimum && whole >= att.minimum ? att.pct.toFixed(1) : whole}%`, bad: att.pct < att.minimum, href: c.attendance },
+      att?.pct != null && { title: who ? `${who}'s attendance` : "Attendance", value: `${att.pct < att.minimum && whole >= att.minimum ? att.pct.toFixed(1) : whole}%`, bad: att.pct < att.minimum, min: att.minimum, short: att.short.length, href: c.attendance },
       last && { title: `SGPA, ${last.name}`, value: last.sgpa.toFixed(1), change: was && moved(Math.round((last.sgpa - was.sgpa) * 10) / 10), href: results },
       !!year && year.avg != null && year.marks.length > 0 && { title: "Latest exam", value: `${year.avg}%`, change: year.prevAvg != null ? moved(Math.round(year.avg - year.prevAvg), " points") : undefined, href: results },
     ]} />

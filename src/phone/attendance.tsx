@@ -6,6 +6,7 @@ import { useState } from "react";
 import { AttendanceMonth } from "@/components/student/attendance-month";
 import type { AttSubject } from "@/components/student/attendance-data";
 import { SubjectMark } from "./subject";
+import { moodOf } from "./mood";
 
 type Class = { key: string; date: string; what: string; status: string; time: string };
 type Month = Pick<React.ComponentProps<typeof AttendanceMonth>, "name" | "word">;
@@ -30,7 +31,7 @@ export function PhoneAttendance({ value, low, minimum, present, held, unit, need
   const perDay = dates.map((d) => { const on = classes.filter((c) => c.date === d).map((c) => c.status); return { key: d, date: d, status: on.includes("absent") ? "absent" : on.includes("leave") ? "leave" : "present" }; });
   return (
     <div className="ph-att">
-      <div className="ph-att-head"><b data-bad={low ? "" : undefined}>{value}<i>%</i></b><span>{present} of {held} {unit} present</span>{low && need > 0 && <em>Attend {need} more to reach {minimum}%</em>}</div>
+      <div className="ph-att-head" data-mood={moodOf(parseFloat(value), minimum, subjects.filter((x) => x.short).length)}><b data-bad={low ? "" : undefined}>{value}<i>%</i></b><span>{present} of {held} {unit} present</span>{low && need > 0 && <em>Attend {need} more to reach {minimum}%</em>}</div>
       {graph}
       {subjects.length > 0 && (whole || dates.length > 0) && (
         <div className="ph-att-tabs" role="group" aria-label="Show attendance">{(["subject", "date"] as const).map((k) => <button key={k} type="button" aria-pressed={by === k} onClick={() => setBy(k)}>{k === "subject" ? "By subject" : "By date"}</button>)}</div>

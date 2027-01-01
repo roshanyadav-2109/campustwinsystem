@@ -33,7 +33,7 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const month = (iso: string | null | undefined) => (iso ? `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}` : "");
 const lakhs = (x: unknown) => (n(x) == null ? "None" : `₹${(n(x)! / 100000).toLocaleString("en-IN", { maximumFractionDigits: 1 })} lakh`);
 
-export function viewOf(section: OverviewSection, d: D): SectionView {
+export function viewOf(section: OverviewSection, d: D, minimum = 75): SectionView {
   switch (section) {
     case "students": {
       const f = d.fees ?? {};
@@ -41,7 +41,7 @@ export function viewOf(section: OverviewSection, d: D): SectionView {
       return {
         figures: [
           { label: "Students", value: num(d.students), sub: d.campuses > 1 ? `${d.campuses} campuses` : undefined },
-          { label: "Attendance, last 30 days", value: pct(att), ...(att != null && att < 75 ? { tone: "warn" as Tone, status: "Below 75%" } : {}) },
+          { label: "Attendance, last 30 days", value: pct(att), ...(att != null && att < minimum ? { tone: "warn" as Tone, status: `Below ${minimum}%` } : {}) },
           { label: "Pass rate this year", value: pct(d.results?.pass_pct), sub: d.results?.marks ? `Published marks at 35% or more, average ${pct(d.results?.average_pct)}` : "No published marks yet" },
           { label: "Fees collected this year", value: pct(f.collected_pct), sub: `${inr(f.collected_year)} of ${inr(f.billed_year)}` },
           { label: "Fee dues", value: inr(f.dues), sub: `${inr(f.overdue)} overdue, ${inr(f.overdue_90)} over 90 days`,
