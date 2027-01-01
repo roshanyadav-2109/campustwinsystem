@@ -63,11 +63,11 @@ export function Rows({ title, rows }: { title: string; rows: Row[] }) {
 export type PageLink = [name: string, picture: string, href: string];
 // one line each under a tile
 const BRIEF: Record<string, string> = { "Exam timetable": "Exams", "Online tests": "Tests", "My progress": "Progress" };
-/** The pages used most, at the head of the sheet: our own coloured drawing on a soft light square, as PolicyBazaar has them (owner, 1 Jan 2027: no line icons here), and a name. More than four slide sideways, the fifth half seen, so one knows there are more. */
+/** The pages used most, at the head of the sheet: our own coloured drawing on a soft light square, as PolicyBazaar has them (owner, 1 Jan 2027: no line icons here), and a name. More than three slide sideways, the fourth half seen, so one knows there are more. */
 export function TopPages({ links }: { links: PageLink[] }) {
   if (!links.length) return null;
   return (
-    <nav className="ph-top" aria-label="Quick links"><ul data-more={links.length > 4 ? "" : undefined}>{links.map(([name, pic, href]) => (
+    <nav className="ph-top" aria-label="Quick links"><ul data-more={links.length > 3 ? "" : undefined}>{links.map(([name, pic, href]) => (
       <li key={name}><Link prefetch={false} href={href}>
         {/* eslint-disable-next-line @next/next/no-img-element -- small fixed pictures, already sized */}
         <i><img src={`/art/home/${pic}.webp`} alt="" width={46} height={46} /></i><span>{BRIEF[name] ?? name}</span>

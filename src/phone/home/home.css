@@ -204,3 +204,16 @@
 /* what stands above a home on a computer is on the sheet here */
 .ph-above:has(+ .ph) { display: none; }
 .ph .ph-sheet > a[href$="/settings"] { margin: 0; border-radius: 12px; background: #eaf2ff; }
+/* room to breathe (owner, 1 Jan 2027: "overlapping", "congested"): a square follows its column, so two can never touch, and three and a half stand across */
+.ph.ph.ph .ph-top ul { gap: clamp(14px, 5.6vw, 26px); }
+.ph.ph.ph .ph-top ul[data-more] { grid-auto-columns: calc((100vw - var(--ph-side, 16px) - 3 * clamp(14px, 5.6vw, 26px)) / 3.45); padding-inline: var(--ph-side, 16px); scroll-padding-inline: var(--ph-side, 16px); }
+.ph.ph.ph .ph-top a { gap: 10px; }
+.ph.ph.ph .ph-top i { width: 100%; max-width: 86px; height: auto; aspect-ratio: 1; border-radius: 14px; }
+.ph.ph.ph .ph-top img { width: 62%; height: 62%; }
+.ph.ph.ph .ph-top :is(li, a) { min-width: 0; }
+.ph.ph.ph .ph-top span { white-space: nowrap; }
+.ph.ph.ph > .ph-sheet { gap: 38px; padding-top: 28px; }
+.ph.ph.ph .ph-sheet > .ph-acts { margin-top: -4px; }
+/* small phones: the top bar and the bottom menu keep whole words */
+@media (max-width: 1023px) { .ct .sh-quick span { white-space: nowrap; } .ctdemo { right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)) !important; } .ctdemo-pill .ctdemo-muted { display: none; } }
+@media (max-width: 359px) { .ct .sh-quick span { font-size: 11px; letter-spacing: -.01em; } .sh .sh-top .sh-find > .sh-field { gap: 6px; padding: 0 8px; } .sh .sh-top .sh-ib { width: 34px; } .sh .sh-top { gap: 4px; } }
