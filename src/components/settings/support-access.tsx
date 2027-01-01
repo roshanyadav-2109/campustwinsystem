@@ -39,7 +39,7 @@ export function SupportAccess({ info }: { info: SupportInfo }) {
           {o.grant && <Problem act={act} className="mt-3" />}
         </section>
       ))}
-      <div className="flex flex-wrap items-center gap-3">Support sees nothing of yours unless you let them in. <PanelButton kind="quiet" size={28} label="What they can and cannot see"><Limits /></PanelButton></div>
+      <div className="flex flex-wrap items-center gap-3">Support sees nothing of yours unless you let them in. <PanelButton kind="quiet" size={28} label="What they can and can't see"><Limits /></PanelButton></div>
     </div>
   );
   return (
@@ -62,7 +62,7 @@ export function SupportAccess({ info }: { info: SupportInfo }) {
 function Limits() {
   return (
     <div className="space-y-5">
-      <div><h3 className="t-h2 mb-1.5">Never</h3><p>Medical records, salaries, identity documents, marks, fees and payment keys. They cannot give anybody support access either.</p></div>
+      <div><h3 className="t-h2 mb-1.5">Never</h3><p>Medical records, salaries, identity documents, marks, fees and payment keys. They can&apos;t give anyone support access either.</p></div>
       <div><h3 className="t-h2 mb-1.5">If you allow changes</h3><p>They work here like your IT coordinator: setup, classes and courses, roles and positions (never the Head or Founder), allotments, files and storage, and adding students, parents and staff, also from Excel.</p></div>
       <div><h3 className="t-h2 mb-1.5">When it ends</h3><p>By itself at the time you choose, or when you end it.</p></div>
       <div><h3 className="t-h2 mb-1.5">What is written down</h3><p>Every page they open and every change they make is in the access log, marked CampusTwin Support.</p></div>

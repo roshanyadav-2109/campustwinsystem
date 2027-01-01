@@ -24,7 +24,7 @@ export default async function ItIssuesPage() {
   return (
     <div>
       <ItHead at="" />
-      {error || d.error ? <Line bad>{d.error ?? "The list could not be loaded. Try again."}</Line> : (
+      {error || d.error ? <Line bad>{d.error ?? "Couldn't load the list. Try again."}</Line> : (
         <Records art="all-done" label="Problems now" none="No problems right now."
           filters={products.length > 1 ? [{ key: "product", label: "Product", options: [{ value: "", label: "All" }, ...products.map((p) => ({ value: p, label: product(p) }))] }] : []}
           columns={[{ label: "Problem", width: "42%" }, { label: "How many", align: "right" }, { label: "Where" }, { label: "What to do" }]}

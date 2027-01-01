@@ -26,7 +26,7 @@ const GROUP_OF: Record<string, string> = {
 // A few plain words, only where the name does not say what is inside.
 const HELP: Record<string, string> = {
   import: "Upload students, staff and marks from Excel", "web-address": "The address people open", admin: "Your plan and what is used", support: "Let CampusTwin help you",
-  "exam-areas": "Where online tests can be taken", "attendance-rules": "When attendance can still be changed", evaluation: "Grades and how marks add up", "student-menu": "What students see",
+  "exam-areas": "Where students can take online tests", "attendance-rules": "When attendance can still be changed", evaluation: "Grades and how marks add up", "student-menu": "What students see",
   positions: "Who holds which post", access: "Who can sign in and what they open", "sign-in": "Google, Microsoft or email", "official-email": "Your own email addresses", "access-log": "Who opened or changed what",
   files: "Where files are kept, and for how long", linked: "Other Eternity products", developer: "For your software team", payments: "Take fees online",
 };

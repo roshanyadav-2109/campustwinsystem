@@ -43,7 +43,7 @@ function AddForm({ act, first }: { act: Act; first: boolean }) {
 /** payer: who pays here, "parents" or "students". */
 export function PaymentGateways({ gateways, webhookBase, keysOnly, payer, act }: { gateways: GatewayRow[]; webhookBase: string; keysOnly?: boolean; payer: string; act: Act }) {
   return (
-    <Records label="Your gateways" none="No gateway yet. Add the test gateway first and try it, with no real money." onOpen={() => act.setProblem(null)}
+    <Records label="Your gateways" none="No gateway yet. Add the test gateway first and try it. No real money is used." onOpen={() => act.setProblem(null)}
       columns={[{ label: "Gateway", width: "30%" }, { label: "Money" }, { label: "Keys" }, { label: `Used by ${payer}`, align: "center" }]}
       rows={gateways.map((g) => ({
         id: g.id, name: called(g), find: company(g.provider), cells: [called(g), g.mode === "test" ? "Test only" : "Real payments", g.provider === "test" ? "Not needed" : g.hasKeys ? "Saved" : <State key="k" kind="act" word="Not saved yet" />, g.active ? <State key="a" kind="ok" word={`Used by ${payer}`} /> : held(g) ? <State key="w" kind="act" word={WAITING} /> : "No"],
@@ -101,7 +101,7 @@ function RazorpayKeys({ g, webhookBase, act }: { g: GatewayRow; webhookBase: str
         <PanelForm act={act} save="Save the keys" ready={!!f.keyId.trim() && !!f.keySecret.trim()} onSave={save}>
           <Kept on={g.hasKeys} />
           <Field label="Key ID" htmlFor="rz-id" hint={g.mode === "test" ? "Starts with rzp_test_" : "Starts with rzp_live_"}><Input id="rz-id" required autoComplete="off" spellCheck={false} value={f.keyId} onChange={(e) => setF({ ...f, keyId: e.target.value })} /></Field>
-          <Field label="Key Secret" htmlFor="rz-ks" hint="In Razorpay: Account & Settings, API keys, Generate key. It is shown there only once, so paste it here at once."><Input id="rz-ks" required type="password" autoComplete="new-password" spellCheck={false} value={f.keySecret} onChange={(e) => setF({ ...f, keySecret: e.target.value })} /></Field>
+          <Field label="Key Secret" htmlFor="rz-ks" hint="In Razorpay: Account & Settings, API keys, Generate key. They show it only once, so paste it here right away."><Input id="rz-ks" required type="password" autoComplete="new-password" spellCheck={false} value={f.keySecret} onChange={(e) => setF({ ...f, keySecret: e.target.value })} /></Field>
           {g.hasKeys && <Checkbox className="flex" label="Also make a new webhook secret" help="You then have to put it into Razorpay as well." checked={fresh} onChange={(e) => setFresh(e.target.checked)} />}
         </PanelForm>
       </section>
@@ -118,7 +118,7 @@ function RazorpayKeys({ g, webhookBase, act }: { g: GatewayRow; webhookBase: str
 }
 
 const NOTICE: Record<string, string> = {
-  payu: "Required for PayU: in PayU, Developers, Webhooks, add this address for Successful payments (Payments type). Without it, a payer who closes the page before returning may not be credited automatically.",
+  payu: "PayU needs this: in PayU, Developers, Webhooks, add this address for Successful payments (Payments type). Without it, we may miss a payment if someone closes the page early.",
   cashfree: "Cashfree is told this address with each payment; nothing to set up.",
   easebuzz: "In Easebuzz, Settings, Webhooks: add this address for transactions.",
   ccavenue: "Nothing to set up: each payment is confirmed with CCAvenue's status service when the payer returns. In CCAvenue, register this website's address against the access code. If a payer closes the page before returning, the office can check the payment again.",

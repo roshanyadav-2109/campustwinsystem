@@ -33,7 +33,7 @@ export async function saveBus(input: BusInput): Promise<Result> {
   const c = code(input?.code);
   if (!c) return fail("Give the bus a short number, like B1.");
   const capacity = input?.capacity == null || Number.isNaN(Number(input.capacity)) ? null : Math.round(Number(input.capacity));
-  if (capacity !== null && (capacity < 1 || capacity > 120)) return fail("Seats should be between 1 and 120.");
+  if (capacity !== null && (capacity < 1 || capacity > 120)) return fail("Enter seats from 1 to 120");
   const row = { code: c, registration_no: text(input?.registrationNo, 20).toUpperCase() || null, capacity, is_active: input?.active !== false };
   const supabase = await createClient();
   const { data: clash } = await supabase.schema("ops").from("bus").select("id").eq("code", c);
@@ -41,7 +41,7 @@ export async function saveBus(input: BusInput): Promise<Result> {
   const res = input?.id
     ? await supabase.schema("ops").from("bus").update(row).eq("id", input.id).select("id")
     : await supabase.schema("ops").from("bus").insert(row).select("id");
-  if (res.error || !res.data?.length) return fail("The bus could not be saved. Please try again.");
+  if (res.error || !res.data?.length) return fail("Couldn't save the bus. Please try again.");
   refresh();
   return { ok: true };
 }
@@ -63,7 +63,7 @@ export async function saveRoute(input: RouteInput): Promise<Result & { id?: numb
   const res = input?.id
     ? await supabase.schema("ops").from("route").update(row).eq("id", input.id).select("id")
     : await supabase.schema("ops").from("route").insert(row).select("id");
-  if (res.error || !res.data?.length) return fail("The route could not be saved. Please try again.");
+  if (res.error || !res.data?.length) return fail("Couldn't save the route. Please try again.");
   refresh();
   return { ok: true, id: res.data[0].id };
 }
@@ -93,14 +93,14 @@ export async function saveStops(routeId: number, stops: StopInput[]): Promise<Re
     if (s?.lat == null || s?.lng == null || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) {
       return fail(`Set the location of ${name}: use your location at the stop, or paste a Google Maps link.`);
     }
-    if (s.am && !TIME.test(s.am)) return fail(`The morning time for ${name} does not look right.`);
-    if (s.pm && !TIME.test(s.pm)) return fail(`The afternoon time for ${name} does not look right.`);
+    if (s.am && !TIME.test(s.am)) return fail(`Check the morning time for ${name}`);
+    if (s.pm && !TIME.test(s.pm)) return fail(`Check the afternoon time for ${name}`);
     clean.push({ ...s, name, landmark: text(s.landmark, 120), lat, lng });
   }
 
   const supabase = await createClient();
   const { data: route } = await supabase.schema("ops").from("route").select("id").eq("id", routeId).maybeSingle();
-  if (!route) return fail("That route was not found.");
+  if (!route) return fail("We couldn't find that route");
   const { data: existing } = await supabase.schema("ops").from("route_stop").select("id, name").eq("route_id", routeId);
   const keep = new Set(clean.filter((s) => s.id).map((s) => s.id));
   const removed = (existing ?? []).filter((e) => !keep.has(e.id));
@@ -112,14 +112,14 @@ export async function saveStops(routeId: number, stops: StopInput[]): Promise<Re
     const blocked = removed.find((r) => used.has(r.id));
     if (blocked) return fail(`${blocked.name} still has students booked on it. Move them to another stop in Bus Riders first.`);
     const { error } = await supabase.schema("ops").from("route_stop").delete().in("id", ids);
-    if (error) return fail("A removed stop could not be taken out. Please try again.");
+    if (error) return fail("Couldn't remove a stop. Please try again.");
   }
 
   // Step 1: move kept stops out of the way of the new order.
   for (const [i, s] of clean.entries()) {
     if (!s.id) continue;
     const { error } = await supabase.schema("ops").from("route_stop").update({ seq: 1000 + i }).eq("id", s.id).eq("route_id", routeId);
-    if (error) return fail("The stops could not be reordered. Please try again.");
+    if (error) return fail("Couldn't reorder the stops. Please try again.");
   }
   // Step 2: write every stop in its final place.
   let cum = 0;
@@ -143,9 +143,9 @@ export type RunInput = { id: number | null; busId: number; routeId: number; driv
 export async function saveRun(input: RunInput): Promise<Result> {
   if (!(await leader())) return NOT_ALLOWED;
   const year = await getCurrentYear();
-  if (!year) return fail(await hw("No school year is set up yet."));
+  if (!year) return fail(await hw("No school year is set up yet"));
   if (!input?.busId || !input?.routeId) return fail("Choose the bus and the route.");
-  if (input.driverId && input.driverId === input.conductorId) return fail("The driver and the conductor should be different people.");
+  if (input.driverId && input.driverId === input.conductorId) return fail("Choose different people as driver and conductor");
   const supabase = await createClient();
   const active = input.active !== false;
   if (active) {
@@ -159,7 +159,7 @@ export async function saveRun(input: RunInput): Promise<Result> {
     ? await supabase.schema("ops").from("bus_assignment").update(row).eq("id", input.id).select("id")
     : await supabase.schema("ops").from("bus_assignment").insert({ ...row, academic_year_id: year.id }).select("id");
   if (res.error || !res.data?.length) {
-    return fail(res.error?.code === "23505" ? "That bus is already set for this route this year." : "This could not be saved. Please try again.");
+    return fail(res.error?.code === "23505" ? "That bus is already set for this route this year." : "Couldn't save that. Please try again.");
   }
   refresh();
   return { ok: true };

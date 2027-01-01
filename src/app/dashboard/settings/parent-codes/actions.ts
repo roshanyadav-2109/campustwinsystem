@@ -21,7 +21,7 @@ export async function studentsOfSection(sectionId: number): Promise<{ ok: true; 
   if (!(await allowed())) return { ok: false, error: "Only the head, the office or the IT coordinator can do this." };
   if (!Number.isInteger(sectionId) || sectionId <= 0) return { ok: false, error: "Choose a class." };
   const year = await getCurrentYear();
-  if (!year) return { ok: false, error: await hw("There is no current school year.") };
+  if (!year) return { ok: false, error: await hw("No school year is open yet") };
   const supabase = await createClient();
   const { data, error } = await supabase.from("student_enrollment")
     .select("roll_no, student:student_id(id, full_name, admission_no, status, photo_path, gender)")

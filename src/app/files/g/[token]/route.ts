@@ -89,7 +89,7 @@ async function open(req: NextRequest, ctx: { params: Promise<{ token: string }> 
     const { getCloudflareContext } = await import("@opennextjs/cloudflare");
     bucket = ((getCloudflareContext().env as Record<string, unknown>)[STORE_BINDING[t.b]] as Bucket | undefined) ?? null;
   } catch { bucket = null; }
-  if (!bucket) return page(503, "File storage is not set up yet", "Please try again later.", null);
+  if (!bucket) return page(503, "You can't add files here yet", "Please try again later.", null);
   const key = physicalKey(t.b, t.k, process.env.FILES_SHARED === "1");
   const range = req.headers.get("range");
   const obj = headOnly ? await bucket.head(key) : await bucket.get(key, range ? { range: req.headers } : undefined);

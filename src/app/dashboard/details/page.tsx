@@ -36,7 +36,7 @@ export default async function DetailsPage({ searchParams }: { searchParams: Prom
       <div>
         <PageHead title={TITLE}><Btn kind="primary" href={fix.href}>{fix.label}</Btn></PageHead>
         {kids.length > 1 && <Choice label="Choose a child" items={kids.map((k) => ({ href: `/dashboard/details?child=${k.id}`, label: k.full_name, active: k.id === kid.id }))} />}
-        {p ? <Details key={kid.id} p={p} d={null} higherEd={higherEd} yearWord={yearWord} /> : <None>These details are not available. Ask the office.</None>}
+        {p ? <Details key={kid.id} p={p} d={null} higherEd={higherEd} yearWord={yearWord} /> : <None>We can&apos;t show these details. Please ask your office.</None>}
       </div>
     );
   }
@@ -52,7 +52,7 @@ export default async function DetailsPage({ searchParams }: { searchParams: Prom
   return (
     <div>
       <PageHead title={TITLE}>{details && <Btn kind="primary" href={fix.href}>{fix.label}</Btn>}</PageHead>
-      {details ? <Details p={p} d={details} higherEd={higherEd} yearWord={yearWord} /> : <None>Your details are not available. Ask the office.</None>}
+      {details ? <Details p={p} d={details} higherEd={higherEd} yearWord={yearWord} /> : <None>We can&apos;t show your details. Please ask your office.</None>}
     </div>
   );
 }

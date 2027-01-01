@@ -53,14 +53,14 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
       <p className="text-[12px] font-medium uppercase tracking-wide text-ink-500">CampusTwin check</p>
       {card ? (
         <>
-          <h1 className={`mt-2 text-[22px] font-semibold ${card.valid ? "text-up" : "text-down"}`}>{card.valid ? "Valid student ID card" : "This ID card is not valid"}</h1>
+          <h1 className={`mt-2 text-[22px] font-semibold ${card.valid ? "text-up" : "text-down"}`}>{card.valid ? "Valid student ID card" : "This ID card isn't valid"}</h1>
           {!card.valid && card.reason && <p className="mt-1 text-[14px] text-ink-900">{card.reason}</p>}
           <Facts rows={[["Student", card.student_name], ["Class", card.class_label ?? ""], ["Institution", place(card.school_name, card.school_place)], ["Year", card.year_name]]} />
-          <p className="mt-4 text-[12px] text-ink-500">Compare the name and class with the card. If they differ, the card is not genuine.</p>
+          <p className="mt-4 text-[12px] text-ink-500">Compare the name and class with the card. If they differ, the card isn&apos;t genuine.</p>
         </>
       ) : degree ? (
         <>
-          <h1 className={`mt-2 text-[22px] font-semibold ${degree.valid ? "text-up" : "text-down"}`}>{degree.valid ? "Degree on record" : "This degree certificate is not valid"}</h1>
+          <h1 className={`mt-2 text-[22px] font-semibold ${degree.valid ? "text-up" : "text-down"}`}>{degree.valid ? "Degree on record" : "This degree certificate isn't valid"}</h1>
           <Facts rows={[["Number", degree.number], ["Student", degree.student_name], ["Awarded", degree.title], ...(degree.division ? [["Class", degree.division] as [string, string]] : []), ["Convocation", day(degree.held_on)], ["Institution", degree.school_name]]} />
           <p className="mt-4 text-[12px] text-ink-500">Compare the number, name and title with the printed certificate.</p>
         </>
@@ -78,10 +78,10 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
         </>
       ) : report ? (
         <>
-          <h1 className={`mt-2 text-[22px] font-semibold ${report.valid ? "text-up" : "text-down"}`}>{report.valid ? "Valid report card" : "This report card is not current"}</h1>
+          <h1 className={`mt-2 text-[22px] font-semibold ${report.valid ? "text-up" : "text-down"}`}>{report.valid ? "Valid report card" : "This report card isn't current"}</h1>
           {!report.valid && <p className="mt-1 text-[14px] text-ink-900">{report.reason}</p>}
           <Facts rows={[["Student", report.student_name], ["Class", report.class_label ?? ""], ["Report", [report.term_name, report.year_name].filter(Boolean).join(", ")], ["Institution", report.school_name], ["Published", day(report.published_on)]]} />
-          <p className="mt-4 text-[12px] text-ink-500">Marks are not shown here. Compare the printed card with the one in the parent&apos;s CampusTwin account.</p>
+          <p className="mt-4 text-[12px] text-ink-500">Marks aren&apos;t shown here. Compare the printed card with the one in the parent&apos;s CampusTwin account.</p>
         </>
       ) : transcript ? (
         <>
@@ -109,7 +109,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ token: 
       ) : (
         <>
           <h1 className="mt-2 text-[22px] font-semibold text-ink-900">Nothing found</h1>
-          <p className="mt-2 text-[14px] text-ink-700">This code does not match any card or certificate. Check that the whole code was scanned, or contact the institution.</p>
+          <p className="mt-2 text-[14px] text-ink-700">This code doesn&apos;t match any card or certificate. Check that the whole code was scanned, or contact the institution.</p>
         </>
       )}
     </main>

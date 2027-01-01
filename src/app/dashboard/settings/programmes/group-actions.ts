@@ -16,7 +16,7 @@ async function call<T = unknown>(fn: string, args: Record<string, unknown>, fail
   return { ok: true, data: data as T };
 }
 async function save(fn: string, args: Record<string, unknown>, message: string | ((n: number) => string)): Promise<R> {
-  const r = await call<number>(fn, args, "It could not be saved. Try again.");
+  const r = await call<number>(fn, args, "Couldn't save it. Try again.");
   if (!r.ok) return r;
   revalidatePath(PATH); revalidatePath("/dashboard/courses");
   return { ok: true, message: typeof message === "string" ? message : message(Number(r.data ?? 0)) };

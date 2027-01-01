@@ -11,7 +11,7 @@ import { Facts, None, Records, type RecordFilter } from "@/components/student/re
 const GROUPS = ["For you", "Leadership", "Offices", "Administration", "Exams", "Academic", "Campus life", "Transport", "Health"];
 const rank = (g: string) => { const i = GROUPS.indexOf(g); return i < 0 ? 99 : i; };
 const tel = telHref;
-const NOBODY = "No one is listed yet. Contact the institution office.";
+const NOBODY = "No contacts yet. Please ask your office.";
 const pick = (label: string, key: string, values: string[]): RecordFilter[] => (values.length > 1 ? [{ key, label, options: [{ value: "", label: "All" }, ...values.map((v) => ({ value: v, label: v }))] }] : []);
 
 function Copyable({ value, href }: { value: string; href: string }) {
@@ -61,7 +61,7 @@ export function ForYou({ contacts, office }: { contacts: Contact[]; office: stri
 export function Faculty({ rows, enabled, office }: { rows: FacultyRow[]; enabled: boolean; office: string | null }) {
   if (!enabled) return <None>The faculty directory is off. Contact the institution office.</None>;
   return (
-    <Records label="Faculty directory" none="No faculty are listed yet." search="Name, department or course"
+    <Records label="Faculty directory" none="No faculty are listed yet" search="Name, department or course"
       columns={[{ label: "Name", width: "24%" }, { label: "Department", width: "20%" }, { label: "Teaches this semester" }, { label: "Cabin", width: "13%" }, { label: "Office hours", width: "16%" }]}
       filters={pick("Department", "dept", [...new Set(rows.map((r) => r.dept))])}
       rows={rows.map((r) => ({

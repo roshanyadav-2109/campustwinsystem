@@ -48,12 +48,12 @@ export async function saveStudentProfile(studentId: number, input: Partial<Stude
   // "same as current" keeps no separate permanent address
   if (row.perm_same) Object.assign(row, { perm_line1: null, perm_line2: null, perm_city: null, perm_district: null, perm_state: null, perm_pincode: null, perm_country: null });
   if (row.qual_year != null && !(Number.isInteger(row.qual_year) && row.qual_year >= 1950 && row.qual_year <= new Date().getFullYear() + 1)) return fail("Enter the year of passing as a four-digit year.");
-  if (row.qual_marks != null && !(row.qual_marks >= 0)) return fail("Marks obtained cannot be negative.");
-  if (row.qual_max_marks != null && !(row.qual_max_marks > 0)) return fail("Maximum marks must be more than zero.");
-  if (row.qual_marks != null && row.qual_max_marks != null && row.qual_marks > row.qual_max_marks) return fail("Marks obtained cannot be more than the maximum marks.");
+  if (row.qual_marks != null && !(row.qual_marks >= 0)) return fail("Marks can't be below 0");
+  if (row.qual_max_marks != null && !(row.qual_max_marks > 0)) return fail("Enter maximum marks above 0");
+  if (row.qual_marks != null && row.qual_max_marks != null && row.qual_marks > row.qual_max_marks) return fail("Marks can't be more than the maximum");
   if (row.qual_cgpa != null && !(row.qual_cgpa >= 0 && row.qual_cgpa <= 10)) return fail("CGPA is between 0 and 10.");
   if (row.qual_percent != null && !(row.qual_percent >= 0 && row.qual_percent <= 100)) return fail("The qualifying exam percentage is between 0 and 100.");
-  if (row.perm_pincode && !/^[1-9][0-9]{5}$/.test(row.perm_pincode)) return fail("The permanent address PIN code has six digits and does not start with 0.");
+  if (row.perm_pincode && !/^[1-9][0-9]{5}$/.test(row.perm_pincode)) return fail("Enter a valid 6-digit PIN code for the permanent address");
   if (row.height_cm != null && !(row.height_cm >= 40 && row.height_cm <= 250)) return fail("Height is in centimetres, between 40 and 250.");
   if (row.weight_kg != null && !(row.weight_kg >= 5 && row.weight_kg <= 200)) return fail("Weight is in kilograms, between 5 and 200.");
   if (row.stream && !STREAM.includes(row.stream)) return fail("Choose a stream from the list.");
@@ -62,7 +62,7 @@ export async function saveStudentProfile(studentId: number, input: Partial<Stude
   if (row.prev_attendance_days != null && !(Number.isInteger(row.prev_attendance_days) && row.prev_attendance_days >= 0 && row.prev_attendance_days <= 366)) return fail("Days attended last year is a whole number up to 366.");
   if (!isDate(row.admission_date)) return fail("Enter the admission date as a date.");
   if (row.blood_group && !BLOOD.includes(row.blood_group)) return fail("Choose a blood group from the list.");
-  if (row.pincode && !/^[1-9][0-9]{5}$/.test(row.pincode)) return fail("A PIN code has six digits and does not start with 0.");
+  if (row.pincode && !/^[1-9][0-9]{5}$/.test(row.pincode)) return fail("Enter a valid 6-digit PIN code");
   if (row.emergency_phone && !/^[0-9+ -]{7,20}$/.test(row.emergency_phone)) return fail("Enter the emergency phone number in digits.");
   const db = await untyped();
   const { data, error } = await db.from("student_profile").upsert({ student_id: studentId, ...row }, { onConflict: "student_id" }).select("student_id");
@@ -99,7 +99,7 @@ export async function saveStudentIdentity(studentId: number, input: Partial<Stud
     disability_type: input.special_needs ? clean(input.disability_type, 60) : null, udid_no: input.special_needs ? udid : null, rte_admission: !!input.rte_admission,
   }, { onConflict: "student_id" }).select("student_id");
   if (error) return fail(error.code === "23505" ? "Another student here already has this APAAR ID or PEN." : TRY_AGAIN);
-  if (!data?.length) return fail("You cannot change this student's identity details.");
+  if (!data?.length) return fail("You can't change this student's identity details.");
   revalidatePath(`/dashboard/students/${studentId}`);
   return { ok: true };
 }

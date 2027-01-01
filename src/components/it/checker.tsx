@@ -80,7 +80,7 @@ export function Checker({ kinds, subjects }: { kinds: CheckKind[]; subjects: { i
             </Field>
           )}
         </FormGroup>
-        <FormGroup title="What they cannot see">
+        <FormGroup title="What they can't see">
           <Field label="What" htmlFor="ck-kind"><Select id="ck-kind" required value={kind} onChange={(e) => { setKind(e.target.value); setResult(null); }}><option value="" disabled>Choose</option>{forPerson.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}</Select></Field>
           {(kind === "marks" || kind === "attendance") && (
             <Field label="Subject" htmlFor="ck-sub"><Select id="ck-sub" required={kind === "marks"} value={subject} onChange={(e) => setSubject(e.target.value)}><option value="">{kind === "marks" ? "Choose" : "Whole day"}</option>{subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>

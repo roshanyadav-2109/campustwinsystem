@@ -45,14 +45,14 @@ function Requests({ d, typeId, asking }: { d: MyList; typeId: number | null; ask
         <Btn href="/dashboard/new-request">Other requests</Btn>
         {open && <PanelButton label="Ask the office" icon="plus" startOpen={!!typeId || asking}><AskPanel types={d.types ?? []} first={typeId} action={createMyRequest} /></PanelButton>}
       </PageHead>
-      {!d.can ? <None>Only students and staff can send requests.</None> : !d.on ? <None>Requests are not switched on yet.</None> : (
+      {!d.can ? <None>Only students and staff can send requests.</None> : !d.on ? <None>Requests aren&apos;t open yet</None> : (
         <>
           {rows.length > 0 && (
             <FactBlocks facts={[["In progress", rows.filter((r) => !over(r.status)).length],
               ["Waiting on you", waiting > 0 && <span key="w" className="inline-flex items-center gap-2"><span className="text-down"><Icon name="warning-circle" size={18} /></span>{waiting}</span>],
               ["Done", rows.filter((r) => over(r.status)).length], ["New requests", d.form_open === false && "Closed for now"]]} />
           )}
-          <Records art="no-requests" label="My requests" none={open ? "No requests yet." : "No requests yet. New requests are closed for now."}
+          <Records art="no-requests" label="My requests" none={open ? "No requests yet." : "No requests yet. New ones are closed for now."}
             columns={[{ label: "Request" }, { label: "Type", width: "20%" }, { label: "Number", width: "14%", wide: true }, { label: "Sent", width: "13%" }, { label: "Expected by", width: "13%" }, { label: "Status", width: "15%" }]}
             filters={rows.length > 5 ? [{ key: "show", label: "Show", options: [{ value: "", label: "All" }, { value: "open", label: "In progress" }, { value: "over", label: "Done" }] }] : []}
             rows={rows.map((r) => ({

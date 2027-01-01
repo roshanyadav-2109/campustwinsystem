@@ -19,7 +19,7 @@ export default async function SharedCouponsPage({ params }: { params: Promise<{ 
     return (
       <main className="mx-auto max-w-lg px-6 py-16">
         <p className="text-[12px] font-medium text-ink-500">CampusTwin meal coupons</p>
-        <h1 className="mt-2 text-[22px] font-semibold text-ink-900">This link does not work</h1>
+        <h1 className="mt-2 text-[22px] font-semibold text-ink-900">This link doesn&apos;t work</h1>
         <p className="mt-1 text-[14px] text-ink-700">It may have expired or been stopped by the mess office. Ask them for a new link.</p>
       </main>
     );
@@ -29,7 +29,7 @@ export default async function SharedCouponsPage({ params }: { params: Promise<{ 
       <p className="text-[12px] font-medium text-ink-500">{p.school} · {p.mess}</p>
       <h1 className="mt-1 text-[22px] font-semibold text-ink-900">{p.student}</h1>
       <p className="mb-4 text-[13px] text-ink-700">{p.admission_no}. Show today&apos;s QR at the mess counter. Do not share this page.</p>
-      {p.coupons?.length || p.closures?.length ? <MessCoupons v={{ ...p, self: true }} /> : <p className="text-[14px] text-ink-700">No coupons yet. The mess office makes them.</p>}
+      {p.coupons?.length || p.closures?.length ? <MessCoupons v={{ ...p, self: true }} /> : <p className="text-[14px] text-ink-700">No coupons yet. Your mess office makes them.</p>}
       <p className="mt-4 text-[12px] text-muted">This link works until {new Date(p.expires_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" })}.</p>
     </main>
   );

@@ -62,7 +62,7 @@ export function StudentNotices({ title, items, deadlines, today }: { title: stri
         {deadlines.length > 0 && <PanelButton kind="secondary" label="Deadlines" title="Due in the next 30 days"><ul className="space-y-2">{deadlines.map((d, i) => <li key={i}><Due d={d} /></li>)}</ul></PanelButton>}
       </PageHead>
       <NoticeSummary marks={all.map(markOf)} ticks={ticks} onTicks={setTicks} deadlines={deadlines} today={today} />
-      <Records flow art="no-notices" label={title} rows={rows} search="Search announcements" none={items.length ? "No announcements match these ticks." : "No announcements yet."}
+      <Records flow art="no-notices" label={title} rows={rows} search="Search announcements" none={items.length ? "No announcements match these ticks." : "No announcements yet"}
         columns={[{ label: "Date", width: "12%" }, { label: "Announcement" }, { label: "From", width: "16%" }, { label: "For", width: "16%", wide: true }, ...(marked ? [{ label: "Label", width: "11%" }] : []), { label: "Status", width: "8%" }]} />
     </div>
   );

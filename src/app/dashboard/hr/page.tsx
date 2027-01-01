@@ -43,7 +43,7 @@ export default async function HrPage({ searchParams }: { searchParams: SP }) {
   if (!session.staffId) return only("This page is for staff");
   const staffId = session.staffId;
   const [year, typeRes] = await Promise.all([getCurrentYear(), getLeaveTypes()]);
-  if (typeRes.missing) return only("Staff leave is not set up yet", higherWords("It will appear here once the school office has switched it on.", session.school.edition));
+  if (typeRes.missing) return only("Staff leave isn't ready yet", higherWords("It will appear here once the school office has switched it on.", session.school.edition));
   if (!year) return only(higherWords("No school year is open yet", session.school.edition), "The office creates each new year on the Promotion page.");
   const types = typeRes.types;
 
@@ -83,7 +83,7 @@ async function MyLeave({ staffId, yearId, types, tabs }: { staffId: number; year
       {tabs}
       {inHr && <div className="mb-6"><None>Your leave is managed in Eternity HR. Apply there.</None></div>}
       <FactBlocks facts={shown.map((t) => [t.name, t.is_paid ? `${remaining(t)}/${t.days_per_year} left` : `${round1(taken.get(t.id) ?? 0)} taken, unpaid`])} />
-      <Records label="My leave" none="No leave yet this year."
+      <Records label="My leave" none="No leave taken this year"
         columns={[{ label: "Dates", width: "26%" }, { label: "Kind", width: "20%" }, { label: "Days", width: "12%" }, { label: "Reason", wide: true }, { label: "Status", width: "16%" }]}
         rows={leaves.map((l) => {
           const kind = typeById.get(l.leave_type_id)?.name ?? "";

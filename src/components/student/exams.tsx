@@ -61,8 +61,8 @@ export function StudentExams({ higherEd, parent, family, kid, sessions, papers, 
     const r = await admitCards(exam.id, kid.sectionId, kid.id);
     if (!r.ok) return r.error;
     const row = r.rows[0];
-    if (!row) return `No ${ticket} is available yet.`;
-    if (row.withheld) return `The ${ticket} is held back: ${row.reason}. Please contact the office.`;
+    if (!row) return `Your ${ticket} isn't ready yet`;
+    if (row.withheld) return `Your ${ticket} is on hold: ${row.reason}. Please contact your office.`;
     const photo = (await studentPhotos([kid.id]))[kid.id] ?? null, bar = (row.barred ?? []).map((b) => b.subject_id);
     await downloadPdf(admitCardPdf({
       exam: exam.name, school, student: row.student_name, admissionNo: row.admission_no, roll: row.roll_no, classLabel: row.class_label, instructions: exam.instructions, photo,
@@ -159,7 +159,7 @@ export function StudentExams({ higherEd, parent, family, kid, sessions, papers, 
       {kid && periods.filter((s) => s.kind !== "regular").map((s) => {
         const all = offers.filter((o) => o.session_id === s.session_id), yours = all.filter((o) => o.mine);
         return (
-          <Records key={s.session_id} title={s.session_name} named rows={yours} rowKey={(o) => `${o.course_id}-${o.exam_date}-${o.starts_at}`} name={(o) => o.course_name} none={parent ? "This student has no papers in this exam" : "You have no papers in this exam"}
+          <Records key={s.session_id} title={s.session_name} named rows={yours} rowKey={(o) => `${o.course_id}-${o.exam_date}-${o.starts_at}`} name={(o) => o.course_name} none={parent ? "This student has no papers in this exam" : "You don't have any papers in this exam"}
             right={<>
               <span className="self-center">{[KIND[s.kind] ?? "Supplementary exam", s.fee && `${money(s.fee)} a course`, s.closes && `apply by ${day(s.closes)}`].filter(Boolean).join(", ")}</span>
               {all.length > yours.length && <Button size="sm" variant="subtle" aria-expanded={open === `p${s.session_id}`} onClick={() => show(`p${s.session_id}`)}>All papers</Button>}

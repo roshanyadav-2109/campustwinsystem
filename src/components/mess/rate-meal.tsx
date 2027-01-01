@@ -20,7 +20,7 @@ export function RateMeal({ studentId, meals }: { studentId: number; meals: Rated
   const chosen = open.find((m) => `${m.day}|${m.meal}` === f.at) ?? open[0];
   return (
     <div className="space-y-5">
-      {!chosen ? <p>Nothing to rate now. A meal can be rated after it is served, today and tomorrow.</p> : (
+      {!chosen ? <p>Nothing to rate right now. You can rate a meal once it&apos;s served, today and tomorrow.</p> : (
         <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await rateMeal(studentId, chosen.day, chosen.meal, f.rating, f.note); setMsg(r.ok ? { ok: true, text: r.message ?? "Sent" } : { ok: false, text: r.error }); if (r.ok) { setF({ at: "", rating: 0, note: "" }); router.refresh(); } }); }}>
           <Fld label="Meal" htmlFor="rm-meal"><Select id="rm-meal" required value={`${chosen.day}|${chosen.meal}`} onChange={(e) => setF({ ...f, at: e.target.value })}>{open.map((m) => <option key={`${m.day}|${m.meal}`} value={`${m.day}|${m.meal}`}>{label(m)}</option>)}</Select></Fld>
           <Fld label="How was it" htmlFor="rm-rating"><Select id="rm-rating" required value={f.rating || ""} onChange={(e) => setF({ ...f, rating: Number(e.target.value) })}><option value="">Choose</option>{WORDS.map((w, i) => <option key={w} value={i + 1}>{w}</option>).reverse()}</Select></Fld>

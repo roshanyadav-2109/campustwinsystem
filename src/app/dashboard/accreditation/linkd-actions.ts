@@ -12,7 +12,7 @@ export async function alumniLinkState(): Promise<AlumniLink> {
 
 export async function sendToAlumni(id: number, batch: number | null): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
   const { data, error } = await (await createClient()).rpc("obe_send_to_alumni" as never, { p_survey: id, p_batch: batch } as never);
-  if (error) return { ok: false, error: "That did not work. Please try again." };
+  if (error) return { ok: false, error: "Something went wrong. Please try again." };
   if (data) return { ok: false, error: String(data) };
   return { ok: true, message: "Sent. Eternity Alumni opens it for your alumni within a minute; their answers arrive here." };
 }

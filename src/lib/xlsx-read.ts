@@ -134,7 +134,7 @@ export async function readSpreadsheet(file: File, parseCsv: (text: string) => st
       return await readXlsx(new Uint8Array(await file.arrayBuffer()));
     } catch (e) {
       if (e instanceof SpreadsheetError && e.message.startsWith("This")) throw e;
-      throw new SpreadsheetError("We could not read this Excel file. Please check it opens in Excel, or save it as CSV and try again.");
+      throw new SpreadsheetError("Couldn't read this file. Check that it opens in Excel, or save it as CSV and try again.");
     }
   }
   if (/\.ods$/i.test(file.name)) throw new SpreadsheetError("This is an OpenOffice file. Save it as Excel (.xlsx) or CSV, then upload that.");

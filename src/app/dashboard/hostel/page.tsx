@@ -97,7 +97,7 @@ export default async function HostelPage({ searchParams }: { searchParams: SP })
   const { data: hs } = await supabase.rpc("my_hostels" as never);
   const allHostels = (hs ?? []) as unknown as { id: number; name: string; kind: string; warden: string | null; warden_staff_id: number | null }[];
   const myHostels = allHostels;
-  if (!myHostels.length && !isOffice) return <div><PageHead title="Hostel" /><None art="no-access">You are not a hostel warden. The office names a warden for each hostel.</None></div>;
+  if (!myHostels.length && !isOffice) return <div><PageHead title="Hostel" /><None art="no-access">Only the warden can do this. Your office chooses a warden for each hostel.</None></div>;
   const view = !myHostels.length ? "rooms" : one(sp.view) ?? (isOffice ? "rooms" : "passes");
   const hostelId = Number(one(sp.hostel)) || myHostels[0]?.id || 0;
   const tabs = [...(isOffice ? [["rooms", "Rooms and beds"]] : []), ["passes", "Passes"], ["roll", "Roll call"], ...(managesWardens ? [["wardens", "Wardens"]] : [])];

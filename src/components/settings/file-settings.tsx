@@ -25,7 +25,7 @@ export function FilesPage({ policy, canRules, retention, holds, due, canStorage 
     <div>
       <SettingsHead title="Files and storage" />
       <Views label="Files and storage" items={[
-        { id: "kinds", label: "What can be attached", body: policy ? <Allowed act={act} policy={policy} canEdit={canRules} /> : <None>File settings are not available.</None> },
+        { id: "kinds", label: "What people can attach", body: policy ? <Allowed act={act} policy={policy} canEdit={canRules} /> : <None>We can&apos;t show file settings right now</None> },
         ...(retention ? [{ id: "keep", label: "How long files are kept", body: <Keep act={act} r={retention} canEdit={canStorage} /> }] : []),
         ...(retention && due.length ? [{ id: "due", label: `Deleted soon, ${due.length}`, body: <Due act={act} due={due} canEdit={canStorage} /> }] : []),
         ...(retention && holds.length ? [{ id: "kept", label: "Never deleted", body: <Kept act={act} holds={holds} canEdit={canStorage} /> }] : []),
@@ -95,7 +95,7 @@ function Keep({ act, r, canEdit }: { act: Act; r: Retention; canEdit: boolean })
 function Due({ act, due, canEdit }: { act: Act; due: DueFile[]; canEdit: boolean }) {
   const dates = [...new Set(due.map((f) => f.delete_after))];
   return (
-    <Records label="Files that will be deleted" search="File, homework or student" onOpen={() => act.setProblem(null)}
+    <Records label="Files we'll delete" search="File, homework or student" onOpen={() => act.setProblem(null)}
       filters={dates.length > 1 ? [{ key: "on", label: "Deleted on", options: [{ value: "", label: "Any day" }, ...dates.map((d) => ({ value: d, label: day(d) }))] }] : []}
       columns={[{ label: "Deleted on" }, { label: "File", width: "28%" }, { label: "Homework" }, { label: "Class", wide: true }, { label: "From" }, { label: "Size", align: "right", wide: true }]}
       rows={due.map((f) => ({

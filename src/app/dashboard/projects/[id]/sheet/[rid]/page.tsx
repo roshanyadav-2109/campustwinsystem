@@ -21,7 +21,7 @@ export default async function ProjectSheetPage({ params }: { params: Promise<{ i
   const { id, rid } = await params;
   const { data } = await (await createClient()).rpc("project_marks_sheet" as never, { p_review: Number(rid) } as never);
   const d = data as unknown as Sheet | null;
-  if (!d || !Number.isInteger(Number(rid))) return <div><PageHead title="Marks sheet" back={{ href: `/dashboard/projects/${id}?tab=reviews`, label: "Reviews" }} /><None>This marks sheet is not there.</None></div>;
+  if (!d || !Number.isInteger(Number(rid))) return <div><PageHead title="Marks sheet" back={{ href: `/dashboard/projects/${id}?tab=reviews`, label: "Reviews" }} /><None>We couldn&apos;t find this marks sheet</None></div>;
   const viva = d.review.kind === "viva";
   const examiners = Array.from(new Set(d.rows.filter((r) => r.examiner).map((r) => `${r.examiner}${r.examiner_org ? `, ${r.examiner_org}` : ""}`)));
   const panel = Array.from(new Set(d.rows.flatMap((r) => r.panel)));

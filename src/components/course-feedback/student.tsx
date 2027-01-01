@@ -24,7 +24,7 @@ function RateTeacher({ w, item }: { w: CfbMyWindow; item: CfbMyItem }) {
     return (
       <>
         <Facts facts={[["Course", `${item.code} ${item.course}`]]} />
-        <Note ok>{msg?.text ?? "Your feedback is sent. It cannot be changed."}</Note>
+        <Note ok>{msg?.text ?? "Thanks for your feedback! It can't be changed now."}</Note>
       </>
     );
   }
@@ -42,7 +42,7 @@ function RateTeacher({ w, item }: { w: CfbMyWindow; item: CfbMyItem }) {
           <Choices label={q.prompt} options={SCALE} value={ratings[q.k] ? String(ratings[q.k]) : ""} onChange={(v) => { setMsg(null); setRatings((r) => ({ ...r, [q.k]: Number(v[0]) })); }} />
         </Field>
       ))}
-      <Field label="Anything else for this teacher" htmlFor="cf-more" hint="Do not write your name."><Textarea id="cf-more" rows={3} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} /></Field>
+      <Field label="Anything else for this teacher" htmlFor="cf-more" hint="Don't write your name"><Textarea id="cf-more" rows={3} maxLength={1000} value={comment} onChange={(e) => setComment(e.target.value)} /></Field>
       <StateButton type="submit" state={pending ? "working" : "ready"} ready="Send" working="Sending" done="Sent" />
       {msg && <Note ok={msg.ok}>{msg.text}</Note>}
     </form>

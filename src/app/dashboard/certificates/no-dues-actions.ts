@@ -30,9 +30,9 @@ export async function checkNoDues(run: number): Promise<Res> {
 }
 export async function markNoDues(item: number, status: "clear" | "due" | "automatic", amount: string, note: string): Promise<Res> {
   const amt = amount.trim() ? Number(amount.replace(/,/g, "")) : null;
-  if (amt !== null && (!Number.isFinite(amt) || amt < 0)) return { ok: false, error: "The amount must be a number." };
+  if (amt !== null && (!Number.isFinite(amt) || amt < 0)) return { ok: false, error: "Enter the amount in numbers." };
   const r = await call("no_dues_mark", { p_items: [item], p_status: status, p_amount: amt, p_note: note || null }, "It was not marked.");
-  return r.ok ? { ok: true, message: status === "clear" ? "Marked clear" : status === "due" ? "Marked due. The student has been told." : "Your mark is undone" } : r;
+  return r.ok ? { ok: true, message: status === "clear" ? "Marked clear" : status === "due" ? "Marked as due. We've told the student." : "Your mark is undone" } : r;
 }
 export async function cancelNoDues(cert: number, reason: string): Promise<Res> {
   const r = await call("no_dues_cancel", { p_cert: cert, p_reason: reason }, "It was not cancelled.");

@@ -16,7 +16,7 @@ const ghost = "inline-flex h-10 items-center justify-center rounded-md border bo
 const Req = () => <span aria-hidden data-req className="text-cx-bad"> *</span>;
 
 const MSG: Record<string, string> = {
-  accepted: "Thank you. Your acceptance is recorded and your invoice is below. Our team will be in touch to set up your account.",
+  accepted: "Thank you! Your invoice is below. We'll get in touch to set up your account.",
   changes: "Thank you. We have your note and will send you a revised quote.",
   declined: "Thank you for letting us know.",
   paid: "Payment received. Your receipt is on the invoice.",
@@ -109,7 +109,7 @@ export default async function QuotePage({ params, searchParams }: { params: Prom
             ...(q.saving ? [["Saving against your current system", inr(q.saving)]] : [])].map(([k, val]) => (
             <div key={k} className="flex justify-between gap-4 border-b border-cx-line py-1.5"><dt className="text-cx-muted">{k}</dt><dd className="tabular-nums font-medium">{val}</dd></div>))}
         </dl>
-        <p className="mt-3 text-[13px] text-cx-muted">SMS and WhatsApp credits are not included. Prices in Indian rupees.</p>
+        <p className="mt-3 text-[13px] text-cx-muted">SMS and WhatsApp credits aren&apos;t included. Prices in Indian rupees.</p>
       </section>
 
       <section className={`${card} p-6`}>

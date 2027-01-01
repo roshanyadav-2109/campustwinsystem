@@ -117,7 +117,7 @@ async function runGatewayTest(gatewayId: number, schoolId: number): Promise<Resu
     const { keysOf } = await import("@/core/payments/hosted");
     const g = HOSTED[row.provider];
     const keys = g ? keysOf(row, g.fields) : null;
-    if (!g?.test) return { ok: false, error: "A connection test is not available for this gateway." };
+    if (!g?.test) return { ok: false, error: "We can't test this gateway from here" };
     if (!keys) return { ok: false, error: "Save the keys first." };
     const t = await g.test(keys, row.mode as "live" | "test");
     const { data: waiting } = await (await createClient()).rpc("gateways_awaiting_trial" as never);
@@ -128,7 +128,7 @@ async function runGatewayTest(gatewayId: number, schoolId: number): Promise<Resu
   const keys = razorpayKeys(row);
   if (!keys) return { ok: false, error: "Save the keys first." };
   const r = await razorpayApi(keys, "/orders?count=1");
-  if (!r.ok) return { ok: false, error: r.status === 401 ? "Razorpay did not accept these keys. Check the Key ID and Key Secret." : `Razorpay could not be reached (${r.error}). Try again shortly.` };
+  if (!r.ok) return { ok: false, error: r.status === 401 ? "Razorpay didn't accept these keys. Check the Key ID and Key Secret." : `Couldn't reach Razorpay (${r.error}). Please try again in a minute.` };
   return { ok: true, message: `Connected to Razorpay${row.mode === "test" ? " (test mode)" : ""}. Switch it on for parents when ready.` };
 }
 

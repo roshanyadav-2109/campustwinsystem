@@ -23,7 +23,7 @@ export function ExamAreas({ zones, canEdit }: { zones: Zone[]; canEdit: boolean 
   return (
     <div>
       <SettingsHead title="Exam areas" actions={canEdit && <PanelButton label="Add an area" icon="plus"><AreaForm act={act} /></PanelButton>} />
-      <Records art="no-exams" label="Exam areas" none="No exam areas yet. Add a place where students must be for an online test." onOpen={() => act.setProblem(null)}
+      <Records art="no-exams" label="Exam areas" none="No exam areas yet. Add a place where students should sit for an online test." onOpen={() => act.setProblem(null)}
         columns={[{ label: "Area", width: "40%" }, { label: "Middle of the area" }, { label: "Up to", align: "right" }]}
         rows={zones.map((z) => ({
           id: z.id, name: z.name, cells: [z.name, `${z.lat.toFixed(5)}, ${z.lng.toFixed(5)}`, far(z.radius_m)],
@@ -45,10 +45,10 @@ function AreaForm({ act, zone }: { act: Act; zone?: Zone }) {
   const at = parse(where);
   const here = () => {
     act.setProblem(null); setFound(null);
-    if (!navigator.geolocation) { act.setProblem("This device cannot give its location."); return; }
+    if (!navigator.geolocation) { act.setProblem("This device can't share its location"); return; }
     setLocating(true);
     navigator.geolocation.getCurrentPosition((p) => { setLocating(false); setWhere(`${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`); setFound(`Your place, right to about ${Math.round(p.coords.accuracy)} m.`); },
-      () => { setLocating(false); act.setProblem("The location was not allowed. Allow it in the browser, or paste the two numbers from a map."); }, { enableHighAccuracy: true, timeout: 15000 });
+      () => { setLocating(false); act.setProblem("We couldn't get your location. Allow it in your browser, or paste the two numbers from a map."); }, { enableHighAccuracy: true, timeout: 15000 });
   };
   return (
     <PanelForm act={act} save={zone ? "Save" : "Add the area"} ready={!!name.trim() && !!at} onSave={() => at && act.run(() => saveZone(zone?.id ?? null, name, at.lat, at.lng, Number(radius)), zone ? undefined : close)}>

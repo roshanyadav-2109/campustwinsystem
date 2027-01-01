@@ -32,7 +32,7 @@ export async function sandboxSignIn(emailIn: string, hostSlug: string | null): P
   const auth = await createAuthClient();
   await auth.auth.signOut({ scope: "local" }).catch(() => undefined);
   const { data: v, error: vErr } = await auth.auth.verifyOtp({ type: "magiclink", token_hash: tokenHash });
-  if (vErr || !v.session) return { error: "Sign-in did not go through. Try again." };
+  if (vErr || !v.session) return { error: "Couldn't sign you in. Please try again." };
 
   // the named device: registered and named now, so neither CampusTwin nor the other products ask for a name
   const sessionId = String(decodeClaims(v.session.access_token)?.session_id ?? "");

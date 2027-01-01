@@ -43,7 +43,7 @@ export function ReportDownloads({ xlsx, pdf, cards, className }: { xlsx?: XlsxEx
       await downloadPdfBook(specs, `Report cards ${cards.section} ${cards.period}`);
     } catch (e) {
       console.error(e);
-      setCardsNote("The report cards could not be made. Please try again.");
+      setCardsNote("Couldn't make the report cards. Please try again.");
     } finally { setCardsBusy(false); }
   }
 
@@ -78,7 +78,7 @@ export function ReportDownloads({ xlsx, pdf, cards, className }: { xlsx?: XlsxEx
         <PrintIcon size={18} /> Print
       </Button>
       {cardsNote && <span role="alert" className="w-full text-right text-[12px] text-down">{cardsNote}</span>}
-      {failed && <span role="alert" className="w-full text-right text-[12px] text-down">The PDF could not be made. Please try again, or use Print.</span>}
+      {failed && <span role="alert" className="w-full text-right text-[12px] text-down">Couldn&apos;t make the PDF. Please try again, or use Print.</span>}
     </div>
   );
 }

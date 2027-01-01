@@ -18,7 +18,7 @@ export async function sendProof(id: number, file: File) {
   const s = await signResearchUpload(id, file.type, file.size);
   if (!s.ok) return s;
   const put = await fetch(s.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type } }).catch(() => null);
-  if (!put?.ok) return { ok: false as const, error: "The file did not upload. Open the record and add it again." };
+  if (!put?.ok) return { ok: false as const, error: "Upload failed. Open the record and add the file again." };
   return setResearchProof(id, s.key);
 }
 

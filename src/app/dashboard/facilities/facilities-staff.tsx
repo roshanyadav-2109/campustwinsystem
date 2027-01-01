@@ -29,7 +29,7 @@ export function BookRoom({ facilities, facilityId, day, busy }: { facilities: Fa
   const fac = facilities.find((x) => x.id === facilityId);
   const go = (id: number, d: string) => { setMsg(null); router.replace(`?facility=${id}&day=${d}`, { scroll: false }); };
   const ok = !!fac && /^\d{4}-\d{2}-\d{2}$/.test(day) && f.to > f.from && f.purpose.trim().length >= 2;
-  if (!facilities.length) return <p>No rooms to book yet. The facilities team adds them.</p>;
+  if (!facilities.length) return <p>No rooms to book yet. Your facilities team will add them.</p>;
   return (
     <form className="flex flex-col gap-5" onSubmit={(e) => {
       e.preventDefault();

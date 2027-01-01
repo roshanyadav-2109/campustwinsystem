@@ -39,7 +39,7 @@ export function Meetings({ club, act }: { club: Club; act: Act }) {
   return (
     <div>
       <Records<Meeting> title="Meetings" rows={meetings} rowKey={(m) => String(m.id)} name={(m) => m.topic} page={30} open={open} onOpen={show}
-        none={club.can_write ? "No meetings yet. Plan the first one with Plan meeting." : "No meetings yet."}
+        none={club.can_write ? "No meetings yet. Plan your first one!" : "No meetings yet."}
         right={club.can_write ? <Btn kind="primary" icon="new" onClick={() => show("add")}>Plan meeting</Btn> : undefined}
         cols={[{ head: "Date", cell: (m) => <span className="whitespace-nowrap">{day(m.date)}</span>, width: "16%" }, { head: "About", cell: (m) => <span className="line-clamp-2">{m.topic}</span>, lead: true },
           { head: "Time", cell: (m) => clock(m.time), width: "11%" }, { head: "Place", cell: (m) => m.place, width: "18%" }, { head: full ? "Present" : "Attendance", cell: attendance, width: "16%" }]} />

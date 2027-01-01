@@ -57,7 +57,7 @@ export function SeatingDesk({ rooms, sessions, sessionId, sessionName, seated, d
           blocks: [{ kind: "facts" as const, items: [["Room", room], ["Invigilators", list[0]?.invigilators ?? "-"], ["Candidates", String(list.length)]] as [string, string][] },
             { kind: "table" as const, headers: ["Seat", "Student", "Admission no.", "Needs", "Booklet no.", "Signature"], rows: list.map((r) => [r.seat_label || String(r.seat_no), r.student_name, r.admission_no, r.needs ?? "", "", ""]) }] }; }), `Seating ${sessionName}`);
       setMsg({ ok: true, text: `${keys.length} room charts downloaded.` });
-    } catch { setMsg({ ok: false, text: "The charts could not be made. Try again." }); }
+    } catch { setMsg({ ok: false, text: "Couldn't make the charts. Please try again." }); }
     finally { setWorking(false); }
   };
 
@@ -232,7 +232,7 @@ function Statement({ sessionId, sessionName, school, hr }: { sessionId: number; 
     setMsg(null); setBusy(true);
     try {
       const rows = await dutySummary(sessionId);
-      if (!rows.length) { setMsg({ ok: false, text: "No duties, papers set or scripts evaluated yet." }); return; }
+      if (!rows.length) { setMsg({ ok: false, text: "No duties, papers set or scripts evaluated yet" }); return; }
       const sum = (k: keyof DutyCounts) => String(rows.reduce((a, r) => a + Number(r[k]), 0));
       await downloadPdf({ filename: `Duties ${sessionName}`, title: "Duty statement", meta: [sessionName], school,
         blocks: [{ kind: "table", headers: ["Staff", "Code", "Invigilation", "Chief supdt.", "Squad", "Relieving", "Scripts", "Papers set", "Moderated"], right: [2, 3, 4, 5, 6, 7, 8],
@@ -240,7 +240,7 @@ function Statement({ sessionId, sessionName, school, hr }: { sessionId: number; 
             ["Total", "", sum("invigilation"), sum("chief"), sum("squad"), sum("relieving"), sum("scripts"), sum("papers_set"), sum("papers_moderated")]] },
           { kind: "signatures", labels: ["Prepared by", "Controller of Examinations"] }] });
       setMsg({ ok: true, text: `Duty statement for ${rows.length} staff downloaded.` });
-    } catch { setMsg({ ok: false, text: "The statement could not be made. Try again." }); }
+    } catch { setMsg({ ok: false, text: "Couldn't make the statement. Try again." }); }
     finally { setBusy(false); }
   };
   return (

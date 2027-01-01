@@ -95,14 +95,14 @@ export async function markExamAttendance(seats: number[], present: boolean[]): P
 }
 export async function reportIncident(seatId: number, description: string): Promise<R> {
   if (description.trim().length < 3) return { ok: false, error: "Describe what happened." };
-  return rpc("report_incident", { p_seat: seatId, p_description: description.trim() }, ["/dashboard/invigilation", "/dashboard/exam-cell"], () => "Reported to the exam cell. The result is held until it is decided.", "Couldn't report.");
+  return rpc("report_incident", { p_seat: seatId, p_description: description.trim() }, ["/dashboard/invigilation", "/dashboard/exam-cell"], () => "Reported to the exam cell. The result stays on hold until they decide.", "Couldn't report.");
 }
 export type Penalty = "warning" | "cancel_paper" | "cancel_all" | "debar";
 export const decideIncident = async (id: number, status: "cleared" | "penalised", decision: string, penalty?: Penalty) =>
   rpc("decide_incident", { p_id: id, p_status: status, p_decision: decision, p_penalty: penalty ?? null }, ["/dashboard/exam-cell"],
     () => (status === "cleared" ? "Cleared; the result is released." : penalty === "cancel_all" || penalty === "debar" ? "Penalty recorded; the result stays withheld." : "Penalty recorded."), "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
 export const setOwnTeacherEvaluation = async (on: boolean) =>
-  rpc("set_own_teacher_evaluation", { p_on: on }, ["/dashboard/settings/evaluation"], () => (on ? "Teachers may value their own students' coded scripts." : "Teachers cannot value their own students' scripts."), "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
+  rpc("set_own_teacher_evaluation", { p_on: on }, ["/dashboard/settings/evaluation"], () => (on ? "Teachers may value their own students' coded scripts." : "You can't check your own students' papers."), "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
 
 export async function saveBooklets(rows: { seat: number; booklet: string; extra: number | null; late: boolean }[]): Promise<R> {
   if (rows.some((r) => r.booklet.length > 30 || (r.extra != null && (r.extra < 0 || r.extra > 40)))) return { ok: false, error: "A booklet number has at most 30 characters; extra sheets 0 to 40." };

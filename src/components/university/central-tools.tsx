@@ -33,7 +33,7 @@ export function TransferStudent({ campuses }: { campuses: Campus[] }) {
   const sections = async (id: number) => { const s = await campusSections(id); setSecs(s); setSec(String(s[0]?.id ?? "")); };
   return (
     <div className="space-y-6">
-      <p>Grades and CGPA carry over where the new campus has the same course code and semester. Logins stay. Fees due must be cleared first.</p>
+      <p>Grades and CGPA move with the student where course codes and semesters match. Logins stay the same. Clear any fees due first.</p>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); find(); }}>
         <CampusSelect id="tr-f" label="From" campuses={campuses} value={from} onChange={(v) => { setFrom(v); setWho(null); }} />
         <Fld label="Admission number" htmlFor="tr-a"><span className="flex gap-2"><Input required id="tr-a" value={adm} onChange={(e) => { setAdm(e.target.value); setWho(null); setProblem(null); }} /><Btn type="submit" disabled={pending || !adm.trim()}>Find</Btn></span></Fld>
@@ -43,7 +43,7 @@ export function TransferStudent({ campuses }: { campuses: Campus[] }) {
         <CampusSelect id="tr-t" label="To" campuses={campuses} value={to} onChange={(v) => { setTo(v); setSecs(null); setSec(""); if (v !== from) make(() => sections(v)); }} />
         {from === to ? <p>Choose another campus.</p> : secs && (secs.length ? <PickOne label="Section" placeholder="Class or section" options={secs.map((s) => ({ value: String(s.id), label: s.label }))} value={sec} onChange={setSec} /> : <p>That campus has no sections yet.</p>)}
         <Fld label="Reason" htmlFor="tr-r"><Input id="tr-r" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} /></Fld>
-        <Checkbox label="Transfer even if some results cannot be carried" help="The CGPA will change" checked={partial} onChange={(e) => setPartial(e.target.checked)} />
+        <Checkbox label="Transfer even if some results can't move" help="The CGPA will change" checked={partial} onChange={(e) => setPartial(e.target.checked)} />
       </>}
       {problem ? <Note ok={false}>{problem}</Note> : said && <Note ok>{said.text}</Note>}
       {who && <Btn kind="primary" disabled={pending || !sec || from === to} onClick={() => run(() => transferStudent(from, adm, to, Number(sec), note, partial), () => { setAdm(""); setNote(""); setWho(null); setPartial(false); })}>{pending ? "Working" : "Transfer"}</Btn>}
@@ -59,7 +59,7 @@ export function CopyCatalogue({ campuses }: { campuses: Campus[] }) {
   const { pending, run, problem, said } = useAct();
   return (
     <div className="space-y-5">
-      <p>Copies the departments, courses and programmes the other campus does not have, matched by code. Nothing already there is changed.</p>
+      <p>We&apos;ll copy the departments, courses and programmes the other campus doesn&apos;t have. Nothing already there changes.</p>
       <CampusSelect id="cc-f" label="From" campuses={campuses} value={from} onChange={setFrom} /><CampusSelect id="cc-t" label="To" campuses={campuses} value={to} onChange={setTo} />
       <Checkbox label="Also update courses the campus already has" help="Names, hours and credits" checked={upd} onChange={(e) => setUpd(e.target.checked)} />
       {problem ? <Note ok={false}>{problem}</Note> : said && <Note ok>{said.text}</Note>}

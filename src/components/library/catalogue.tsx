@@ -234,7 +234,7 @@ function BulkAdd({ onDone }: { onDone: (message: string) => void }) {
   function check(source: string) {
     setProblem(null);
     const parsed = readBulk(source);
-    if (!parsed.length) { setRows(null); setProblem("No rows were found."); return; }
+    if (!parsed.length) { setRows(null); setProblem("We couldn't find anything in this file"); return; }
     if (parsed.length > 1000) { setRows(null); setProblem("Add at most 1000 books at a time."); return; }
     setRows(parsed);
   }
@@ -250,7 +250,7 @@ function BulkAdd({ onDone }: { onDone: (message: string) => void }) {
       setText(content);
       check(content);
     } catch (e) {
-      setProblem(e instanceof SpreadsheetError ? e.message : "We could not read this file. Check it is an Excel or CSV file.");
+      setProblem(e instanceof SpreadsheetError ? e.message : "Couldn't read this file. Is it an Excel or CSV file?");
     }
   }
 

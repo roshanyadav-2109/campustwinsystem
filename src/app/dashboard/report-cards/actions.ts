@@ -24,12 +24,12 @@ export type EntryRow = { studentId: number; grades: { areaId: number; grade: str
 // Grades, remarks, result line and attendance for many students, all or nothing.
 export async function saveEntries(input: { term: number; rows: EntryRow[] }): Promise<Result> {
   const c = await ctx();
-  if (!c) return { ok: false, error: "You cannot change report cards." };
+  if (!c) return { ok: false, error: "You can't change report cards" };
   if (!term(input.term) || !Array.isArray(input.rows) || input.rows.length > 300) return { ok: false, error: "Choose a term." };
   for (const r of input.rows) {
     const p = r.present.trim(), w = r.working.trim();
     if ((p || w) && (!/^\d{1,3}$/.test(p) || !/^\d{1,3}$/.test(w) || Number(w) < 1 || Number(p) > Number(w)))
-      return { ok: false, error: "Attendance: give days present and working days, and present cannot be more than working days." };
+      return { ok: false, error: "Enter days present and working days. Days present can't be more than working days." };
   }
   const rows = input.rows.map((r) => ({
     student_id: r.studentId,
@@ -69,7 +69,7 @@ export async function publishCards(sectionId: number, t: number, studentIds?: nu
   if (error) return { ok: false, error: msg(error, "Couldn't publish.") };
   revalidatePath(PATH);
   const n = Number(data ?? 0);
-  return { ok: true, count: n, message: n ? `${n} report ${n === 1 ? "card" : "cards"} published. Parents are told.` : "Nothing to publish: no marks yet." };
+  return { ok: true, count: n, message: n ? `${n} report ${n === 1 ? "card" : "cards"} published. Parents are told.` : "Add marks first, then publish" };
 }
 
 export async function withdrawCard(cardId: number, reason: string): Promise<Result> {

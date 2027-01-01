@@ -29,12 +29,12 @@ export async function POST(request: NextRequest) {
   const { data } = await supabase.rpc("ops_my_things" as never);
   const thing = ((data ?? []) as unknown as { id: number; unit_id: number; school_id: number }[]).find((t) => t.id === asset);
   if (!thing) return fail("Only the person who holds this can ask to return it.", 403);
-  if (files.length && !(await opsStorageReady())) return fail("Picture storage is not set up yet. Send it without pictures.", 503);
+  if (files.length && !(await opsStorageReady())) return fail("You can't add pictures here yet. Send it without them.", 503);
   const keys: string[] = [];
   const clear = () => Promise.all(keys.map((k) => deleteOpsObject(k)));
   for (const f of files) {
     const key = opsKey(thing.school_id, "returns", thing.unit_id, f.type);
-    if (!(await putOpsObject(key, await f.arrayBuffer(), f.type))) { await clear(); return fail("A picture could not be stored. Please try again.", 502); }
+    if (!(await putOpsObject(key, await f.arrayBuffer(), f.type))) { await clear(); return fail("Couldn't save the picture. Please try again.", 502); }
     keys.push(key);
   }
   const { error } = await supabase.rpc("ops_asset_return_ask" as never, { p_asset: asset, p_note: note || null, p_photos: keys } as never);

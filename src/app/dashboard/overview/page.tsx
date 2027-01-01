@@ -30,7 +30,7 @@ export default async function InstitutionOverviewPage() {
     <div>
       <PageHead title="Institution overview" />
       {list?.wide && (list.campuses ?? 1) > 1 && <FactBlocks facts={[["Counts from", `All ${list.campuses} campuses`]]} />}
-      {sections.length === 0 ? <None>This could not be loaded. Try again in a minute.</None>
+      {sections.length === 0 ? <None>Couldn&apos;t load that. Try again in a minute.</None>
         : sections.map((s) => <Suspense key={s} fallback={<Wait h={210} />}><Part session={session} section={s} /></Suspense>)}
     </div>
   );
@@ -47,7 +47,7 @@ async function Part({ session, section }: { session: Session; section: OverviewS
   const money = seesMoney(session);
   if (section === "finance" && !money) return null;
   const res = await overviewSection(session, section);
-  if (!res) return <Section title={SECTION_TITLE[section]}><None>This could not be loaded. Try again in a minute.</None></Section>;
+  if (!res) return <Section title={SECTION_TITLE[section]}><None>Couldn&apos;t load that. Try again in a minute.</None></Section>;
   if (!res.shown || !res.data) return null;
   const d = res.data as Record<string, unknown>;
   const full = viewOf(section, d), view = money ? full : { ...full, figures: full.figures.filter((f) => !MONEY_FIGURE.test(f.label)) };

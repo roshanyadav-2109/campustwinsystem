@@ -119,7 +119,7 @@ export function IdCardButton({ studentId, name, hasCard }: { studentId: number; 
       <Btn onClick={() => setOpen(true)}>ID card</Btn>
       <SidePanel open={!!open} onClose={() => setOpen(null)} title="ID card">
         <div className="space-y-8">
-          <div className="space-y-3"><p>{hasCard ? "This year's card is printed. Printing again gives the same card." : "No card printed for this year yet."}</p>
+          <div className="space-y-3"><p>{hasCard ? "This year's card is printed. Printing again gives the same card." : "No card printed for this year yet"}</p>
             <Btn kind="primary" icon="print" disabled={pending} onClick={() => print(() => prepareIdCards({ studentId }), "Card ready.")}>{pending ? "Making the card" : "Print the card"}</Btn></div>
           {hasCard && <div className="space-y-3">
             <h3 className="ct-h2">Lost or damaged</h3>

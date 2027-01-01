@@ -43,7 +43,7 @@ export function NepStudent({ s }: { s: NepStatus }) {
   }
   if (set?.exits_on && !openAward) {
     const w = waiting(["exit"]), ready = (s.exits ?? []).filter((e) => !e.reasons.length);
-    add("exit", "Leave with an award", ready.length ? `You qualify after year ${ready.map((e) => e.year_no).join(", ")}` : "You do not qualify yet", asked(w) ?? "Not asked", (
+    add("exit", "Leave with an award", ready.length ? `You qualify after year ${ready.map((e) => e.year_no).join(", ")}` : "You don't qualify yet", asked(w) ?? "Not asked", (
       <>
         {(s.exits ?? []).map((e) => <Facts key={e.year_no} facts={[["After year", e.year_no], ["Award", e.title], ["Credits", num(e.min_credits)], ["Exit course", e.exit_course], ["You", e.reasons.length ? `Not yet: ${e.reasons.join("; ")}` : good("You qualify")]]} />)}
         {w ? <Waiting r={w} /> : ready.length > 0 && <ExitForm years={ready.map((e) => e.year_no)} />}

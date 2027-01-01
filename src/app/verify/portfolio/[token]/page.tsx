@@ -20,7 +20,7 @@ export default async function SharedPortfolioPage({ params }: { params: Promise<
     return (
       <main className="mx-auto max-w-lg px-6 py-16">
         <p className="text-[12px] font-medium text-ink-500">CampusTwin portfolio</p>
-        <h1 className="mt-2 text-[22px] font-semibold text-ink-900">This link does not work</h1>
+        <h1 className="mt-2 text-[22px] font-semibold text-ink-900">This link doesn&apos;t work</h1>
         <p className="mt-1 text-[14px] text-ink-700">It may have expired or been withdrawn by the student. Ask them for a new link.</p>
       </main>
     );

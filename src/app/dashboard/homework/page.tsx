@@ -31,7 +31,7 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 const BASE = "/dashboard/homework";
 const TITLE_SCHOOL = "Homework";
 
-const notSetUp = <div><PageHead title={TITLE_SCHOOL} /><Empty art="not-set-up" icon="calendar" title="Homework is not set up yet" line="Your office is setting this up. Check back soon." /></div>;
+const notSetUp = <div><PageHead title={TITLE_SCHOOL} /><Empty art="not-set-up" icon="calendar" title="Homework isn't ready yet" line="Your office is setting this up. Check back soon." /></div>;
 
 export default async function HomeworkPage({ searchParams }: { searchParams: SP }) {
   const denied = await guardTab(BASE);
@@ -52,7 +52,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
       const asked = numParam(sp.child) ?? await chosenChildCookie();
       studentId = children.find((c) => c.id === asked)?.id ?? children[0]?.id ?? null;
     }
-    if (!studentId || !year) return (<div><PageHead title={TITLE} /><p>{session.school.higherEd ? "No assignments yet." : "No homework yet."}</p></div>);
+    if (!studentId || !year) return (<div><PageHead title={TITLE} /><p>{session.school.higherEd ? "No assignments yet" : "No homework yet."}</p></div>);
     const view = { title: TITLE, higherEd: session.school.higherEd, parent: session.role === "guardian", studentId, family: children.map((c) => ({ id: c.id, name: c.full_name })) };
 
     const section = await getStudentSection(studentId, year.id);

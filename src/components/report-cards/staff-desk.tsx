@@ -86,7 +86,7 @@ export function ReportCardsDesk({ place, termLocked, canUnlock, rows, areas, isF
   const download = () => { setMsg(null); start(async () => {
     const r = await publishedCards(sectionId, term);
     if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
-    if (!r.cards.length) { setMsg({ ok: false, text: "No published report cards yet." }); return; }
+    if (!r.cards.length) { setMsg({ ok: false, text: "No published report cards yet" }); return; }
     const pics = await studentPhotos(r.cards.map((c) => c.studentId));
     const noPic = r.cards.filter((c) => !pics[c.studentId]).length;
     if (noPic) setMsg({ ok: false, text: `${cards(noPic)} without a photo. Add photos in Students, Manage records, Student photos.` });

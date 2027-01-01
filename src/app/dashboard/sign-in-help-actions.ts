@@ -56,7 +56,7 @@ async function authorise(t: Target, via: Via): Promise<{ actor: string | null; e
   const may = s.isHead || s.erpCoordinator || s.baseStaffRole === "office" || s.staffRole === "office";
   if (!may) return { actor: null, error: "Only the head, office or IT coordinator can do this." };
   const here = t.schoolId === s.schoolId || (s.isUniversityAdmin && s.campuses.some((c) => c.id === t.schoolId));
-  if (!here) return { actor: null, error: "This person is not at your institution." };
+  if (!here) return { actor: null, error: "This person isn't at your institution" };
   if (t.top && !s.isHead) return { actor: null, error: "Only the head can help the head or the IT coordinator." };
   if (t.office && !s.isHead && !s.erpCoordinator) return { actor: null, error: "Only the head or the IT coordinator can help the office." };
   // the IT coordinator never helps the main admin, an owner login or another coordinator (the database knows them all)
@@ -136,7 +136,7 @@ export async function resetSecondStep(kind: Kind, id: number, via: Via = "school
   if (problem) return { ok: false, error: problem };
   const admin = createAdminClient();
   const { data: uid } = await admin.rpc("auth_user_for_email" as never, { p_email: t.email } as never);
-  if (!uid) return { ok: false, error: "This person has not signed in yet, so there is nothing to reset." };
+  if (!uid) return { ok: false, error: "They haven't signed in yet, so there's nothing to reset." };
   const { data, error } = await coreClient().rpc("mfa_reset", { p_user: uid as unknown as string });
   if (error) return { ok: false, error: "The reset didn't go through. Try again." };
   await note(t, who.actor, "2-step reset", `2-step reset for ${t.name}: fingerprints, authenticator, backup codes and remembered devices removed`);

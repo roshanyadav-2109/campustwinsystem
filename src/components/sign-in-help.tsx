@@ -65,7 +65,7 @@ export function SignInHelp({ kind, id, name, via = "school", compact = false }: 
           )}
           {devices && (
             <div>
-              {devices.length === 0 && <p className="text-ink-700">No device has signed in to this login yet.</p>}
+              {devices.length === 0 && <p className="text-ink-700">No one has used this login yet</p>}
               <ul className="divide-y divide-hair rounded-sm border border-hair bg-white">
                 {devices.map((d) => (
                   <li key={d.id} className="flex flex-wrap items-center gap-2 px-2 py-1.5 text-[12.5px]">

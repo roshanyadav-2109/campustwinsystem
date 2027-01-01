@@ -149,7 +149,7 @@ export function useAct() {
     setProblem(null);
     let r: Result;
     try { r = await fn(); } catch { r = { ok: false, error: "Something went wrong. Check your internet and try again." }; }
-    if (!r.ok) { setProblem(r.error || "That did not work. Try again."); return; }
+    if (!r.ok) { setProblem(r.error || "Something went wrong. Try again."); return; }
     setSaid({ ok: true, text: r.message || words });
     after?.();
     router.refresh();

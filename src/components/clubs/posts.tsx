@@ -48,7 +48,7 @@ export function Posts({ club, act }: { club: Club; act: Act }) {
     const text = body.trim();
     if (!text || sending) return;
     setSending(true); setNo(null);
-    const r = await addPost(club.id, text).catch(() => ({ ok: false as const, error: "The message was not sent. Check your connection and try again." }));
+    const r = await addPost(club.id, text).catch(() => ({ ok: false as const, error: "Message not sent. Check your internet and try again." }));
     if (r.ok) { setBody(""); await look(); } else setNo(r.error);
     setSending(false);
     box.current?.focus();

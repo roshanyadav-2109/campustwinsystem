@@ -67,7 +67,7 @@ function MakeCodes({ sections, onMade }: { sections: { id: number; label: string
       </Field>
       <div><p className="kc-label mb-2 font-semibold">Each code works for</p><Choices label="Each code works for" value={String(days)} onChange={([d]) => setDays(Number(d))} options={[3, 7, 14, 30].map((d) => ({ value: String(d), label: `${d} days` }))} /></div>
       {pending && !students && <p role="status">Reading the class</p>}
-      {students && students.length === 0 && <p>No students in this class yet.</p>}
+      {students && students.length === 0 && <p>No students in this class yet</p>}
       {students && students.length > 0 && (
         <div>
           <Checkbox label={`All ${students.length} students`} checked={all} some={!all && picked.size > 0} onChange={() => setPicked(all ? new Set() : new Set(students.map((s) => s.id)))} />
@@ -126,7 +126,7 @@ export function ParentCodes({ site, school, sections, codes }: { site: string; s
   return (
     <div>
       <SettingsHead title="Parent sign-up codes" actions={<PanelButton label="Make codes" title="Make codes for a class" icon="plus"><MakeCodes sections={sections} onMade={(c) => { setMade(c); router.refresh(); }} /></PanelButton>} />
-      <Records label="Codes made" search="Student or admission number" none="No codes yet. Make them for a class, print the slips and give one to each family." onOpen={() => act.setProblem(null)}
+      <Records label="Codes made" search="Student or admission number" none="No codes yet. Make them for a class, print the slips and share one with each family." onOpen={() => act.setProblem(null)}
         filters={[{ key: "state", label: "Show", options: [{ value: "", label: "All" }, { value: "open", label: "Not used yet" }, { value: "used", label: "Used" }, { value: "over", label: "Cancelled or expired" }] }]}
         columns={[{ label: "Student", width: "30%" }, { label: "Admission number" }, { label: "Code ends in", wide: true }, { label: "Made" }, { label: "Status" }]}
         rows={codes.map((c) => {

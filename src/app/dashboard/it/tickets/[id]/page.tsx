@@ -32,7 +32,7 @@ export default async function ItTicketPage({ params }: { params: Promise<{ id: s
         {t.body && <p className="whitespace-pre-wrap text-[14px] text-ink-900">{t.body}</p>}
         {t.context != null && <div className="mt-3"><PanelButton kind="quiet" label="What was attached"><pre className="overflow-auto whitespace-pre-wrap break-words rounded-[8px] bg-panel p-4 text-[12.5px]">{JSON.stringify(t.context, null, 2)}</pre></PanelButton></div>}
         <h2 className="t-h2 mb-3 mt-8 text-ink-900">Replies</h2>
-        {messages.length === 0 ? <None>No replies yet. Eternity answers here.</None> : (
+        {messages.length === 0 ? <None>No replies yet. We&apos;ll answer you here.</None> : (
           <ol className="grid gap-2">{messages.map((m) => (
             <li key={m.id} className={`rounded-[8px] px-[18px] py-3.5 ${m.side === "eternity" ? "kc-sec bg-[#f4f4f4]" : "bg-panel"}`}>
               <p className="flex flex-wrap items-baseline gap-x-3"><b className="font-semibold text-ink-900">{m.by ?? (m.side === "eternity" ? "Eternity" : "You")}</b><span className="text-[12.5px]">{m.side === "eternity" && m.by ? "Eternity, " : ""}{when(m.at)}</span></p>

@@ -24,7 +24,7 @@ export function StudentGraduation({ audit, clearance, entry, today, nep, certifi
       {audit ? (
         <FactBlocks facts={[["For the degree", audit.eligible ? good("Eligible") : "Not yet"], ["Credits", audit.credits_required != null ? `${num(audit.credits_earned)}/${num(audit.credits_required)}` : num(audit.credits_earned)],
           ["CGPA", `${audit.cgpa ?? "Not yet"}${audit.min_cgpa != null ? `, ${audit.min_cgpa} needed` : ""}`], ["Active backlogs", audit.backlogs]]} />
-      ) : <div className="mb-8"><None>Your degree audit is not ready.</None></div>}
+      ) : <div className="mb-8"><None>Your degree check isn&apos;t ready yet</None></div>}
       <div className="space-y-9">
         {audit && <Audit r={audit} />}
         <div className="grid items-start gap-8 lg:grid-cols-2">

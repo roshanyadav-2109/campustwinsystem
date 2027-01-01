@@ -176,7 +176,7 @@ export function OrgChart({ roots, openAll = false }: { roots: OrgNode[]; openAll
   const toggle = (k: string) => setOpen((s) => { const next = new Set(s); if (!next.delete(k)) next.add(k); return next; });
   const view: View = { open, toggle, hits, info };
 
-  if (!roots.length) return <p className="text-[14px] text-[var(--ct-muted,#6b7078)]">No one is listed yet</p>;
+  if (!roots.length) return <p className="text-[14px] text-[var(--ct-muted,#6b7078)]">No contacts yet</p>;
   return (
     <section className="pb-6" aria-label="Hierarchy of the institution">
       <div className="mb-4 flex flex-wrap items-center gap-2">

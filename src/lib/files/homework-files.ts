@@ -79,7 +79,7 @@ export async function beginHomeworkUpload(homeworkId: number, studentId: number 
     return { ok: true, id: b.id, provider: "r2", uploadUrl: await presignPrivatePut(key, 3600, { maxBytes: size, type: type || undefined }) };
   } catch {
     await abandon();
-    return { ok: false, error: "File storage is not available right now. Please try again later." };
+    return { ok: false, error: "You can't add files right now. Please try again later." };
   }
 }
 

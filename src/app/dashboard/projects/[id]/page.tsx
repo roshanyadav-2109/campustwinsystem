@@ -7,7 +7,7 @@ import { ProjectWithoutGroup } from "@/components/projects/student-project";
 import { OfferingWorkspace } from "@/components/projects/offering";
 import type { Offering, ProjectHome } from "@/components/projects/types";
 
-const missing = <div><PageHead title="Project" back={{ href: "/dashboard/projects", label: "Projects" }} /><None>This project is another department's, or you are not part of it.</None></div>;
+const missing = <div><PageHead title="Project" back={{ href: "/dashboard/projects", label: "Projects" }} /><None>You&apos;re not part of this project</None></div>;
 
 // One project (0980): staff see the workspace for their part in it (run it, guide, sit on a panel);
 // a student in a group goes to the group, otherwise sees how to form or join one.

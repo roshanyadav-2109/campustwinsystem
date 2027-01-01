@@ -100,7 +100,7 @@ export async function lastYearFeeAmounts() {
   if (!cur) return fail(TRY_AGAIN);
   const { data: prev } = await supabase.from("academic_year").select("id, name")
     .lt("start_date", cur.start_date).order("start_date", { ascending: false }).limit(1).maybeSingle();
-  if (!prev) return fail("There is no earlier year to copy from.");
+  if (!prev) return fail("There's no earlier year to copy from");
   const db = await untyped();
   const { data, error } = await db.schema("fees").from("fee_structure").select("class_id, fee_head_id, amount").eq("academic_year_id", prev.id).limit(5000);
   if (error) return fail(TRY_AGAIN);
@@ -134,10 +134,10 @@ export async function raiseFees(input: { classId: number; sectionId?: number | n
   const { data: secs } = await supabase.from("section").select("id").eq("class_id", input.classId);
   let sectionIds = (secs ?? []).map((s) => s.id);
   if (oneSection !== null) {
-    if (!sectionIds.includes(oneSection)) return fail("That section is not in the chosen class.");
+    if (!sectionIds.includes(oneSection)) return fail("This section isn't in the class you chose");
     sectionIds = [oneSection];
   }
-  if (!sectionIds.length) return fail("This class has no sections.");
+  if (!sectionIds.length) return fail("This class has no sections yet");
 
   // The class's fee heads and amounts for this year.
   const { data: struct, error: structErr } = await db.schema("fees").from("fee_structure")
@@ -254,7 +254,7 @@ export async function recordPayment(input: {
   const db = await untyped();
   const { data: invData, error: invErr } = await db.schema("fees").from("fee_invoice").select("id, amount, status").eq("id", input.invoiceId).maybeSingle();
   const inv = invData as InvoiceCore | null;
-  if (invErr || !inv) return fail("That invoice could not be found.");
+  if (invErr || !inv) return fail("We couldn't find that invoice");
   if (inv.status === "cancelled") return fail("This invoice is cancelled.");
 
   const paid = await netPaid(inv.id);
@@ -531,8 +531,8 @@ function lateRow(input: LateInput): LateOk | { error: string } {
   if (!kind) return { error: "Choose how the late fee is charged." };
   if (grace === null) return { error: "Enter the days of grace, from 0 to 90." };
   if (amount === null) return { error: "Enter the late fee amount." };
-  if (input.maxAmount != null && max === null) return { error: "Enter the most that can be charged, or leave it empty." };
-  if (max !== null && max < amount) return { error: "The most that can be charged cannot be less than the late fee itself." };
+  if (input.maxAmount != null && max === null) return { error: "Enter the maximum late fee, or leave it empty." };
+  if (max !== null && max < amount) return { error: "The maximum can't be less than the late fee." };
   return { kind, grace, amount, max };
 }
 
@@ -567,7 +567,7 @@ export async function saveLateRule(input: LateInput) {
   if (input.enabled) {
     const supabase = await createClient();
     const { data, error: applyErr } = await supabase.rpc("apply_late_fees" as never, { p_school: session.schoolId } as never);
-    if (applyErr) return fail("The rule was saved, but late fees could not be added now. They will be added tonight.");
+    if (applyErr) return fail("Rule saved. We'll add the late fees tonight.");
     applied = Number(data ?? 0);
   }
   done();
@@ -642,7 +642,7 @@ export async function previewFeeLetter(id: number) {
   const r = data as { student_id: number; academic_year_id: number; status: string } | null;
   if (!r) return fail("That request could not be found.");
   const content = await buildFeeLetter(r.student_id, r.academic_year_id);
-  if (!content) return fail("This student is not enrolled in the year asked for.");
+  if (!content) return fail("This student isn't enrolled in that year");
   return { ok: true as const, content };
 }
 
@@ -660,7 +660,7 @@ export async function decideFeeLetter(input: { id: number; issue: boolean; offic
   const patch: Record<string, unknown> = { status: input.issue ? "issued" : "declined", office_note: officeNote, decided_by: session.staffId };
   if (input.issue) {
     const content = await buildFeeLetter(r.student_id, r.academic_year_id);
-    if (!content) return fail("This student is not enrolled in the year asked for.");
+    if (!content) return fail("This student isn't enrolled in that year");
     if (!content.heads.length) return fail("Set this class's fees in Fee setup before issuing a letter.");
     patch.content = content;
   }

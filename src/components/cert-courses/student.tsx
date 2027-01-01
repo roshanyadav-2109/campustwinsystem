@@ -39,7 +39,7 @@ export function StudentCertCourses({ available, mine, certs, mooc, verifyBase }:
               {c.description && <p className="text-[14px] leading-[22px] text-ink-900">{c.description}</p>}</>,
             foot: <Join id={c.id} word={joinWord(c)} main />,
           }))} />
-        <Records label="My courses" title="My courses" none="You have no certification course yet."
+        <Records label="My courses" title="My courses" none="You haven't joined a certification course yet"
           columns={[{ label: "Course" }, { label: "Run by", width: "20%" }, { label: "Dates", width: "19%" }, { label: "Credits", width: "9%", wide: true }, { label: "Status", width: "23%" }]}
           rows={[
             ...mine.map((m) => ({
@@ -74,7 +74,7 @@ export function StudentCertCourses({ available, mine, certs, mooc, verifyBase }:
               ...outside.map((m) => ({ id: `m${m.id}`, name: m.course_name, cells: [m.course_name, `${m.platform}, added by you`, "", dmy(m.completed_on), <Uploaded key="o" id={m.id} />],
                 body: <Facts facts={[["Platform", m.platform], ["Completed", dmy(m.completed_on)], ["Added by", "You"]]} />, foot: <Uploaded id={m.id} main /> })),
             ]} />
-        ) : <section><h2 className="t-h2 mb-3 text-ink-900">Certificates</h2><None art="no-certificates">No certificate yet.</None></section>}
+        ) : <section><h2 className="t-h2 mb-3 text-ink-900">Certificates</h2><None art="no-certificates">No certificate yet</None></section>}
       </div>
     </div>
   );

@@ -84,7 +84,7 @@ function Topics({ sp }: { sp: SpaceView }) {
   return (
     <>
       <div className="convs">
-        {convs.length === 0 && <Empty t="No topics here yet." btn={canAsk ? <button className="btn pri" onClick={() => openAsk(layer, ctx, sp.id)}>{sp.doubts ? "Start a chat" : "Ask a question"}</button> : undefined} />}
+        {convs.length === 0 && <Empty t="No topics here yet" btn={canAsk ? <button className="btn pri" onClick={() => openAsk(layer, ctx, sp.id)}>{sp.doubts ? "Start a chat" : "Ask a question"}</button> : undefined} />}
         {convs.map((c, i) => (
           <div key={c.id}>
             {i === firstNew && <div className="newdiv" id="newdiv">{nNew} new since you last looked</div>}
@@ -151,7 +151,7 @@ function Files({ sp }: { sp: SpaceView }) {
   return (
     <div className="flist">
       <div className="chips" style={{ padding: "16px var(--edge) 8px" }}>{FILTERS.map((t) => <button key={t} className={`chip${f === t ? " sel" : ""}`} onClick={() => setF(t)}>{t}</button>)}</div>
-      {rows && show.length === 0 ? <Empty t="No files of this type yet." /> : show.map((x, i) => (
+      {rows && show.length === 0 ? <Empty t="No files of this type yet" /> : show.map((x, i) => (
         <a key={i} className="frow" href={x.url ?? `/t/${x.thread}`} target={x.url ? "_blank" : undefined} rel="noopener noreferrer">
           <span className="fi"><Ic k={fileIcon(x)} s={18} /></span>
           <span style={{ minWidth: 0 }}><b>{x.name}</b><span>{fileKind(x)} · {x.by}, in a topic</span></span>

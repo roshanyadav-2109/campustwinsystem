@@ -43,7 +43,7 @@ export default async function FacilitiesPage({ searchParams }: { searchParams: S
     return (
       <div>
         <PageHead title="Facilities" />
-        {!rm ? <div className="mb-9"><None>You have no hostel room. Problems in classrooms and other places are reported by your teachers or the office.</None></div> : (
+        {!rm ? <div className="mb-9"><None>You don&apos;t have a hostel room. For other places, tell your teacher or the office.</None></div> : (
           <div className="mb-9 grid items-start gap-4 lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)]">
             <Card title="Report a problem"><StaffReport facilities={[]} room={{ id: rm.room_id }} /></Card>
             <Card title="My room"><Facts facts={[["Hostel", rm.hostel], ["Room", rm.room], ["Being fixed", fixing || "Nothing"], ["Please confirm", confirm > 0 && `${confirm} fixed`]]} /></Card>

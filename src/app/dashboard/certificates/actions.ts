@@ -20,15 +20,15 @@ export async function requestCertificate(_: CertResult, f: FormData): Promise<Ce
     p_student: student, p_kind: kind, p_copies: Number.isInteger(copies) ? copies : 1,
     p_purpose: String(f.get("purpose") ?? "").slice(0, 300), p_idem: String(f.get("idem") ?? ""),
   } as never);
-  if (error) return { error: short(error.message, "That did not work. Please try again.") };
+  if (error) return { error: short(error.message, "Something went wrong. Please try again.") };
   revalidatePath("/dashboard/certificates");
-  return { ok: "Sent to the office. You will see it here when it is ready." };
+  return { ok: "Sent to the office! You'll see it here once it's ready." };
 }
 
 export async function withdrawCertificateRequest(id: number): Promise<{ ok: true } | Fail> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("cert_request_withdraw" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: short(error.message, "That did not work. Please try again.") };
+  if (error) return { ok: false, error: short(error.message, "Something went wrong. Please try again.") };
   revalidatePath("/dashboard/certificates");
   return { ok: true };
 }
@@ -38,7 +38,7 @@ export async function certificateDownload(id: number): Promise<{ ok: true; url: 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("my_certificate_file" as never, { p_id: id } as never);
   const f = data as unknown as { key: string; store: "desk" | "campustwin"; name: string } | null;
-  if (error || !f?.key) return { ok: false, error: "This certificate has no file to download. Ask the office for a copy." };
+  if (error || !f?.key) return { ok: false, error: "There's no file for this certificate. Ask your office for a copy." };
   const r2 = await import("@/lib/r2");
   const ext = (/\.([a-z0-9]{1,8})$/i.exec(f.key)?.[1] ?? "pdf").toLowerCase();
   const name = `${f.name}.${ext}`;
@@ -46,6 +46,6 @@ export async function certificateDownload(id: number): Promise<{ ok: true; url: 
     const url = f.store === "desk" ? await r2.presignDeskGetNamed(f.key, name) : await r2.presignGetNamed(f.key, name, true, 120);
     return { ok: true, url };
   } catch {
-    return { ok: false, error: "The file could not be opened. Please try again." };
+    return { ok: false, error: "Couldn't open the file. Please try again." };
   }
 }

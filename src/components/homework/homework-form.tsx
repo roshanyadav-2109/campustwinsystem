@@ -142,7 +142,7 @@ export function HomeworkForm({
         const problem = await uploadFiles(res.id, null, files, (name, f) => setProgress({ name, f }));
         setProgress(null);
         // stay open so that this is seen
-        if (problem) { setFiles([]); setDone(true); setErr(`Homework set, but a file did not attach: ${problem} Open the homework to attach it again.`); return; }
+        if (problem) { setFiles([]); setDone(true); setErr(`Homework set, but we couldn't add a file: ${problem} Open the homework to add it again.`); return; }
       }
       setDone(true);
       close();

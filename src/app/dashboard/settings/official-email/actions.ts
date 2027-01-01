@@ -24,7 +24,7 @@ export async function getOfficialDomains(): Promise<OfficialDomainsView> {
 /** Replace the list (public.official_domains_set, 0988: the main admin or the IT coordinator; the database decides). */
 export async function saveOfficialDomains(_: { error?: string; ok?: string } | null, f: FormData): Promise<{ error?: string; ok?: string }> {
   const org = await myOrgId();
-  if (!org) return { error: "This institution has no organisation record yet." };
+  if (!org) return { error: "This institution isn't fully set up yet. Please contact our support." };
   const list = String(f.get("domains") ?? "").split(/[\r\n,;\s]+/).map((d) => d.trim()).filter(Boolean);
   const { data, error } = await (await createClient()).rpc("official_domains_set" as never, { p_org: org, p_domains: list } as never);
   if (error) return { error: "Couldn't save. Try again." };

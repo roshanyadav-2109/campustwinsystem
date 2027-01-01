@@ -25,7 +25,7 @@ export async function holdResult(semesterId: number, studentId: number, reason: 
   const { error } = await supabase.rpc("withhold_result" as never, { p_semester: semesterId, p_student: studentId, p_reason: reason.trim().slice(0, 200) } as never);
   if (error) return { ok: false, error: "Couldn't change it." };
   revalidatePath("/dashboard/results");
-  return { ok: true, message: reason.trim() ? "Held back. The student and parents cannot see it." : "Released." };
+  return { ok: true, message: reason.trim() ? "On hold. The student and parents can't see it." : "Released." };
 }
 
 import { loadCards } from "@/lib/data/results";
@@ -76,7 +76,7 @@ export async function requestRevaluation(resultId: number, kind: "revaluation" |
   const { error } = await supabase.rpc("request_revaluation" as never, { p_result: resultId, p_kind: kind } as never);
   if (error) return { ok: false, error: error.message.length < 140 ? error.message : "Couldn't send the request." };
   revalidatePath("/dashboard/results"); revalidatePath("/dashboard/revaluation");
-  return { ok: true, message: "Requested. Any fee appears under Fees; the exam cell decides after it is paid." };
+  return { ok: true, message: "Request sent! If there's a fee, pay it under Fees and the exam cell will take it from there." };
 }
 
 export async function decideRevaluation(id: number, newEse: string, note: string): Promise<R> {

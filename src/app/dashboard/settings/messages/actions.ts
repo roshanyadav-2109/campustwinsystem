@@ -33,7 +33,7 @@ export type ChannelInput = {
 
 export async function saveChannel(input: ChannelInput): Promise<Result> {
   if (!(await office())) return { ok: false, error: "Only the office can change message settings." };
-  if (!CHANNELS.includes(input.channel) || !ALLOWED[input.channel].includes(input.provider)) return { ok: false, error: "That choice is not available for this channel." };
+  if (!CHANNELS.includes(input.channel) || !ALLOWED[input.channel].includes(input.provider)) return { ok: false, error: "You can't choose this for this channel" };
   let config: Record<string, unknown> = {};
   if (input.provider === "ses") {
     const region = (input.region ?? "").trim(), from = (input.from ?? "").trim();
@@ -79,7 +79,7 @@ export async function saveChannel(input: ChannelInput): Promise<Result> {
     config = { phone_number_id, language, ...(graph_version ? { graph_version } : {}) };
   }
   const lim = (input.dailyLimit ?? "").trim();
-  if (lim && !/^\d{1,7}$/.test(lim)) return { ok: false, error: "The daily limit must be a whole number, or empty for no limit." };
+  if (lim && !/^\d{1,7}$/.test(lim)) return { ok: false, error: "Enter the daily limit as a whole number. Leave it empty for no limit." };
   const daily_limit = lim ? Number(lim) : null;
   const supabase = await createClient();
   const { error } = await untyped(supabase).schema("comms").from("notification_setting" as never)

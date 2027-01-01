@@ -60,7 +60,7 @@ export function TimetableGenerator({ data, canEdit }: { data: GenData; canEdit: 
   );
 }
 const Leave = ({ open, onStay, onLeave }: { open: boolean; onStay: () => void; onLeave: () => void }) => (
-  <ConfirmDialog open={open} onClose={onStay} onConfirm={onLeave} title="Leave without saving?" confirm="Leave without saving" keep="Stay">Your changes here are not saved.</ConfirmDialog>
+  <ConfirmDialog open={open} onClose={onStay} onConfirm={onLeave} title="Leave without saving?" confirm="Leave without saving" keep="Stay">You haven&apos;t saved your changes</ConfirmDialog>
 );
 type Part = { data: GenData; canEdit: boolean; onDirty: (dirty: boolean) => void };
 /** Stays in view while something is changed; after saving it only says so. */
@@ -227,7 +227,7 @@ function Availability({ data, canEdit, onDirty }: Part) {
   });
   if (!data.teachers.length) return <Empty art="no-staff" icon="staff" title="No teachers yet" />;
   return (
-    <section aria-label="Periods a teacher cannot take">
+    <section aria-label="Periods a teacher can't take">
       <FilterBar><Filter label="Teacher" value={String(staffId)} onChange={(v) => (dirty ? setNext(Number(v)) : open(Number(v)))} options={teacherOptions(data)} /></FilterBar>
       <PeriodGrid data={data} days={DAYS.filter((d) => data.rules.days.includes(d.n))} isOn={(d, p) => off.has(`${d}-${p}`)} word="Not free" disabled={!canEdit}
         toggle={(d, p) => { const n = new Set(off), k = `${d}-${p}`; if (!n.delete(k)) n.add(k); setOff(n); setMsg(null); mark(true); }} />
@@ -394,8 +394,8 @@ function Make({ data, canEdit }: { data: GenData; canEdit: boolean }) {
     if (!result) return;
     const ca = result.cells.find((c) => c.sectionId === sec && c.day === a.d && c.period === a.p);
     const cb = result.cells.find((c) => c.sectionId === sec && c.day === b.d && c.period === b.p);
-    if ((ca?.groupId && (data.groups.find((g) => g.id === ca.groupId)?.sectionIds.length ?? 1) > 1) || (cb?.groupId && (data.groups.find((g) => g.id === cb.groupId)?.sectionIds.length ?? 1) > 1)) { setMsg({ ok: false, text: "A lesson shared with other sections cannot be moved on its own." }); return; }
-    if (result.kept.some((c) => c.sectionId === sec && ((c.day === a.d && c.period === a.p) || (c.day === b.d && c.period === b.p)))) { setMsg({ ok: false, text: "A kept lesson cannot be moved here." }); return; }
+    if ((ca?.groupId && (data.groups.find((g) => g.id === ca.groupId)?.sectionIds.length ?? 1) > 1) || (cb?.groupId && (data.groups.find((g) => g.id === cb.groupId)?.sectionIds.length ?? 1) > 1)) { setMsg({ ok: false, text: "This lesson is shared with other sections, so you can't move it alone." }); return; }
+    if (result.kept.some((c) => c.sectionId === sec && ((c.day === a.d && c.period === a.p) || (c.day === b.d && c.period === b.p)))) { setMsg({ ok: false, text: "You can't move a fixed lesson here" }); return; }
     const busyAt = (t: number, d: number, p: number, except: (SolverCell | undefined)[]) => allCells.some((c) => !except.includes(c) && c.day === d && c.period === p && teachers(c).includes(t))
       || data.unavailable.some((u) => u.staff_id === t && u.day_of_week === d && u.period_no === p)
       || data.slots.some((x) => !genIds.has(x.section_id) && x.day_of_week === d && x.period_no === p && slotStaff(x).includes(t));

@@ -112,7 +112,7 @@ export const DETAILS_TEMPLATE = [
 
 export function readDetails(table: string[][]): { rows: DetailsRow[]; problem?: string; columns: string[] } {
   const nonEmpty = table.filter((r) => r.some((c) => c.trim()));
-  if (nonEmpty.length < 2) return { rows: [], columns: [], problem: "The file has no rows under the headings." };
+  if (nonEmpty.length < 2) return { rows: [], columns: [], problem: "There's nothing under the headings in this file" };
   const header = nonEmpty[0].map(squash);
   const admCol = header.findIndex((h) => ADMISSION_ALIASES.includes(h));
   if (admCol < 0) return { rows: [], columns: [], problem: 'The file needs an "Admission no" column.' };

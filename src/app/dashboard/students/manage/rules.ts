@@ -155,10 +155,10 @@ export function checkStudentInput(v: StudentInput, limited = false): string | nu
     if (!tidy(v.admissionNo)) return "Enter the admission number.";
     if (!v.sectionId) return "Choose the class and section.";
   }
-  if (v.dob && parseDate(v.dob) === "bad") return "The date of birth does not look right.";
+  if (v.dob && parseDate(v.dob) === "bad") return "Check the date of birth";
   if (!isGender(v.gender)) return "Choose the student's gender.";
-  if (v.rollNo && parseRoll(v.rollNo) === "bad") return "Roll no should be a whole number, like 12.";
-  if (tidy(v.studentEmail) && !EMAIL_OK.test(tidy(v.studentEmail))) return "The student's email does not look right.";
+  if (v.rollNo && parseRoll(v.rollNo) === "bad") return "Enter roll no as a number, like 12";
+  if (tidy(v.studentEmail) && !EMAIL_OK.test(tidy(v.studentEmail))) return "Check the student's email";
   const own = phoneProblem(v.studentPhone, "The primary phone");
   if (own) return own;
   const g = v.guardian;

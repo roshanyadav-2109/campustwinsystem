@@ -25,7 +25,7 @@ export async function requestUpgrade(input: { plan: string; note: string }): Pro
   const { error } = await supabase.from("plan_request" as never).insert({ requested_plan: plan.code, note, requested_by: session.staffId } as never);
   if (error) {
     if (error.code === "42501") return { ok: false, error: "Only the head of the institution can ask for a plan change." };
-    return { ok: false, error: error.code === "23505" ? "A request is already waiting. The Eternity team will contact you about it." : "The request could not be sent. Please try again." };
+    return { ok: false, error: error.code === "23505" ? "A request is already waiting. The Eternity team will contact you about it." : "Couldn't send the request. Please try again." };
   }
   revalidatePath("/dashboard/settings/admin");
   return { ok: true };

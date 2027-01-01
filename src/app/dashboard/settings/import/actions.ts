@@ -22,7 +22,7 @@ const plain = (m: string) => m.replace(/^.*?ERROR:\s*/i, "").slice(0, 240);
 export async function ctImport(kind: string, rows: Record<string, unknown>[], commit: boolean, source: string, fileName: string): Promise<ImportAnswer> {
   const session = await getSession();
   if (!session?.staffId) return { ok: false, error: "Sign in again." };
-  if (!DB_KINDS.has(kind)) return { ok: false, error: "This kind of import is not available." };
+  if (!DB_KINDS.has(kind)) return { ok: false, error: "You can't import this here" };
   if (!Array.isArray(rows) || !rows.length) return { ok: false, error: "There are no rows to import." };
   if (rows.length > 2000) return { ok: false, error: "Please import at most 2000 rows at a time." };
   // only short text cells and the line number go to the database
@@ -86,7 +86,7 @@ export async function historyRows(kind: "left_students" | "past_classes", rows: 
   return r.ok ? { ok: true, rows: r.data ?? [] } : r;
 }
 export async function ctImportPart(run: number, kind: string, rows: Record<string, unknown>[], source: string, fileName: string): Promise<Answer<{ rows: RowOutcome[] }>> {
-  if (!DB_KINDS.has(kind)) return { ok: false, error: "This kind of import is not available." };
+  if (!DB_KINDS.has(kind)) return { ok: false, error: "You can't import this here" };
   const r = await call<{ rows: RowOutcome[] }>("ct_import_part", { p_run: run, p_kind: kind, p_rows: rows, p_source: source, p_file: fileName });
   return r.ok ? { ok: true, rows: r.data?.rows ?? [] } : r;
 }
@@ -128,7 +128,7 @@ export async function runRows(run: number, after: number): Promise<Answer<{ head
     db.from("ct_import_run").select("headers").eq("id", run).maybeSingle(),
     db.from("ct_import_file").select("line, raw, outcome, note").eq("run_id", run).gt("line", after).order("line").limit(1000),
   ]);
-  if (error) return { ok: false, error: "The rows could not be read. Try again." };
+  if (error) return { ok: false, error: "Couldn't read the rows. Please try again." };
   return { ok: true, headings: ((r as { headers: string[] | null } | null)?.headers) ?? [], rows: (data ?? []) as { line: number; raw: string[]; outcome: string; note: string | null }[] };
 }
 

@@ -175,7 +175,7 @@ function InternalMarks({ semesters, sections, collegeCode }: { semesters: Opt[];
   const download = () => run(async () => {
     const r = await internalMarks(sem, sec);
     if (!r.ok) return r;
-    if (!r.rows.length) return { ok: false, error: "No internal marks for this section yet." };
+    if (!r.rows.length) return { ok: false, error: "No internal marks for this section yet" };
     saveCsv(`Internal marks ${sections.find((s) => s.id === sec)?.label ?? ""}.csv`, ["College code", "Admission no.", "Student", "Course code", "Course", "Internal marks", "Out of"],
       r.rows.map((x) => [collegeCode, x.admission_no, x.student_name, x.course_code, x.course_name, x.cia ?? "AB", x.cia_max ?? ""]));
     return { ok: true, message: `Downloaded ${count(r.rows.length, "row")}` };

@@ -102,7 +102,7 @@ export async function saveMyPhoto(url: string): Promise<Result> {
   const session = await getSession();
   if (session?.role !== "student" || !session.studentId) return { ok: false, error: "Only a student can set this." };
   const prefix = await tenantPrefixForSchool(session.schoolId);
-  if (!urlUnderPrefix(url, prefix)) return { ok: false, error: "That photo could not be saved." };
+  if (!urlUnderPrefix(url, prefix)) return { ok: false, error: "Couldn't save the photo" };
   const admin = createAdminClient();
   // Delete the previous object if it was stored under a different key (e.g. a
   // different extension), so storage never keeps an orphan.
@@ -148,7 +148,7 @@ export async function saveMyDetails(input: SaveInput): Promise<Result> {
       if ((taken as unknown[] | null)?.length) return { ok: false, error: "This APAAR ID is already on another student's record. Check the number, or ask the office (see Who to contact)." };
       const { error: aErr } = await admin.from("student_identity" as never)
         .upsert({ student_id: session.studentId, school_id: session.schoolId, apaar_id: apaar } as never, { onConflict: "student_id" });
-      if (aErr) return { ok: false, error: "Your APAAR ID could not be saved. Try again; if it keeps failing, ask your office (see Who to contact)." };
+      if (aErr) return { ok: false, error: "Couldn't save your APAAR ID. Please try again. Still stuck? Ask your office." };
     }
   }
   revalidatePath("/dashboard/details");

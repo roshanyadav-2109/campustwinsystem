@@ -23,7 +23,7 @@ function Apply({ scheme, studentId }: { scheme: OpenScheme; studentId: number })
   const [docs, setDocs] = useState("");
   const [msg, setMsg] = useState<Said>(null);
   const [pending, start] = useTransition();
-  if (scheme.applied || msg?.ok) return <Note ok>{msg?.text ?? "You have applied for this."}</Note>;
+  if (scheme.applied || msg?.ok) return <Note ok>{msg?.text ?? "You've applied for this"}</Note>;
   return (
     <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); start(async () => {
       const r = await applyScholarship({ schemeId: scheme.id, studentId, statement, docsNote: docs });

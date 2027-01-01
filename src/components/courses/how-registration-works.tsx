@@ -5,7 +5,7 @@ export const STUDENT_RULES: [string, string][] = [
   ["Full courses", "Join the waiting list. When a seat frees up, the next student is registered and told."],
   ["Approval", "Your class teacher or Head of Department approves the slip. After that, ask the office to change a course."],
   ["Withdraw", "A withdrawn course shows W on the grade card: no credit, not in your SGPA or CGPA."],
-  ["Retake", "Retake a course you have not passed with a junior section. The new result replaces the old one in your CGPA."],
+  ["Retake", "Retake a course you haven't passed, with a junior section. Your new result replaces the old one in your CGPA."],
   ["Outside credits", "Add a SWAYAM, NPTEL or other online course with its certificate. The office approves it."],
   ["Outside courses", "If your institution lists outside courses, register for them here like other courses. Compulsory ones are added for you. When you finish, report it under Outside credits."],
 ];
@@ -14,7 +14,7 @@ export const STAFF_RULES: [string, string][] = [
   ["Electives", "Choices stay open until the add and drop date. When students rank, allot after registration closes: each gets the best-ranked course with a seat and prerequisites met. Run it again after changes, then confirm."],
   ["Add and drop", "Students can't change courses between registration closing and add and drop opening. After it closes, only the office can."],
   ["Seats", "Seat limits are optional (Settings, Programmes). No limit means no waiting list. When a seat frees up, the next student waiting is registered and told."],
-  ["Fees", "With pay to confirm, an elective stays provisional until its bill in Fees is paid. Core and retaken courses are not billed here."],
+  ["Fees", "With pay to confirm, an elective is confirmed only once its bill is paid. Core and retaken courses aren't billed here."],
   ["Overrides", "Only the rules you tick are set aside. Each override is saved with your name and reason. Prerequisites are added in Settings, Programmes; an empty minimum grade means any pass."],
   ["Withdraw and retake", "Both are off until set in Setup. Withdrawn courses show W: no credit, not in SGPA or CGPA. A retake's new result replaces the old one."],
   ["Outside credits", "Record a course for a certificate you have seen; students add their own on My courses. The ABC list has one line per course by APAAR ID; add missing IDs on the student's details."],

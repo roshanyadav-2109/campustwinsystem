@@ -16,7 +16,7 @@ export default async function AccreditationPage({ searchParams }: { searchParams
   if (denied) return denied;
   const session = await getSession();
   if (!session) return null;
-  if (!session.school.higherEd) return <><PageHead title="Accreditation" /><Empty art="no-access" icon="chart-bar" title="Accreditation is for colleges and universities" line="Schools do not need NAAC, NBA or NIRF reports." /></>;
+  if (!session.school.higherEd) return <><PageHead title="Accreditation" /><Empty art="no-access" icon="chart-bar" title="Accreditation is for colleges and universities" line="Schools don't need NAAC, NBA or NIRF reports" /></>;
   const supabase = await createClient();
   const [{ data: summary }, { data: obe }, { data: progs }, { data: courses }, sp, roles, { data: examM }, { data: research }] = await Promise.all([
     supabase.rpc("accreditation_summary" as never),
@@ -31,7 +31,7 @@ export default async function AccreditationPage({ searchParams }: { searchParams
   const { data: pctx } = summary ? await supabase.rpc("accreditation_placement_ctx" as never) : { data: null };
   const pc = pctx as { on?: boolean; orgs?: string[]; year?: number } | null;
   const figures = pc?.on && pc.orgs?.length && pc.year ? await placementFigures(pc.orgs, pc.year) : null;
-  if (!summary) return <><PageHead title="Accreditation" /><Empty art="no-access" icon="chart-bar" title="You do not have access to this page" line="Only the IQAC coordinator can open this. Ask the head to give you the IQAC title." /></>;
+  if (!summary) return <><PageHead title="Accreditation" /><Empty art="no-access" icon="chart-bar" title="You don't have access to this page" line="Only the IQAC coordinator can open this. Ask the head to give you the IQAC title." /></>;
   const can = (summary as unknown as Summary).can_edit;
   const tabs = [["naac", "NAAC"], ["nba", "NBA"], ["nirf", "NIRF"], ["outcomes", "Course outcomes"], ["vision", "Vision and mission"], ...(can ? [["settings", "Settings"]] : [])];
   const tab = tabs.some(([k]) => k === sp.tab) ? sp.tab! : "naac";

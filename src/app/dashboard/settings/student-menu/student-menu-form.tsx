@@ -13,7 +13,7 @@ export function StudentMenuForm({ fees, leave, feesModule }: { fees: boolean; le
     <div>
       <fieldset className="kc-sec rounded-[8px] bg-[#f4f4f4] px-5 py-3">
         <legend className="sr-only">Students also see</legend>
-        <Checkbox id="sm-fees" className="flex w-full" label="Fees" help={feesModule ? "What is to be paid, and the receipts." : "Fees are not turned on for this school."} checked={v.fees} disabled={!feesModule} onChange={(e) => draft.set({ ...v, fees: e.target.checked })} />
+        <Checkbox id="sm-fees" className="flex w-full" label="Fees" help={feesModule ? "What is to be paid, and the receipts." : "Fees aren't on for this school"} checked={v.fees} disabled={!feesModule} onChange={(e) => draft.set({ ...v, fees: e.target.checked })} />
         <Checkbox id="sm-leave" className="flex w-full" label="Leave" help="Students can ask for leave themselves." checked={v.leave} onChange={(e) => draft.set({ ...v, leave: e.target.checked })} />
       </fieldset>
       <p className="mt-4">Parents always see both.</p>

@@ -37,13 +37,13 @@ export async function signStudentPhoto(studentId: number, contentType: string): 
 export async function saveStudentPhoto(studentId: number, url: string): Promise<Res> {
   const a = await allowed(studentId);
   if (!a) return { ok: false, error: "Only the office, the principal or the class teacher can set this photo." };
-  if (!urlUnderPrefix(url, await tenantPrefixForSchool(a.schoolId))) return { ok: false, error: "That photo could not be saved." };
+  if (!urlUnderPrefix(url, await tenantPrefixForSchool(a.schoolId))) return { ok: false, error: "Couldn't save the photo" };
   const admin = createAdminClient();
   const { data: cur } = await admin.from("student").select("photo_path").eq("id", studentId).maybeSingle();
   const old = (cur as { photo_path?: string | null } | null)?.photo_path ?? null;
   if (old && old !== url) await deleteObject(old);
   const { error } = await admin.from("student").update({ photo_path: url }).eq("id", studentId);
-  if (error) return { ok: false, error: "That photo could not be saved." };
+  if (error) return { ok: false, error: "Couldn't save the photo" };
   revalidatePath(`/dashboard/students/${studentId}`);
   return { ok: true };
 }

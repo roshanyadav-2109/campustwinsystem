@@ -64,7 +64,7 @@ export function BulkUpload({ sections }: { sections: SectionRef[] }) {
       setExisting(new Set(found.map((a) => a.toUpperCase())));
       setRows(result.rows);
     } catch (e) {
-      setProblem(e instanceof SpreadsheetError ? e.message : "We could not read this file. Check it is an Excel or CSV file.");
+      setProblem(e instanceof SpreadsheetError ? e.message : "Couldn't read this file. Is it an Excel or CSV file?");
     } finally {
       setReading(false);
     }
@@ -94,7 +94,7 @@ export function BulkUpload({ sections }: { sections: SectionRef[] }) {
     void studentsForEdit(sec).then((res) => {
       setFetching(false);
       if (!res.ok) { setProblem(res.error); return; }
-      if (!res.rows.length) { setProblem("There are no current students there."); return; }
+      if (!res.rows.length) { setProblem("There are no current students here"); return; }
       const label = sec ? sections.find((x) => x.id === sec)?.label ?? "class" : "all classes";
       downloadXlsx(`Students ${label}`, [...TEMPLATE_HEADERS], res.rows, "Students");
     });

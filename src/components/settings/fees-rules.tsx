@@ -63,7 +63,7 @@ export function Instalments({ instalments, yearStart, yearName }: { instalments:
           </table>
         </div>
       )}
-      {rows.length > 0 && <p className="mt-4 max-w-[720px]">A fee charged once a year is in the first instalment in full. {started && "An instalment that is billed cannot be changed."}</p>}
+      {rows.length > 0 && <p className="mt-4 max-w-[720px]">A fee charged once a year is in the first instalment in full. {started && "You can't change an instalment once it's billed"}</p>}
       <SaveBar changed={draft.changed} act={act} onUndo={draft.undo} onSave={() => act.run(() => saveInstalments(rows.map((r) => ({ id: r.id, name: r.name, dueDate: r.dueDate, sharePct: Number(r.share) }))), draft.keep, "Instalments saved")} />
       <Notice said={act.said} onClose={act.hush} />
     </div>

@@ -252,7 +252,7 @@ function Rules({ me }: { me: AccessMe }) {
         <SettingRow label="Management can see hidden values" help="Phone, ID, bank and money. Only management can turn this on, and each look is recorded."><LiveSwitch checked={who.reveal_allowed} label="Management can see hidden values" save={flip("reveal_allowed")} /></SettingRow>
       </SettingRows>
       <section>
-        <h2 className="t-h2 mb-4">How long it is kept</h2>
+        <h2 className="t-h2 mb-4">How long we keep it</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Changes and downloads" htmlFor="al-keep-c" hint="At least this long, and always while the person is here and for a year after they leave"><Select id="al-keep-c" value={keep.value.changes} onChange={(e) => keep.set({ ...keep.value, changes: Number(e.target.value) })}>{[12, 24, 36, 60, 84].map((m) => <option key={m} value={m}>{m / 12} year{m > 12 ? "s" : ""}</option>)}</Select></Field>
           <Field label="Sign-ins and pages opened" htmlFor="al-keep-v" hint="Pages opened go after this; sign-ins stay while the person is here and for a year after they leave"><Select id="al-keep-v" value={keep.value.views} onChange={(e) => keep.set({ ...keep.value, views: Number(e.target.value) })}>{[6, 12, 24, 36].map((m) => <option key={m} value={m}>{m < 12 ? `${m} months` : `${m / 12} year${m > 12 ? "s" : ""}`}</option>)}</Select></Field>

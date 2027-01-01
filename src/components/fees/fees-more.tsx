@@ -67,7 +67,7 @@ export function SponsorShares({ shares, invoices }: { shares: SponsorShare[]; in
   if (!shares.length && !open.length) return null;
   return (
     <div className="space-y-6">
-      <p>The part of a bill somebody else pays. Until it is rejected it has no late fee, holds nothing back and is not asked from the family.</p>
+      <p>The part of a bill someone else pays. Unless it&apos;s rejected, there&apos;s no late fee and we won&apos;t ask the family for it.</p>
       {shares.map((s) => (
         <section key={s.id} className="space-y-3 rounded-[8px] bg-panel p-5">
           <h3 className="flex justify-between gap-3 text-[14px] font-semibold"><span>{s.sponsor}</span><span className="tabular-nums">{fmtMoney(s.amount)}</span></h3>

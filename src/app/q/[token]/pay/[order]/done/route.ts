@@ -13,10 +13,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   if (!o || o.token !== token || o.provider !== "razorpay" || !o.provider_order_id) return NextResponse.json({ error: "Unknown payment." }, { status: 404 });
   const b = (await req.json().catch(() => ({}))) as { razorpay_payment_id?: string; razorpay_order_id?: string; razorpay_signature?: string };
   if (!b.razorpay_payment_id || b.razorpay_order_id !== o.provider_order_id || !razorpayPaymentSigned(keys.key_secret, o.provider_order_id, b.razorpay_payment_id, b.razorpay_signature ?? ""))
-    return NextResponse.json({ error: "The payment could not be confirmed." }, { status: 400 });
+    return NextResponse.json({ error: "We couldn't confirm your payment. Please don't pay again until you check with us." }, { status: 400 });
   let pay;
-  try { pay = await capturedPayment(keys, b.razorpay_payment_id); } catch { return NextResponse.json({ error: "Razorpay could not be reached. It will show once Razorpay tells us." }, { status: 502 }); }
-  if (!pay || pay.order_id !== o.provider_order_id) return NextResponse.json({ error: "The payment is not complete yet." }, { status: 409 });
+  try { pay = await capturedPayment(keys, b.razorpay_payment_id); } catch { return NextResponse.json({ error: "We're waiting for Razorpay to confirm. Please don't pay again." }, { status: 502 }); }
+  if (!pay || pay.order_id !== o.provider_order_id) return NextResponse.json({ error: "Your payment isn't complete yet" }, { status: 409 });
   const r = await B.onlineComplete(order, pay.id, pay.amount / 100);
   return r.error ? NextResponse.json({ error: r.error }, { status: 409 }) : NextResponse.json({ ok: true });
 }

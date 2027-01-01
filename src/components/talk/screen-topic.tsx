@@ -49,7 +49,7 @@ export function TopicScreen({ id }: { id: number }) {
   };
 
   const report = (reply: number | null) => {
-    const R = ["It is rude or unkind", "It is spam or an advert", "It shares answers to graded work", "Something else"];
+    const R = ["It's rude or unkind", "It's spam or an ad", "It shares answers to graded work", "Something else"];
     let choice = R[0], more = "";
     layer.open(
       <Modal title="Report this post" foot={<>

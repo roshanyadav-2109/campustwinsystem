@@ -8,7 +8,7 @@ type R = { ok: true; message: string } | { ok: false; error: string };
 async function choose(fn: string, args: Record<string, unknown>, message: string): Promise<R> {
   if (!(await getSession())?.school.higherEd) return { ok: false, error: "This is for colleges and universities." };
   const { error } = await (await createClient()).rpc(fn as never, args as never);
-  if (error) return { ok: false, error: error.message.length < 140 && !/violates|function/i.test(error.message) ? error.message : "It could not be saved. Try again." };
+  if (error) return { ok: false, error: error.message.length < 140 && !/violates|function/i.test(error.message) ? error.message : "Couldn't save it. Try again." };
   revalidatePath("/dashboard/courses");
   return { ok: true, message };
 }

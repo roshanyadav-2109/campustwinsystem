@@ -59,7 +59,7 @@ export async function HeadPanel({ schoolId, money, part, view: View = Figures }:
       ]} />}
       {part !== "figures" && <>
       <Section title="Departments">
-        {s.departments.length === 0 ? <Plain>No departments set up yet.</Plain> : (
+        {s.departments.length === 0 ? <Plain>No departments set up yet</Plain> : (
           <div className="overflow-x-auto"><table className="w-full text-left">
             <thead><tr><th>Department</th><th className="text-right">Students</th><th className="text-right">Students per teacher</th><th>Attendance</th><th className="text-right">Below minimum</th><th className="text-right">Passed</th></tr></thead>
             <tbody>{s.departments.map((d) => (
@@ -216,13 +216,13 @@ export async function DepartmentNumbers({ dean, sections = [] }: { dean: boolean
       {departments.length > 1 && <Row><Tile title="Attendance by department"><BarList label="Attendance this semester by department" max={100}
         items={departments.map((x) => ({ key: x.name, label: x.name, value: x.attendance ?? 0, text: pct(x.attendance) ?? "Not marked", color: x.attendance != null && x.attendance < min ? "var(--k-alert)" : undefined }))} /></Tile></Row>}
       <div className="mb-9">
-        <Records label="Courses" title="Courses" size={8} none="No courses this semester yet."
+        <Records label="Courses" title="Courses" size={8} none="No courses this semester yet"
           right={sections.length > 0 && <PanelButton kind="secondary" size={28} label="Sections" title="Your sections"><ul className="space-y-2">{sections.map((x) => <li key={x}>{x}</li>)}</ul></PanelButton>}
           columns={[{ label: "Course" }, { label: "Attendance", width: "14%", align: "right" }, { label: "Below minimum", width: "14%", align: "right" }, { label: "Passed", width: "14%", align: "right" }, { label: "Syllabus covered", width: "15%", align: "right" }]}
           rows={(s?.courses ?? []).map((c, i) => ({ id: i, name: c.label, cells: [c.label, c.attendance != null ? <Flag key="a" on={c.attendance < min}>{pct(c.attendance)}</Flag> : "Not marked", num(c.short), pct(c.pass_pct) ?? "No results", pct(c.coverage) ?? "Not logged"] }))} />
       </div>
       <div className="mb-9" id="faculty">
-        <Records art="no-staff" label="Teachers" title="Teachers" size={8} none="No teachers allotted yet." right={<Btn size={28} href={`${D}/workload`}>Workload</Btn>}
+        <Records art="no-staff" label="Teachers" title="Teachers" size={8} none="No teachers allotted yet" right={<Btn size={28} href={`${D}/workload`}>Workload</Btn>}
           columns={[{ label: "Teacher", width: "22%" }, { label: "Teaches", wide: true }, { label: "Periods a week", width: "13%", align: "right" }, { label: "Passed", width: "11%", align: "right" }, { label: "Scripts to mark", width: "13%", align: "right" }]}
           rows={faculty.map((f, i) => ({ id: i, name: f.name, cells: [<StaffName key="n" id={faceOf(f.name)} name={f.name} />, <span key="t" className="line-clamp-2" title={teaches(f.name)}>{teaches(f.name)}</span>, f.periods == null ? "" : <Flag key="p" on={f.periods > OVER}>{f.periods}</Flag>, pct(f.pass) ?? "No results", f.scripts == null ? "" : num(f.scripts)],
             body: <Facts facts={[["Teaches", <span key="t" className="block whitespace-pre-line">{twice.has(f.name) ? "Two teachers have this name" : (taught.get(f.name) ?? []).join("\n")}</span>], ["Periods a week", f.periods == null ? null : f.periods > OVER ? `${f.periods}, more than ${OVER}` : String(f.periods)], ["Passed", pct(f.pass)], ["Scripts to mark", f.scripts == null ? null : num(f.scripts)]]} /> }))} />

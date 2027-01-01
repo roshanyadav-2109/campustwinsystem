@@ -33,7 +33,7 @@ export function StudentBoards({ start }: { start: string }) {
   return (
     <div>
       <PageHead title="Course discussion">{board && <PanelButton key={boardKey(board)} label={`Ask in ${board.code}`} icon="plus"><Ask board={board} /></PanelButton>}</PageHead>
-      {!boards ? <Wait>Loading your courses</Wait> : err ? <Note ok={false}>{err}</Note> : !board ? <None>No course boards yet. A board appears for each course you take.</None>
+      {!boards ? <Wait>Loading your courses</Wait> : err ? <Note ok={false}>{err}</Note> : !board ? <None>No course boards yet. You&apos;ll get one for each course you take.</None>
         : <Threads key={boardKey(board)} board={board} boards={boards} choose={setCur} />}
     </div>
   );
@@ -117,7 +117,7 @@ function Ask({ board }: { board: Board }) {
           <ul className="space-y-2">{like.map((x) => <li key={x.id}><button type="button" className="w-full rounded-[8px] bg-panel px-4 py-2.5 text-left hover:bg-[#e9e9e9]" onClick={() => router.push(`${BASE}?thread=${x.id}`)}>{x.title}<span className="block text-[13px]">{x.reply_count} {x.reply_count === 1 ? "reply" : "replies"}{x.answered ? ", answered" : ""}</span></button></li>)}</ul>
         </div>
       )}
-      <Field label="Your question" htmlFor="th-body" hint="One question in a thread. No answers to graded work before it is due."><Textarea id="th-body" rows={8} maxLength={8000} value={body} onChange={(e) => setBody(e.target.value)} /></Field>
+      <Field label="Your question" htmlFor="th-body" hint="Ask one question at a time. Don't share answers to graded work before it's due."><Textarea id="th-body" rows={8} maxLength={8000} value={body} onChange={(e) => setBody(e.target.value)} /></Field>
       <Checkbox label="Only my section" checked={mine} onChange={(e) => setMine(e.target.checked)} />
       <details>
         <summary className="cursor-pointer text-[14px] font-semibold text-ink-900">More</summary>
@@ -146,7 +146,7 @@ export function StudentThread({ id }: { id: number }) {
     setBusy(true); setMsg(null);
     const r = await fn();
     setBusy(false);
-    setMsg(r.ok ? { ok: true, text: done } : { ok: false, text: r.error ?? "That did not work. Try again." });
+    setMsg(r.ok ? { ok: true, text: done } : { ok: false, text: r.error ?? "Something went wrong. Try again." });
     if (r.ok) await reload();
     return r.ok;
   };

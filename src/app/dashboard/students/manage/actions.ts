@@ -58,17 +58,17 @@ async function saveGuardian(supabase: Supa, studentId: number, g: StudentInput["
   if (!fields.full_name) return null;
   if (g.id) {
     const { data, error } = await supabase.from("guardian").update(fields as never).eq("id", g.id).select("id");
-    if (error || !data?.length) return "The parent's details could not be saved.";
+    if (error || !data?.length) return "Couldn't save the parent's details";
     return null;
   }
   const { data: created, error } = await supabase.from("guardian").insert(fields as never).select("id").single();
-  if (error || !created) return "The parent could not be added.";
+  if (error || !created) return "Couldn't add the parent";
   const { error: linkErr } = await supabase
     .from("guardian_student")
     .insert({ guardian_id: created.id, student_id: studentId, is_primary: primary });
   if (linkErr) {
     await supabase.from("guardian").delete().eq("id", created.id);
-    return "The parent could not be added.";
+    return "Couldn't add the parent";
   }
   return null;
 }
@@ -110,7 +110,7 @@ export async function saveStudent(input: StudentInput): Promise<Result> {
         { student_id: input.id, academic_year_id: ctx.yearId, section_id: input.sectionId!, roll_no: roll },
         { onConflict: "student_id,academic_year_id" },
       );
-    if (enrErr) return { ok: false, error: "The details were saved, but the class could not be changed." };
+    if (enrErr) return { ok: false, error: "Details saved, but we couldn't change the class." };
     const gErr = (await saveGuardian(supabase, input.id, input.guardian)) ?? (input.second ? await saveGuardian(supabase, input.id, input.second, !input.guardian.id && !tidy(input.guardian.fullName)) : null);
     if (gErr) return { ok: false, error: gErr };
     refresh();
@@ -230,7 +230,7 @@ const MAX_IMPORT = 2000;
 export async function importStudents(rows: ImportRow[]): Promise<ImportResult> {
   const ctx = await officeContext();
   if ("error" in ctx) return { ok: false, error: ctx.error! };
-  if (!Array.isArray(rows) || !rows.length) return { ok: false, error: "There are no students to import." };
+  if (!Array.isArray(rows) || !rows.length) return { ok: false, error: "There are no students to import" };
   if (rows.length > MAX_IMPORT) return { ok: false, error: `Upload at most ${MAX_IMPORT} students at a time.` };
 
   const supabase = await createClient();
@@ -311,7 +311,7 @@ export async function importStudents(rows: ImportRow[]): Promise<ImportResult> {
         .upsert(recs.slice(i, i + 500) as never, { onConflict: "student_id,academic_year_id" });
       if (error) {
         refresh();
-        return { ok: false, error: "The students were saved, but some could not be put in their class. Upload the file again." };
+        return { ok: false, error: "Students saved, but we couldn't add some to their class. Upload the file again." };
       }
     }
   }
@@ -328,7 +328,7 @@ export async function importStudents(rows: ImportRow[]): Promise<ImportResult> {
     } as never);
     if (error) {
       refresh();
-      return { ok: false, error: "The students were saved, but the parents could not be saved. Upload the file again." };
+      return { ok: false, error: "Students saved, but not their parents. Upload the file again." };
     }
   }
 
@@ -362,7 +362,7 @@ export async function updateStudentDetails(input: StudentInput): Promise<Result>
     return { ok: false, error: "You can only change details of students in your own class." };
   }
 
-  const blocked = "Your changes could not be saved. Ask the office to update these details.";
+  const blocked = "Couldn't save your changes. Ask your office to update these.";
   const { data: s, error } = await supabase
     .from("student")
     .update({
@@ -379,7 +379,7 @@ export async function updateStudentDetails(input: StudentInput): Promise<Result>
   const roll = input.rollNo ? (parseRoll(input.rollNo) as number) : null;
   const { data: e, error: eErr } = await supabase
     .from("student_enrollment").update({ roll_no: roll }).eq("id", enr.id).select("id");
-  if (eErr || !e?.length) return { ok: false, error: "The details were saved, but the roll no could not be changed." };
+  if (eErr || !e?.length) return { ok: false, error: "Details saved, but we couldn't change the roll no." };
 
   const g = input.guardian;
   if (g.id) {
@@ -387,7 +387,7 @@ export async function updateStudentDetails(input: StudentInput): Promise<Result>
     if (gErr) return { ok: false, error: gErr };
   } else if (tidy(g.fullName)) {
     // Adding a brand-new parent record is the office's job.
-    if (!isOffice) return { ok: false, error: "The details were saved. This student has no parent on record yet — ask the office to add one." };
+    if (!isOffice) return { ok: false, error: "Details saved. This student has no parent added yet. Ask the office to add one." };
     const gErr = await saveGuardian(supabase, input.id, g);
     if (gErr) return { ok: false, error: gErr };
   }
@@ -406,7 +406,7 @@ export async function updateStudentDetails(input: StudentInput): Promise<Result>
 export async function importStudentDetails(rows: import("./details-rules").DetailsRow[]): Promise<{ ok: true; updated: number; unknown: string[] } | { ok: false; error: string }> {
   const session = await getSession();
   if (!session?.staffId || !canSetUp(session)) return { ok: false, error: "Only the office, the main admin or the IT coordinator can upload student details." };
-  if (!Array.isArray(rows) || !rows.length) return { ok: false, error: "There are no rows to save." };
+  if (!Array.isArray(rows) || !rows.length) return { ok: false, error: "There's nothing to save" };
   if (rows.length > 3000) return { ok: false, error: "Upload at most 3000 students at a time." };
   if (rows.some((r) => r.errors?.length)) return { ok: false, error: "Some rows have problems. Fix the file and upload it again." };
   const supabase = await createClient();
@@ -435,7 +435,7 @@ export async function importStudentDetails(rows: import("./details-rules").Detai
     for (const recs of groups.values()) {
       for (let i = 0; i < recs.length; i += 500) {
         const { error } = await db.from(table).upsert(recs.slice(i, i + 500) as never, { onConflict: "student_id" });
-        if (error) return error.code === "23505" ? "Two students have the same APAAR ID or PEN." : "Some details could not be saved. Try again.";
+        if (error) return error.code === "23505" ? "Two students have the same APAAR ID or PEN." : "Couldn't save some details. Please try again.";
       }
     }
     return null;
@@ -457,7 +457,7 @@ export async function importStudentDetails(rows: import("./details-rules").Detai
       const gid = primary.get(idByAdm.get(r.admissionNo.trim().toUpperCase())!);
       if (!gid) continue;
       const { error } = await supabase.from("guardian").update(r.guardian as never).eq("id", gid);
-      if (error) return { ok: false, error: "Some parent details could not be saved. Try again." };
+      if (error) return { ok: false, error: "Couldn't save some parent details. Please try again." };
     }
   }
   refresh();

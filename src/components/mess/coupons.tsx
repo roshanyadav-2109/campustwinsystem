@@ -29,7 +29,7 @@ export function MessCoupons({ v }: { v: CouponView }) {
   const closedOn = (d: string) => closures.filter((c) => c.from <= d && c.to >= d);
   if (!coupons.length && !closures.length) {
     return v.scan_accepts === "coupon"
-      ? <p className="text-[14px] text-[var(--ct-muted)]">No meal coupons yet. The mess office makes them.</p>
+      ? <p className="text-[14px] text-[var(--ct-muted)]">No meal coupons yet. Your mess office makes them.</p>
       : null;
   }
   return (

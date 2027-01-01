@@ -67,7 +67,7 @@ export function ProctorPanel({ testId }: { testId: number }) {
   const readLog = (id: number) => void proctorEvents(id).then((events) => setLog({ of: id, events }));
   useEffect(() => { if (attempt) readLog(attempt); }, [attempt]);
   if (v === undefined) return <p role="status">Opening the list</p>;
-  if (!v) return <p>This test is not one you can watch.</p>;
+  if (!v) return <p>You can&apos;t watch this test</p>;
   const { rows, rules: r0 } = v;
   const groups: [string, string, (r: ProctorRow) => boolean][] = [["writing", "Writing now", (r) => r.status === "in_progress"], ["high", "High suspicion", (r) => r.level === "high"], ["review", "To review", (r) => r.level === "review" && !r.reviewed_at],
     ["device", "Second device", (r) => (r.takeovers ?? 0) > 0 || (r.second_tries ?? 0) > 0 || !!r.waiting], ["network", "Outside the network", (r) => r.ip_ok === false], ["silent", "Not seen", (r) => r.status === "in_progress" && !r.online],
@@ -80,7 +80,7 @@ export function ProctorPanel({ testId }: { testId: number }) {
         filters={[{ key: "show", label: "Show", all: `Everyone (${rows.length})`, options: groups.map(([k, l]) => ({ value: k, label: `${l} (${count(k)})` })), test: (r, x) => groups.find((g) => g[0] === x)![2](r) }]}
         right={<PanelButton kind="secondary" label="Rules of this test"><Facts facts={[["Proctored", r0.proctor ? (r0.fullscreen ? "Yes, in full screen" : "Yes") : "No"], ["Allowed networks", r0.allowed_ips.length ? r0.allowed_ips.join(", ") : "Any"], ["Entry closes", r0.late_minutes != null ? `${r0.late_minutes} min after the start` : null],
           ["Review from", `${r0.review} points`], ["High from", `${r0.high} points`], ["Submitted automatically at", r0.end ? `${r0.end} points` : null], ["Results", r0.results_mode === "manual" ? (r0.released_at ? "Released" : "Held") : "Shown at once"]]} />
-          <p className="mt-5">The points add up what the page and the server saw. They point the invigilator to a student; they are not proof. No camera is used, and students cannot remove or lower anything.</p></PanelButton>}
+          <p className="mt-5">Points add up what we noticed during the test. They help you decide whom to check; they aren&apos;t proof. We don&apos;t use the camera, and students can&apos;t change their points.</p></PanelButton>}
         cols={[
           { head: "Student", cell: (r) => <StudentName id={r.student_id} name={r.student_name} />, lead: true }, { head: "Roll", cell: (r) => r.roll_no, align: "r", width: "7%" }, { head: "Status", cell: (r) => <Status r={r} />, width: "17%" },
           { head: "Suspicion", cell: (r) => (r.suspicion == null || !r.level ? "" : r.level === "high" || (r.level === "review" && !r.reviewed_at) ? <State kind="act" word={`${r.suspicion}, ${r.level === "high" ? "high" : "review"}`} /> : r.suspicion), align: "r", width: "13%" },
@@ -159,14 +159,14 @@ export function ProctorSettings({ r, set, survey }: { r: RulesDraft; set: (r: Ru
       <Fld label="Nobody starts later than" hint="Minutes after opening. Empty: any time" htmlFor="ru-late"><Input id="ru-late" inputMode="numeric" value={r.late_minutes} onChange={(e) => set({ ...r, late_minutes: e.target.value })} /></Fld>
       <Checkbox label="Proctor this test" help="No camera. Window switches, copy and paste, the network and the device are recorded, one device at a time, and invigilators watch live." checked={r.proctor} onChange={(e) => set({ ...r, proctor: e.target.checked })} />
       {r.proctor && <>
-        <Checkbox label="Full screen only" help="Questions are hidden outside it. iPhones and iPads cannot take such a test." checked={r.require_fullscreen} onChange={(e) => set({ ...r, require_fullscreen: e.target.checked })} />
+        <Checkbox label="Full screen only" help="We hide the questions outside full screen. iPhones and iPads can't take this test." checked={r.require_fullscreen} onChange={(e) => set({ ...r, require_fullscreen: e.target.checked })} />
         <div className="grid grid-cols-3 gap-3">
           <Fld label="Review from" htmlFor="ru-rev"><Input id="ru-rev" inputMode="numeric" value={r.susp_review} onChange={(e) => set({ ...r, susp_review: e.target.value })} /></Fld>
           <Fld label="High from" htmlFor="ru-high"><Input id="ru-high" inputMode="numeric" value={r.susp_high} onChange={(e) => set({ ...r, susp_high: e.target.value })} /></Fld>
           <Fld label="Submit at" htmlFor="ru-end"><Input id="ru-end" inputMode="numeric" placeholder="Never" value={r.susp_end} onChange={(e) => set({ ...r, susp_end: e.target.value })} /></Fld>
         </div>
         <details><summary className="cursor-pointer font-semibold">How points are counted</summary>
-          <table className="kc-table mt-3 w-full"><tbody>{([["Outside the allowed network", "10"], ["Second device in the same room", "5"], ["Second device nearby", "10"], ["Second device far away", "20"], ["Moved during the test", "10"], ["Location does not match the network", "5"], ["Left the page or full screen", "3"], ["Paste", "3"],
+          <table className="kc-table mt-3 w-full"><tbody>{([["Outside the allowed network", "10"], ["Second device in the same room", "5"], ["Second device nearby", "10"], ["Second device far away", "20"], ["Moved during the test", "10"], ["Location doesn't match the network", "5"], ["Left the page or full screen", "3"], ["Paste", "3"],
             ["Copy", "2"], ["Network changed", "2"], ["Unregistered device", "2"], ["Silent over 2½ minutes", "2"], ["Window lost focus, right click, rough location", "1"]] as const).map(([a, b]) => <tr key={a}><th scope="row" className="font-normal">{a}</th><td className="text-right tabular-nums">{b}</td></tr>)}</tbody></table></details>
       </>}
       <Fld label="Allowed networks" hint="One in each line, like 10.20.0.0/16. Empty: any network" htmlFor="ru-ips"><Textarea id="ru-ips" rows={2} value={r.allowed_ips} onChange={(e) => set({ ...r, allowed_ips: e.target.value })} /></Fld>

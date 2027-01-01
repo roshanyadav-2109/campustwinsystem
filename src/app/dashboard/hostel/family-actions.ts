@@ -43,7 +43,7 @@ const CATS = ["room", "electrical", "plumbing", "cleaning", "furniture", "intern
 export async function raiseComplaint(studentId: number, kind: string, category: string, title: string, detail: string): Promise<R> {
   if (!isId(studentId)) return { ok: false, error: "Choose the student." };
   if (!["complaint", "room_change"].includes(kind)) return { ok: false, error: "Choose a complaint or a room change." };
-  if (!CATS.includes(category)) return { ok: false, error: "Choose what it is about." };
+  if (!CATS.includes(category)) return { ok: false, error: "Choose what it's about" };
   if (String(title ?? "").trim().length < 3) return { ok: false, error: "Give a short title." };
   return rpc("ops_hostel_complaint_raise", {
     p_kind: kind, p_category: category, p_title: String(title).trim().slice(0, 120), p_detail: String(detail ?? "").trim().slice(0, 1000) || null,
@@ -57,7 +57,7 @@ export async function askToJoinMess(studentId: number, messId: number, from: str
   if (!isDay(from)) return { ok: false, error: "Choose the start date." };
   if (!Number.isInteger(meals) || meals < 1 || meals > 15) return { ok: false, error: "Choose the meals." };
   return rpc("mess_join_request", { p_student: studentId, p_mess: messId, p_from: from, p_meals: meals, p_note: String(note ?? "").trim().slice(0, 300) || null },
-    "Sent to the mess. You will be told when it is decided.", "Couldn't send the request.");
+    "Sent to the mess! We'll let you know once they decide.", "Couldn't send the request.");
 }
 export const cancelJoinMess = async (id: number): Promise<R> =>
   isId(id) ? rpc("mess_join_cancel", { p_id: id }, "Request cancelled.", "Couldn't cancel.") : { ok: false, error: "Not found." };

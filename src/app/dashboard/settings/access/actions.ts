@@ -61,7 +61,7 @@ async function emailTakenBy(supabase: Awaited<ReturnType<typeof createClient>>, 
 export async function giveAccess(input: GiveAccessInput): Promise<Result> {
   if (!(await officeOnly())) return { ok: false, error: await hw("Only the school office can give access.") };
   const email = input.email.trim().toLowerCase();
-  if (!EMAIL_OK.test(email)) return { ok: false, error: "Please type a proper email address, like name@gmail.com." };
+  if (!EMAIL_OK.test(email)) return { ok: false, error: "Enter a valid email, like name@gmail.com" };
   const phone = input.phone.replace(/\s+/g, " ").trim();
   const badPhone = phoneProblem(phone);
   if (badPhone) return { ok: false, error: badPhone };
@@ -83,15 +83,15 @@ export async function giveAccess(input: GiveAccessInput): Promise<Result> {
       const { error } = await supabase.from("staff").update({ email, role: role as never, ...withPhone }).eq("id", staffId);
       if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Couldn't save. Try again; if it keeps failing, ask your office (see Who to contact)." };
     } else {
-      if (!name) return { ok: false, error: "Please type the person's full name." };
-      if (!isGender(input.gender)) return { ok: false, error: "Please choose the person's gender." };
+      if (!name) return { ok: false, error: "Enter the person's full name" };
+      if (!isGender(input.gender)) return { ok: false, error: "Choose the person's gender" };
       const { data, error } = await supabase.from("staff").insert({ full_name: name, gender: input.gender, email, role: role as never, ...withPhone } as never).select("id").single();
       if (error || !data) return { ok: false, error: error?.code === "P0001" ? error.message : "Couldn't save. Try again; if it keeps failing, ask your office (see Who to contact)." };
       staffId = data.id;
     }
     if (input.dashboard === "class_teacher" && input.sectionId) {
       const ct = await setClassTeacher({ sectionId: input.sectionId, staffId });
-      if (!ct.ok) { refresh(); return { ok: false, error: `Access was given, but they could not be made class teacher: ${ct.error}` }; }
+      if (!ct.ok) { refresh(); return { ok: false, error: `Access given, but we couldn't make them class teacher: ${ct.error}` }; }
     }
     refresh();
     return { ok: true };
@@ -99,13 +99,13 @@ export async function giveAccess(input: GiveAccessInput): Promise<Result> {
 
   // Parent: a new parent record linked to their children, or the email on an existing parent.
   if (input.dashboard === "guardian") {
-    if (!input.studentIds.length) return { ok: false, error: "Please choose their child (or children)." };
+    if (!input.studentIds.length) return { ok: false, error: "Choose their child (or children)" };
     let guardianId = input.guardianId;
     if (guardianId) {
       const { error } = await supabase.from("guardian").update({ email, ...withPhone }).eq("id", guardianId);
       if (error) return { ok: false, error: "Couldn't save. Try again; if it keeps failing, ask your office (see Who to contact)." };
     } else {
-      if (!name) return { ok: false, error: "Please type the parent's full name." };
+      if (!name) return { ok: false, error: "Enter the parent's full name" };
       const { data, error } = await supabase.from("guardian")
         .insert({ full_name: name, email, relation: input.relation.trim() || null, ...withPhone }).select("id").single();
       if (error || !data) return { ok: false, error: "Couldn't save. Try again; if it keeps failing, ask your office (see Who to contact)." };
@@ -118,7 +118,7 @@ export async function giveAccess(input: GiveAccessInput): Promise<Result> {
       .map((student_id) => ({ guardian_id: guardianId!, student_id, is_primary: !hasParent.has(student_id) }));
     if (add.length) {
       const { error } = await supabase.from("guardian_student").insert(add);
-      if (error) { refresh(); return { ok: false, error: "The parent was saved, but could not be linked to every child. Please try again." }; }
+      if (error) { refresh(); return { ok: false, error: "Parent saved, but we couldn't link every child. Please try again." }; }
     }
     refresh();
     return { ok: true };
@@ -127,14 +127,14 @@ export async function giveAccess(input: GiveAccessInput): Promise<Result> {
   // Student: the email goes on their own record.
   if (input.dashboard === "student") {
     const id = input.studentIds[0];
-    if (!id) return { ok: false, error: "Please choose the student." };
+    if (!id) return { ok: false, error: "Choose the student" };
     const { data, error } = await supabase.from("student").update({ email, ...withPhone }).eq("id", id).select("id");
     if (error || !data?.length) return { ok: false, error: "Couldn't save. Try again; if it keeps failing, ask your office (see Who to contact)." };
     refresh();
     return { ok: true };
   }
 
-  return { ok: false, error: "Please choose a dashboard." };
+  return { ok: false, error: "Choose a dashboard" };
 }
 
 // Taking access away = taking the email off the record. A Google login stops
@@ -204,7 +204,7 @@ export async function saveSignInDomains(raw: string): Promise<Result> {
   if (bad) return { ok: false, error: `"${bad}" is not an email domain. Write it like college.edu.in` };
   const { createAdminClient } = await import("@/lib/supabase/admin");
   const { error } = await createAdminClient().from("school").update({ allowed_email_domains: domains.length ? domains : null } as never).eq("id", session.schoolId);
-  if (error) return { ok: false, error: "That could not be saved. Please try again." };
+  if (error) return { ok: false, error: "Couldn't save that. Please try again." };
   revalidatePath("/dashboard/settings/access");
   return { ok: true, message: domains.length ? `Only ${domains.map((d) => `@${d}`).join(", ")} emails can sign in now.` : "Any email on a record can sign in." };
 }

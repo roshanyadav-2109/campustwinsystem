@@ -66,7 +66,7 @@ function General({ s, act, reload }: Part) {
         <Field label="Colour at the top" htmlFor="tk-color" hint="Empty: the colour of your institution.">
           <span className="flex items-center gap-2"><input type="color" aria-label="Pick a colour" className="size-10 shrink-0" value={/^#[0-9A-Fa-f]{6}$/.test(v.color) ? v.color : "#2a5ee0"} onChange={(e) => draft.set({ ...v, color: e.target.value })} /><Input id="tk-color" value={v.color} placeholder="#2a5ee0" onChange={(e) => draft.set({ ...v, color: e.target.value })} /></span>
         </Field>
-        <Field label="Hours in which a post can be edited" htmlFor="tk-hours" hint="By its writer. Moderators always can."><Input id="tk-hours" type="number" min={0} max={720} value={v.hours} onChange={(e) => draft.set({ ...v, hours: e.target.value })} /></Field>
+        <Field label="Hours people can edit a post" htmlFor="tk-hours" hint="By its writer. Moderators always can."><Input id="tk-hours" type="number" min={0} max={720} value={v.hours} onChange={(e) => draft.set({ ...v, hours: e.target.value })} /></Field>
       </FormGroup>
       <SaveBar changed={draft.changed} act={act} onUndo={draft.undo} onSave={() => act.run(() => send(v, now), () => { draft.keep(); void reload(); }, moved ? `Saved. The new address works within a minute: https://${v.host.trim()}.campustwin.org` : "Saved")} />
     </>
@@ -75,7 +75,7 @@ function General({ s, act, reload }: Part) {
 
 function Categories({ s, act, reload }: Part) {
   return (
-    <Records label="Categories" none="No categories yet." onOpen={() => act.setProblem(null)}
+    <Records label="Categories" none="No categories yet" onOpen={() => act.setProblem(null)}
       right={<PanelButton label="Add a category" icon="plus"><CategoryForm act={act} reload={reload} next={(s.categories.at(-1)?.sort ?? 100) + 10} /></PanelButton>}
       columns={[{ label: "Category", width: "36%" }, { label: "Who posts" }, { label: "Has an accepted answer", align: "center", wide: true }, { label: "Posts", align: "right" }, { label: "Status" }]}
       rows={s.categories.map((c) => ({ id: c.id, name: c.name, cells: [c.name, c.staff_only ? "Staff and moderators" : "Everyone", c.answers ? <State key="a" kind="ok" word="Yes" /> : null, c.threads, c.archived ? "Closed" : "Open"], body: <CategoryForm c={c} act={act} reload={reload} next={c.sort} /> }))} />
@@ -91,7 +91,7 @@ function CategoryForm({ c, act, reload, next }: { c?: Settings["categories"][num
       <Field label="Name" htmlFor="cat-name"><Input id="cat-name" required value={f.name} maxLength={40} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
       <Field label="Place in the list" htmlFor="cat-sort" hint="Smaller numbers come first."><Input id="cat-sort" inputMode="numeric" value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value.replace(/[^\d]/g, "").slice(0, 4) })} /></Field>
       <Checkbox className="flex" label="Only staff and moderators post here" checked={f.staffOnly} onChange={(e) => setF({ ...f, staffOnly: e.target.checked })} />
-      <Checkbox className="flex" label="One reply can be marked as the answer" checked={f.answers} onChange={(e) => setF({ ...f, answers: e.target.checked })} />
+      <Checkbox className="flex" label="Mark one reply as the answer" checked={f.answers} onChange={(e) => setF({ ...f, answers: e.target.checked })} />
     </PanelForm>
   );
 }

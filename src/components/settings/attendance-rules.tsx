@@ -57,7 +57,7 @@ function Everyone({ act, initial, canEdit, hasSemester, labels, condonationFee }
       if (v.fee === draft.base.fee) return r;
       const f = await saveCondonationFee(v.fee);
       if (!f.ok) router.refresh(); // the rules are saved, the fee is not: read again, so only the fee is still to save
-      return f.ok ? f : { ok: false, error: `The rules are saved, the fee is not. ${f.error}` };
+      return f.ok ? f : { ok: false, error: `Rules saved, but not the fee. ${f.error}` };
     }
     return saveCondonationFee(v.fee);
   };

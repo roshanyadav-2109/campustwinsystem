@@ -32,7 +32,7 @@ export function ConvocationPanel({ convocations, batches, admin, head }: { convo
   const print = async (list: DegreeCert[], duplicate?: number) => {
     setPrinting(true);
     try { const p = await degreePrint(); if (p) await downloadDegrees(list, { ...p, duplicate, filename: list.length === 1 ? `${list[0].number} ${list[0].snapshot.name}` : `Degree certificates ${conv?.title ?? ""}` }); }
-    catch { setMsg({ ok: false, text: "The certificates could not be made. Try again." }); }
+    catch { setMsg({ ok: false, text: "Couldn't make the certificates. Try again." }); }
     finally { setPrinting(false); }
   };
   const rows = data?.rows ?? [], draft = conv?.status === "draft", final = conv?.status === "final";
@@ -115,7 +115,7 @@ function Certificate({ cert, admin, print }: { cert: DegreeCert; admin: boolean;
   const [reason, setReason] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
   const duplicate = async () => {
     setBusy(true); setError(null);
-    const r = await duplicateDegree(cert.id, reason).catch(() => ({ ok: false as const, error: "That did not go through. Try again." }));
+    const r = await duplicateDegree(cert.id, reason).catch(() => ({ ok: false as const, error: "Something went wrong. Please try again." }));
     if (r.ok) { setReason(""); await print([cert], r.copy); } else setError(r.error);
     setBusy(false);
   };

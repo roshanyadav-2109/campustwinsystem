@@ -20,7 +20,7 @@ export default async function PurchaseRequestPage({ params }: { params: Promise<
   const n = Number(id);
   if (Number.isInteger(n) && n > 0) sendToOps(session, "inventory", `/inventory/requests/${n}`);
   const page = session.staffId && Number.isInteger(n) && n > 0 ? await getRequestPage(n, session.staffId) : null;
-  if (!page) return <NoRequest title="This request could not be found." back />;
+  if (!page) return <NoRequest title="We couldn't find that request" back />;
   const { request: r, lines, steps, poNo } = page;
   const [departments, items] = await Promise.all([r.status === "draft" ? getDepartments() : Promise.resolve([]), r.status === "draft" ? getItems() : Promise.resolve([])]);
   const titles = Object.fromEntries(steps.map((s) => [s.level, s.title]));

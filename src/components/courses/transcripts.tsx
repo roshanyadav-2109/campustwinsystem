@@ -117,7 +117,7 @@ function IssuedPanel({ t, signers, verifyBase }: { t: Issued } & Print) {
       <FactsTable facts={[["Admission no", t.student?.admission_no], ["Transcript no", t.serial], ["CGPA", t.cgpa], ["Issued on", day(t.issued_at)], ["Withdrawn on", t.revoked_at && day(t.revoked_at)], ["Status", t.revoked_at ? <Chip key="s">Withdrawn</Chip> : <Chip key="s" tone="ok">Valid</Chip>]]} />
       {!t.revoked_at && <div className="flex gap-2"><Btn kind="primary" icon="download-simple" disabled={pending} onClick={reprint}>{pending ? "Preparing…" : "Reprint"}</Btn><Btn disabled={pending} onClick={() => { setMsg(null); setAsking(true); }}>Withdraw</Btn></div>}
       {!asking && note}
-      <ConfirmDialog open={asking} onClose={() => setAsking(false)} busy={pending} error={msg && !msg.ok ? msg.text : null} title={`Withdraw transcript ${t.serial ?? ""}?`} confirm="Withdraw" onConfirm={() => run(() => revokeTranscript(t.id), () => setAsking(false))}>Its QR check will say it is not valid.</ConfirmDialog>
+      <ConfirmDialog open={asking} onClose={() => setAsking(false)} busy={pending} error={msg && !msg.ok ? msg.text : null} title={`Withdraw transcript ${t.serial ?? ""}?`} confirm="Withdraw" onConfirm={() => run(() => revokeTranscript(t.id), () => setAsking(false))}>Anyone who scans its QR will see it isn&apos;t valid.</ConfirmDialog>
     </div>
   );
 }

@@ -131,7 +131,7 @@ export function viewOf(section: OverviewSection, d: D): SectionView {
           { label: "Past SLA", value: num(d.overdue), ...(Number(d.overdue) > 0 ? { tone: "warn" as Tone, status: "Past SLA" } : { tone: "ok" as Tone, status: "On time" }) },
         ],
         meters: (d.by_inbox ?? []).length ? { title: "Open by product inbox", rows: (d.by_inbox as D[]).map((b) => ({ label: PRODUCT_NAME[b.product] ?? b.product, value: Number(b.open), text: `${num(b.open)}${Number(b.overdue) ? `, ${num(b.overdue)} past SLA` : ""}` })) } : undefined,
-        note: "Confidential, anonymous, committee and grievance cases are not counted here.",
+        note: "We don't count confidential, anonymous, committee and grievance cases here.",
       };
     case "placement": {
       const [cur, prev] = (d.seasons ?? []) as D[];

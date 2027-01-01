@@ -90,7 +90,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
       </FilterBar>
       {q && (
         <div className="mb-9">
-          <Records art="no-results" label="Students found" title="Students found" none="No student found that you can open."
+          <Records art="no-results" label="Students found" title="Students found" none="We couldn't find that student in your classes"
             columns={[{ label: "Student", width: "50%" }, { label: "Admission number" }]}
             rows={students.map((x) => ({ id: x.id, name: x.full_name, cells: [<span key="n" className="flex items-center gap-3"><Face name={x.full_name} photo={x.photo_path} gender={x.gender} size={28} />{x.full_name}</span>, x.admission_no], href: `/dashboard/portfolio?student=${x.id}` }))} />
         </div>

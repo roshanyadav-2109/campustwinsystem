@@ -36,7 +36,7 @@ export async function copyLoads(yearId: number, fromClass: number, toClasses: nu
   const db = await untyped();
   const { data } = await db.schema("acad" as never).from("timetable_load" as never).select("subject_id, periods, double_period, max_per_day, room").eq("academic_year_id", yearId).eq("class_id", fromClass);
   const src = (data ?? []) as unknown as { subject_id: number; periods: number; double_period: boolean; max_per_day: number | null; room: string | null }[];
-  if (!src.length) return { ok: false, error: "That class has no periods set yet." };
+  if (!src.length) return { ok: false, error: "This class has no periods yet" };
   let n = 0;
   for (const c of toClasses.filter((x) => x !== fromClass)) {
     // only subjects the class actually has

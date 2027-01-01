@@ -56,7 +56,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: SP }
     const sid = session.studentId;
     const { data: mine } = await supabase.rpc("student_semester" as never, { p_student: sid, p_semester: s.id } as never);
     const st = ((mine ?? []) as unknown as { programme_id: number; semester_no: number }[])[0];
-    if (!st) return (<div><PageHead title="Courses" /><p>Your programme is not set up yet. Ask the office to add you to one.</p></div>);
+    if (!st) return (<div><PageHead title="Courses" /><p>You&apos;re not in a programme yet. Ask your office to add you.</p></div>);
     const acad = () => supabase.schema("acad" as never);
     const [pcs, regs, { data: regData }, { data: spec }, { data: lang }] = await Promise.all([
       acad().from("programme_course" as never).select("id, elective_group, seat_limit, course:course_id(id, code, name, kind, credits, shared_seat_limit)").eq("programme_id", st.programme_id).eq("semester_no", st.semester_no),

@@ -25,7 +25,7 @@ const when = (at: string) => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/
 
 async function Overview() {
   const ov = await getManagementOverview();
-  if (!ov) return <Row><Tile title="Overview"><Plain>This could not be loaded. Try again in a minute.</Plain></Tile></Row>;
+  if (!ov) return <Row><Tile title="Overview"><Plain>Couldn&apos;t load that. Try again in a minute.</Plain></Tile></Row>;
   const { fees, results } = ov, a = fees.ageing, att = ov.attendance_30d;
   const overdue = Number(a.d0_30) + Number(a.d31_60) + Number(a.d61_90) + Number(a.d90_plus);
   const paid = fees.billed_year > 0 ? Math.round((100 * fees.collected_year) / fees.billed_year) : null;

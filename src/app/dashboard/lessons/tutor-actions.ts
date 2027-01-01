@@ -12,7 +12,7 @@ const said = (e: { message: string; code?: string } | null, f: string) => (e?.co
 const TYPES: Record<string, string> = { "application/pdf": "pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx", "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx", "image/jpeg": "jpg", "image/png": "png" };
 const WHY: Record<string, string> = { locked: "The file has a password", empty: "There are no words in it", big: "The file is too big inside", slow: "It took too long to read" };
 async function open() { const s = await getSession(); return s && (await callOn(s)) ? await createClient() : null; }
-const OFF = { ok: false as const, error: "Voice call is not on here." };
+const OFF = { ok: false as const, error: "Voice calls aren't on here" };
 
 export async function studyList(sectionId: number, subjectId: number): Promise<R<{ list: Source[] }>> {
   const db = await open(); if (!db) return OFF;
@@ -48,7 +48,7 @@ export async function readStudy(id: number): Promise<R> {
   const { data } = await db.rpc("tutor_to_read" as never, { p_id: id } as never), t = data as unknown as { kind: string; key: string | null } | null;
   if (!t || t.kind !== "file" || !t.key) return { ok: false, error: "Not available." };
   const { fileStore } = await import("@/lib/files/store"), file = await (await fileStore("private"))?.get(t.key), kind = t.key.split(".").pop()!;
-  if (!file) return { ok: false, error: "The file was not found. Add it again." };
+  if (!file) return { ok: false, error: "We couldn't find that file. Please add it again." };
   const r = await readFile(kind, file.size, file.body).catch(() => ({ error: "busy" }) as Awaited<ReturnType<typeof readFile>>);
   if (r.error === "busy" || r.error === "refused") return { ok: false, error: "Our reader is busy. Try again in a minute." };
   const { error } = await (createAdminClient() as unknown as typeof db).rpc("tutor_save" as never, { p_id: id, p_pieces: r.error ? [] : withSounds(r.pieces ?? []), p_pages: r.pages ?? null, p_error: r.error ? WHY[r.error] ?? "The file could not be read" : null } as never);

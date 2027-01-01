@@ -35,7 +35,7 @@ export function SignInTools({ kind, id, name, via = "school" }: { kind: Kind; id
         <Btn size={28} disabled={busy} onClick={() => setAsking(true)}>Lost phone or fingerprint</Btn>
       </div>
       {link && <div className="mt-4 space-y-2"><CopyLine value={link} label={`PIN link for ${name}`} /><p className="text-[12.5px]">Give it to {name} yourself; nothing is emailed. It works once, for 24 hours. They choose a 6-digit PIN with it (it also resets a forgotten PIN).</p></div>}
-      {devices && (devices.length === 0 ? <p className="mt-4">No device has signed in yet.</p> : (
+      {devices && (devices.length === 0 ? <p className="mt-4">No one has signed in yet</p> : (
         <ul className="mt-4 grid gap-2">
           {devices.map((d) => (
             <li key={d.id} className="kc-sec rounded-[8px] bg-[#f4f4f4] p-4">

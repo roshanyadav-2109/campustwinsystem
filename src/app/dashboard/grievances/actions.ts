@@ -36,7 +36,7 @@ export async function fileGrievance(_: GrievanceResult, f: FormData): Promise<Gr
       answers: answersFrom(f), anonymous, student_id: anonymous ? null : child,
     },
   } as never);
-  if (error) return { error: error.message && error.message.length < 200 ? error.message : "That did not work. Please try again." };
+  if (error) return { error: error.message && error.message.length < 200 ? error.message : "Something went wrong. Please try again." };
   const d = (data ?? {}) as { ref?: string; token?: string | null; anonymous?: boolean };
   revalidatePath("/dashboard/grievances");
   if (d.anonymous) {
@@ -50,7 +50,7 @@ export async function replyGrievance(_: GrievanceResult, f: FormData): Promise<G
   const supabase = await createClient();
   const ref = String(f.get("ref") ?? "").slice(0, 40);
   const { data, error } = await supabase.rpc("grievance_reply" as never, { p_ref: ref, p_body: String(f.get("body") ?? "") } as never);
-  if (error) return { error: "That did not work. Please try again." };
+  if (error) return { error: "Something went wrong. Please try again." };
   if (data) return { error: String(data) };
   revalidatePath(`/dashboard/grievances/${encodeURIComponent(ref)}`);
   return { ok: "Sent" };

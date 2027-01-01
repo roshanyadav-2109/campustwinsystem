@@ -39,7 +39,7 @@ function step(a: App): [number, string] {
 }
 
 export function HostelBooking({ studentId, view, isParent }: { studentId: number; view: BookingView; isParent: boolean }) {
-  if (!view.on) return <None>Hostel booking is not used here. Ask the hostel office for a room.</None>;
+  if (!view.on) return <None>You can&apos;t book a hostel room here. Please ask the hostel office.</None>;
   if (!view.windows.length && !view.apps.length) return <None>No hostel booking is open now. The hostel office opens booking before each session.</None>;
   return (
     <div className="space-y-9">

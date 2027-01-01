@@ -60,8 +60,8 @@ export function CutOffs({ semesterId }: { semesterId: number }) {
       <div><Btn icon="arrow-left" onClick={() => { setNow(null); setProblem(null); }}>All courses</Btn></div>
       <div><h3 className="font-semibold">{now.name}</h3><p>{now.code}, {now.scheme}</p></div>
       {!marks && !problem && <p>Reading the marks</p>}
-      {marks && marks.missing > 0 && <Note ok={false}>{`Marks are missing for ${marks.missing} students. The cut-offs can be fixed once they are in.`}</Note>}
-      {marks && !marks.missing && !p.length && <p>Nobody passed this course, so there is nothing to grade.</p>}
+      {marks && marks.missing > 0 && <Note ok={false}>{`${marks.missing} students still need marks. Add them, then set the cut-offs.`}</Note>}
+      {marks && !marks.missing && !p.length && <p>No one passed this course, so there&apos;s nothing to grade.</p>}
       {marks && p.length > 0 && <>
         <Columns label="Students by total marks" items={bands.map((b) => ({ key: String(b), label: `${b}`, value: p.filter((x) => x >= b && (x < b + 5 || (b + 5 >= 100 && x >= 100))).length }))} values height={150} />
         <p>{p.length} passed with an average of {r1(mean)}%, and most are within {r1(sd)} of it. {marks.failed ? `${marks.failed} did not pass.` : ""}</p>

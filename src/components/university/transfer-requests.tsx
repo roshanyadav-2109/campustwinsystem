@@ -62,7 +62,7 @@ export function TransferRequests({ rows, campuses, university }: { rows: Transfe
                   {t && Number(t.credits) !== Number(x.credits) && <p className="mt-2"><span className="text-down">{t.credits}</span> credits there</p>}</li>); })}</ul></section>
             <PickOne label="Section at the new campus" placeholder="Class or section" options={data.sections.map((s) => ({ value: String(s.id), label: s.label }))} value={sec} onChange={setSec} />
             <Fld label="Note" hint="Needed to decline" htmlFor="tq-n"><Input id="tq-n" value={note} onChange={(e) => setNote(e.target.value)} /></Fld>
-            <Checkbox label="Approve even if some results are not carried" checked={partial} onChange={(e) => setPartial(e.target.checked)} />
+            <Checkbox label="Approve even if some results don't move" checked={partial} onChange={(e) => setPartial(e.target.checked)} />
           </>}
           {problem && <Note ok={false}>{problem}</Note>}
         </div>}

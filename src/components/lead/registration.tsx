@@ -75,7 +75,7 @@ export function RegistrationDesk({ semesterId, sections, runs, override = false 
       <Figures items={[{ title: "Waiting for approval", value: num(sum("registered")), bad: sum("registered") > 0 }, { title: "Approved", value: num(sum("approved")), word: `/${num(sum("total"))}`, graph: <Bar pct={sum("total") ? (100 * sum("approved")) / sum("total") : 0} label={`${sum("approved")} of ${sum("total")} approved`} /> },
         { title: "Not registered", value: num(sum("open")) }, { title: "On hold", value: num(sum("held")), bad: sum("held") > 0 }]} />
       {problem && !now && <div className="mb-4"><Note ok={false}>{problem}</Note></div>}
-      {!data || data.sec !== sec ? <>{bar}<p role="status">Opening the section</p></> : data.failed ? <Note ok={false}>The list could not be loaded. Refresh the page.</Note> : (
+      {!data || data.sec !== sec ? <>{bar}<p role="status">Opening the section</p></> : data.failed ? <Note ok={false}>Couldn&apos;t load the list. Refresh the page.</Note> : (
         <>
           {rows.length > 0 && !shown.length ? <>{bar}<p>Nobody here.</p></> : <Records art="no-students" title="Slips" rows={shown} rowKey={(r) => String(r.student_id)} name={(r) => r.student_name} none="No students in this section" page={60} open={open} onOpen={setOpen} tick={{ can, on, set: setOn }} bar={bar}
             cols={[{ head: "Student", cell: (r) => <StudentName id={r.student_id} name={r.student_name} />, lead: true }, { head: "Admission no.", cell: (r) => r.admission_no, width: "16%" }, { head: "Status", cell: (r) => (r.status === "approved" ? <State kind="ok" word="Approved" /> : <State kind="word" word={WORD[r.status] ?? r.status} />), width: "13%" },
@@ -221,7 +221,7 @@ function OverrideLog({ semesterId }: { semesterId: number }) {
     void (createClient().rpc("registration_override_log" as never, { p_semester: semesterId } as never) as unknown as Promise<{ data: OverrideRow[] | null; error: { message: string } | null }>).then(({ data, error }) => setLog(error ? null : data ?? []));
   }, [semesterId]);
   if (log === undefined) return <p role="status">Opening the list</p>;
-  if (!log) return <Note ok={false}>The overrides could not be loaded. Refresh the page.</Note>;
+  if (!log) return <Note ok={false}>Couldn&apos;t load the overrides. Refresh the page.</Note>;
   if (!log.length) return <p>None yet.</p>;
   return <ul className="space-y-3">{log.map((l) => <li key={l.id} className="rounded-[8px] bg-panel p-4"><b className="font-semibold">{l.student_name} {l.admission_no}</b><p>{l.course}</p><p>{KIND[l.kind] ?? l.kind}{l.label ? ` ${l.label}` : ""}: {l.reason}</p><p>{day(l.created_at)}{l.by_name ? `, ${l.by_name}` : ""}</p></li>)}</ul>;
 }
@@ -267,7 +267,7 @@ function Record() {
   const box = (k: Exclude<keyof typeof blank, "platform">, label: string, rest: React.ComponentProps<typeof Input> = {}) => <Fld label={label} htmlFor={`xc-${k}`}><Input id={`xc-${k}`} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...rest} /></Fld>;
   return (
     <form noValidate className="space-y-5" onSubmit={(e) => { e.preventDefault(); run(() => recordExternalCreditFor(f.adm, { ...f, fileKey: null }), () => setF(blank)); }}>
-      <p>For a certificate you have seen yourself.</p>
+      <p>For a certificate you&apos;ve seen yourself</p>
       {box("adm", "Admission number", { required: true })}
       {box("courseName", "Course name", { required: true })}
       <div className="grid grid-cols-2 gap-4">
@@ -353,7 +353,7 @@ function Read<T>({ load, children }: { load: () => Promise<T>; children: (d: T) 
   const [failed, setFailed] = useState(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { let live = true; load().then((d) => { if (live) setData(d); }, () => { if (live) setFailed(true); }); return () => { live = false; }; }, []);
-  return failed ? <Note ok={false}>It could not be loaded. Refresh the page.</Note> : data == null ? <p role="status">Opening the report</p> : <>{children(data)}</>;
+  return failed ? <Note ok={false}>Couldn&apos;t load it. Refresh the page.</Note> : data == null ? <p role="status">Opening the report</p> : <>{children(data)}</>;
 }
 async function loadChanges(semesterId: number): Promise<ChangeRow[]> {
   const { data, error } = await createClient().rpc("course_changes_list" as never, { p_semester: semesterId } as never);

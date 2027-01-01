@@ -172,7 +172,7 @@ export function Composer({ room = null, placeholder = "Write a reply. Type @ to 
       localStorage.setItem("talk.mic", "1");
       setMicAsk(false); setVoice(null);
       setRec({ r, t: 0, levels: [] });
-    } catch { toast("TALK could not use the microphone.", { type: "err" }); setMicAsk(false); }
+    } catch { toast("Couldn't use your microphone. Please allow it and try again.", { type: "err" }); setMicAsk(false); }
   };
   useEffect(() => {
     if (!rec) return;
@@ -322,7 +322,7 @@ export function Composer({ room = null, placeholder = "Write a reply. Type @ to 
             </div>
           )}
         </span>
-        <button className={`ib micb${rec ? " rec" : ""}`} aria-label={rec ? "Stop recording" : off ? "Voice messages are not available yet" : "Record a voice message"}
+        <button className={`ib micb${rec ? " rec" : ""}`} aria-label={rec ? "Stop recording" : off ? "Voice messages are coming soon" : "Record a voice message"}
           title={off ? "Not available yet" : undefined} disabled={off} style={off ? { opacity: 0.42 } : undefined} onClick={rec ? micStop : micStart}>
           {rec ? <Ic k="stop" s={16} /> : <Ic k="mic" s={18} />}
         </button>

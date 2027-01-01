@@ -21,8 +21,8 @@ export function GrievanceHome({ types, first, closed, kids, rows }: { types: Ask
         {!closed && <PanelButton label="Raise a grievance" icon="plus" startOpen={!!first}><Ask types={types} first={first} kids={kids} onLink={setPriv} /></PanelButton>}
       </PageHead>
       {priv && <PrivateLink number={priv.ref} link={priv.link} />}
-      {closed && <div className="mb-4"><None>Grievances cannot be sent just now. Please try again later.</None></div>}
-      <Records art="no-requests" label="My grievances" none="No grievances sent under your name yet."
+      {closed && <div className="mb-4"><None>You can&apos;t send a grievance right now. Please try again later.</None></div>}
+      <Records art="no-requests" label="My grievances" none="You haven't sent a grievance with your name"
         columns={[{ label: "Grievance" }, { label: "About", width: "20%" }, { label: "Number", width: "14%", wide: true }, { label: "Sent", width: "13%" }, { label: "Last change", width: "13%", wide: true }, { label: "Status", width: "16%" }]}
         rows={rows.map((r) => ({
           id: r.ref, name: r.name, href: `/dashboard/grievances/${encodeURIComponent(r.ref)}`,
@@ -44,7 +44,7 @@ function PrivateLink({ number, link }: { number?: string; link: string }) {
   return (
     <section role="status" className="mb-6 space-y-3 rounded-[8px] bg-panel px-5 py-4 text-[14px] text-ink-900">
       <p className="kc-fine font-semibold"><Sign kind="ok" size={18} />Sent without your name{number ? `. Number ${number}` : ""}</p>
-      <p>Save this private link now. It is shown only once and is the only way to follow the grievance, reply or add documents. Anyone who has it can read the case.</p>
+      <p>Save this private link now. We show it only once, and it&apos;s the only way to follow your grievance, reply or add documents. Anyone with the link can read it.</p>
       <p className="break-all rounded-[8px] bg-white px-4 py-3">{link}</p>
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="subtle" onClick={() => { void navigator.clipboard?.writeText(link).then(() => setCopied(true), () => setCopied(false)); }}>{copied ? "Copied" : "Copy link"}</Button>

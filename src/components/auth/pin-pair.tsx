@@ -13,7 +13,7 @@ export function PinPair({ submit, label, title = "Set your PIN" }: { submit: (pi
   const H1 = "text-[32px] font-[650] leading-[38px] tracking-[-0.03em]";
   const back = () => { setSecond(false); setPin(""); setAgain(""); setError(null); };
   async function save() {
-    if (pin !== again) { setError("The two PINs are not the same."); setAgain(""); setTimeout(() => document.getElementById("pin-b-0")?.focus(), 0); return; }
+    if (pin !== again) { setError("Your PINs don't match"); setAgain(""); setTimeout(() => document.getElementById("pin-b-0")?.focus(), 0); return; }
     setBusy(true); setError(null);
     const r = await submit(pin, again);
     if (!r.ok) { setError(r.error); setBusy(false); return; }

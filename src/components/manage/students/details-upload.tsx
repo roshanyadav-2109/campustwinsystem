@@ -35,7 +35,7 @@ export function DetailsUpload() {
       if (res.rows.length > 3000) { setMsg({ ok: false, text: "Upload at most 3000 students at a time." }); return; }
       setRows(res.rows); setColumns(res.columns);
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof SpreadsheetError ? e.message : "We could not read this file. Check it is an Excel or CSV file." });
+      setMsg({ ok: false, text: e instanceof SpreadsheetError ? e.message : "Couldn't read this file. Is it an Excel or CSV file?" });
     }
   }
   const bad = rows?.filter((r) => r.errors.length) ?? [];

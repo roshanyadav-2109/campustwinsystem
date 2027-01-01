@@ -50,25 +50,25 @@ export function FamilyDesk({ kids, passes, visits, pickups, active, doses }: { k
         <div className="mb-9 grid items-start gap-4 lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)]">
           <Card title="Ask for an early pick-up"><AskPickup kids={kids} /></Card>
           <Card title="Who may pick up" right={<PanelButton kind="secondary" size={28} label="Add a person"><AddPerson kids={kids} /></PanelButton>}>
-            <p>You and the other parents on record always can. Anyone who is not here waits at the gate until their ID is checked and a parent is called.</p>
+            <p>You and the other parents always can. Anyone else waits at the gate until we check their ID and call a parent.</p>
             {pickups.length > 0 && (
               <ul className="mt-4 space-y-2">{pickups.map((r) => (
                 <li key={r.id} className="flex items-center gap-3 rounded-[8px] bg-white px-4 py-2.5">
                   <span className="min-w-0 flex-1"><b className="block font-semibold">{r.name}</b>{[r.relation, showPhone(r.phone), many && `for ${nameOf(r.student_id)}`].filter(Boolean).join(", ")}</span>
-                  <AskButton size={28} kind="danger" icon="trash" label="Remove" name={`Remove ${r.name}`} ask={`Remove ${r.name}?`} act={() => removePickup(r.id)}>They will be stopped at the gate.</AskButton>
+                  <AskButton size={28} kind="danger" icon="trash" label="Remove" name={`Remove ${r.name}`} ask={`Remove ${r.name}?`} act={() => removePickup(r.id)}>We&apos;ll stop them at the gate</AskButton>
                 </li>))}</ul>
             )}
           </Card>
         </div>
       )}
       <div className="space-y-9">
-        <Records label="Early pick-ups" title="Early pick-ups" none="No early pick-ups yet." size={10}
+        <Records label="Early pick-ups" title="Early pick-ups" none="No early pick-ups yet" size={10}
           columns={[{ label: "Leaving", width: "17%" }, ...child({ label: "Child", width: "18%" }), { label: "Reason" }, { label: "Picked up by", width: "20%", wide: true }, { label: "Status", width: "20%" }]}
           rows={passes.map((p) => ({ id: p.id, name: `${p.student?.full_name ?? "Pick-up"}, ${when(p.leave_at)}`, cells: [when(p.leave_at), ...child(p.student ? <span key="p" className="flex items-center gap-3"><Face name={p.student.full_name} photo={p.student.photo_path} gender={p.student.gender} size={28} />{p.student.full_name}</span> : ""), p.reason, p.pickup_name, <span key="s">{state(p)}</span>],
             body: <Facts facts={[["Status", state(p)], ["Note", p.decision_note], ["Leaving", when(p.leave_at)], ["Reason", p.reason], ["Picked up by", [p.pickup_name, p.pickup_relation, showPhone(p.pickup_phone)].filter(Boolean).join(", ")], ["Left at", when(p.left_at)]]} />,
             foot: p.status === "requested" ? <AskButton label="Cancel this request" ask="Cancel this pick-up?" confirm="Cancel the pick-up" act={() => decideGatePass(p.id, "cancelled", "")} /> : undefined }))} />
         {parent && (
-          <Records label="Medicines at school" title="Medicines at school" none="No medicine is being given." size={10} right={<PanelButton kind="secondary" size={28} label="Ask for a medicine"><AskMedicine kids={kids} /></PanelButton>}
+          <Records label="Medicines at school" title="Medicines at school" none="No medicines right now" size={10} right={<PanelButton kind="secondary" size={28} label="Ask for a medicine"><AskMedicine kids={kids} /></PanelButton>}
             columns={[{ label: "Medicine" }, ...child({ label: "Child", width: "18%" }), { label: "Dose", width: "14%" }, { label: "Times", width: "16%" }, { label: "From", width: "13%" }, { label: "Until", width: "13%" }]}
             rows={active.map((m) => { const given = doses.filter((d) => d.medicine_id === m.id).slice(0, 20); return { id: m.id, name: m.medicine, cells: [m.medicine, ...child(nameOf(m.student_id)), m.dose, m.times.map(hm).join(", "), dmy(m.from_date), dmy(m.to_date)],
               body: <><Facts facts={[["Child", many && nameOf(m.student_id)], ["Dose", m.dose], ["Times", m.times.map(hm).join(", ")], ["From", dmy(m.from_date)], ["Until", dmy(m.to_date)], ["How", m.instructions], ["Doctor", m.doctor]]} />

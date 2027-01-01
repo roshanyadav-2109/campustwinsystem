@@ -26,13 +26,13 @@ export default async function CourseFeedbackPage({ searchParams }: { searchParam
     return (
       <div>
         <PageHead title="Course feedback" />
-        {"error" in mine ? <None>Course feedback is not available just now.</None> : <StudentCourseFeedback mine={mine} />}
+        {"error" in mine ? <None>Course feedback isn&apos;t open right now</None> : <StudentCourseFeedback mine={mine} />}
       </div>
     );
   }
 
   const data = await getCourseFeedbackWindows();
-  if ("error" in data) return <div><PageHead title="Course feedback" /><None>Course feedback is not available just now.</None></div>;
+  if ("error" in data) return <div><PageHead title="Course feedback" /><None>Course feedback isn&apos;t open right now</None></div>;
   const wid = numParam(sp.w);
   const current = data.windows.find((w) => w.id === wid) ?? null;
   const report = current ? await getCourseFeedbackReport(current.id) : null;

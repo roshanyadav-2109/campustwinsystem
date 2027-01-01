@@ -9,7 +9,7 @@ export function GoToGateway({ step, amountText, school, student, gateway, cancel
   const go = () => {
     if (step.kind === "post") { form.current?.submit(); return; }
     const cf = (window as unknown as { Cashfree?: (o: { mode: string }) => { checkout(o: { paymentSessionId: string; redirectTarget: string }): Promise<unknown> } }).Cashfree;
-    if (!cf) { setError("The payment page could not load. Check your connection and try again."); return; }
+    if (!cf) { setError("Couldn't open the payment page. Check your internet and try again. You haven't been charged."); return; }
     void cf({ mode: step.mode }).checkout({ paymentSessionId: step.sessionId, redirectTarget: "_self" });
   };
   useEffect(() => {
@@ -17,7 +17,7 @@ export function GoToGateway({ step, amountText, school, student, gateway, cancel
     const s = document.createElement("script");
     s.src = "https://sdk.cashfree.com/js/v3/cashfree.js";
     s.onload = go;
-    s.onerror = () => setError("The payment page could not load. Check your connection and try again.");
+    s.onerror = () => setError("Couldn't open the payment page. Check your internet and try again. You haven't been charged.");
     document.body.appendChild(s);
     return () => { s.remove(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps

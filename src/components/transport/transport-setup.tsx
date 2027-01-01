@@ -143,10 +143,10 @@ function Place({ s, act, onSet }: { s: StopDraft; act: Act; onSet: (lat: string,
   const [paste, setPaste] = useState("");
   function here() {
     act.setProblem(null);
-    if (!navigator.geolocation) { act.setProblem("This device cannot share its location. Paste a Google Maps link instead."); return; }
+    if (!navigator.geolocation) { act.setProblem("This device can't share its location. Paste a Google Maps link instead."); return; }
     navigator.geolocation.getCurrentPosition(
       (pos) => onSet(pos.coords.latitude.toFixed(6), pos.coords.longitude.toFixed(6)),
-      () => act.setProblem("Location was not shared. Allow location for this site, or paste a Google Maps link."),
+      () => act.setProblem("We couldn't get your location. Allow it for this site, or paste a Google Maps link."),
       { enableHighAccuracy: true, timeout: 15000 },
     );
   }

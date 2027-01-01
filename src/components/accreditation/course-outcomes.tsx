@@ -60,7 +60,7 @@ export function CourseOutcomes({ courses, canDeleteActions = false }: { courses:
   const add = () => run((async () => { const r = await saveCo(course, f.code, f.stmt, f.bloom || null); if (r.ok) setOpen(null); return r; })(), "Outcome added.");
   const right = view === "attain" && (
     <BtnRow>
-      <PanelButton kind="secondary" label="How it is worked out"><dl className="space-y-4">
+      <PanelButton kind="secondary" label="How we work this out"><dl className="space-y-4">
         <div><dt className="font-semibold">Direct</dt><dd>A student reaches an outcome with at least {data.target}% of the marks that measure it: question marks where entered, else the tests chosen for it, and rubrics. Level 3 when 70% of students reach it, 2 at 60%, 1 at 50%.</dd></div>
         <div><dt className="font-semibold">Indirect</dt><dd>The course exit survey.</dd></div><div><dt className="font-semibold">Final</dt><dd>Direct and indirect by the institution&apos;s weights; direct only until someone answers.</dd></div></dl></PanelButton>
       {data.cos.length > 0 && <Btn icon="download" onClick={() => saveCsv(`CO attainment - ${label}.csv`, ["CO", "Statement", "Bloom level", "Measured by", "Students", `Reached ${data.target}%`, "% of students", "Direct (0-3)", "Indirect (0-3)", "Survey answers", "Final (0-3)", "Target", "Met"],

@@ -217,7 +217,7 @@ function ReviewForm({ o, r, act, done }: P & { r: ReviewRow | null; done: () => 
         <Fld label="Due by" htmlFor="rf-b"><Input id="rf-b" name="submit_by" type="date" defaultValue={dateIn(r?.submit_by)} /></Fld>
       </div>
       <Fld label="Counts in" hint="A part of the course's internal marks" htmlFor="rf-t"><Select id="rf-t" name="type" defaultValue={r?.assessment_type_id ?? ""} disabled={!!r?.sent_at}><option value="">Not linked</option>{(o.assessment_types ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}{t.part ? ` (${t.part})` : ""}</option>)}</Select></Fld>
-      <Fld label={`Marked on, ${total} in all`} hint={locked ? "Marks are in, so these cannot change" : undefined}>
+      <Fld label={`Marked on, ${total} in all`} hint={locked ? "Marks are in, so you can't change these" : undefined}>
         <div className="space-y-2">{crit.map((c, i) => (
           <div key={i} className="flex items-center gap-2"><Input className="min-w-0 flex-1" aria-label={`Part ${i + 1}`} value={c.label} disabled={locked} maxLength={60} required onChange={(e) => part(i, { label: e.target.value })} />
             <Input className="w-20!" aria-label={`Marks for part ${i + 1}`} type="number" min={0.5} max={500} step={0.5} value={c.max} disabled={locked} required onChange={(e) => part(i, { max: Number(e.target.value) })} />
@@ -293,7 +293,7 @@ function SettingsForm({ o, act, done }: P & { done: () => void }) {
       <section className="space-y-5"><h3 className={head}>Work</h3>
         <Fld label="Similarity limit, %" hint="UGC 2018: up to 10% needs no change" htmlFor="sf-sim"><Input id="sf-sim" className="max-w-[120px]" name="sim" type="number" min={0} max={100} step={0.5} defaultValue={s.similarity_limit} required /></Fld>
         <Checkbox label="Weekly log" help="Students write, guides comment" checked={log} onChange={(e) => setLog(e.target.checked)} /></section>
-      {(o.sections ?? []).length > 0 && <Fld label="Sections taking it" hint={`Only when ${o.course.code} is not registered for. Registered students take it anyway`}><div className="max-h-60 overflow-y-auto"><Choices many label="Sections taking it" value={sections} onChange={setSections} options={(o.sections ?? []).map((x) => ({ value: String(x.id), label: x.label }))} /></div></Fld>}
+      {(o.sections ?? []).length > 0 && <Fld label="Sections taking it" hint={`Only if they haven't registered for ${o.course.code}. Registered students take it anyway`}><div className="max-h-60 overflow-y-auto"><Choices many label="Sections taking it" value={sections} onChange={setSections} options={(o.sections ?? []).map((x) => ({ value: String(x.id), label: x.label }))} /></div></Fld>}
       <Oops act={act} /><Btn type="submit" kind="primary" disabled={act.pending}>{act.pending ? "Saving" : "Save"}</Btn>
     </form>
   );

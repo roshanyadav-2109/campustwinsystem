@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 type Fail = { ok: false; error: string };
 const PROOF: Record<string, string> = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" };
 const MAX = 10 * 1024 * 1024;
-const short = (m: string | undefined) => (m && m.length < 200 ? m : "That did not work. Please try again.");
+const short = (m: string | undefined) => (m && m.length < 200 ? m : "Something went wrong. Please try again.");
 const isId = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) !== 0;
 
 export async function signProofUpload(studentId: number, contentType: string, size: number): Promise<{ ok: true; key: string; uploadUrl: string } | Fail> {

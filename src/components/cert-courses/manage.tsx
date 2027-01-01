@@ -46,7 +46,7 @@ export function ManageCourse({ d, opts, verifyBase, view }: { d: CcDetail; opts:
             ["Fee", c.fee ? `₹${Number(c.fee).toLocaleString("en-IN")}` : "Free"], ["Credits", c.credits != null && Number(c.credits)], ["To pass", pass], ["Students are accepted", c.approval === "auto" ? "At once" : "By the coordinator"]]} />
           {c.description && <p className="whitespace-pre-wrap">{c.description}</p>}</div>}
       </SidePanel>
-      <ConfirmDialog open={asking} onClose={() => setAsking(false)} title="Remove this course?" confirm="Remove" busy={act.pending} error={act.problem} onConfirm={() => act.run(() => deleteCourse(c.id), () => router.push(BASE))}><p>Only a course with no students can be removed.</p></ConfirmDialog>
+      <ConfirmDialog open={asking} onClose={() => setAsking(false)} title="Remove this course?" confirm="Remove" busy={act.pending} error={act.problem} onConfirm={() => act.run(() => deleteCourse(c.id), () => router.push(BASE))}><p>You can only remove a course with no students</p></ConfirmDialog>
       <Notice said={act.said} onClose={act.hush} />
     </div>
   );

@@ -78,7 +78,7 @@ export function YearSwitchChecklist({ check, canStart, back }: { check: YearSwit
   return (
     <>
       <PageHead title={`Start ${check.to.name}`} back={back}>{!blocked && canStart && <StartYearButton fromYear={check.from.id} toYear={check.to.id} fromName={check.from.name} toName={check.to.name} warnings={warns} />}</PageHead>
-      <p className="mb-5">{check.to.name} runs from {fmtDay(check.to.start_date)} to {fmtDay(check.to.end_date)}. {blocked ? "Finish promotion first; nothing else stops the start." : warns ? "What needs a look does not stop the start." : "Everything is ready."}{!canStart && " Only the office or the head can start the year."}</p>
+      <p className="mb-5">{check.to.name} runs from {fmtDay(check.to.start_date)} to {fmtDay(check.to.end_date)}. {blocked ? "Finish promotion first; nothing else stops the start." : warns ? "You can start even if something needs a look" : "Everything is ready."}{!canStart && " Only the office or the head can start the year."}</p>
       <Records label="Before the new year" columns={[{ label: "Check", width: "27%" }, { label: "Now" }, { label: "State", width: "15%" }]}
         rows={[...of("block"), ...of("warn"), ...of("ok")].map((r) => ({ id: r.key, name: r.title, href: r.state !== "ok" ? r.href : undefined, cells: [r.title, r.detail, r.state === "ok" ? <State key="s" kind="ok" word="Ready" /> : <State key="s" kind="act" word={r.state === "warn" ? "Look at it" : "Finish first"} />] }))} />
     </>

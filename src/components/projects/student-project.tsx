@@ -25,7 +25,7 @@ export function MyProjects({ list }: { list: HomeOffering[] }) {
   return (
     <div>
       <PageHead title="Projects" />
-      <Records label="My projects" none="No project for you this semester yet."
+      <Records label="My projects" none="No project for you this semester yet"
         columns={[{ label: "Project" }, { label: "Course", width: "22%" }, { label: "Semester", width: "22%", wide: true }, { label: "Coordinator", width: "16%", wide: true }, { label: "Group", width: "14%" }, { label: "Status", width: "9%" }]}
         rows={list.map((o) => ({ id: o.id, name: o.title, href: `/dashboard/projects/${o.id}`,
           cells: [o.title, `${o.course}, ${o.credits} credits`, `${o.semester}, ${day(o.starts_on)} to ${day(o.ends_on)}`, o.coordinator ?? "", o.my_group ? "In a group" : <span key="g">{warn("Not in a group")}</span>, o.status === "open" ? "Open" : "Closed"] }))} />
@@ -252,9 +252,9 @@ function FileForm({ g }: { g: Group }) {
       const s = await signProjectFile(g.id, kind, file.type, file.size);
       if (!s.ok) { setMsg({ ok: false, text: s.error }); return; }
       const put = await fetch(s.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type } });
-      if (!put.ok) { setMsg({ ok: false, text: "The upload did not finish. Try again." }); return; }
+      if (!put.ok) { setMsg({ ok: false, text: "The upload didn't finish. Try again." }); return; }
       run(() => addProjectFile(g.id, kind, review ? Number(review) : null, s.key, file.name, file.size), (r) => { if (r.ok && input.current) input.current.value = ""; });
-    } catch { setMsg({ ok: false, text: "The upload did not finish. Try again." }); } finally { setBusy(false); }
+    } catch { setMsg({ ok: false, text: "The upload didn't finish. Try again." }); } finally { setBusy(false); }
   };
   return (
     <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); void upload(); }}>

@@ -45,7 +45,7 @@ export async function saveScheme(id: number, input: { passPercent: string; eseMi
     grace_per_course: num(input.gracePer), grace_total: num(input.graceTotal), supp_max_point: num(input.suppCap) } as never).eq("id", id);
   if (error) return { ok: false, error: "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   for (const [cid, w] of Object.entries(input.weights)) {
-    if (!/^\d{1,3}(\.\d{1,2})?$/.test(w) || Number(w) <= 0) return { ok: false, error: "Weights must be numbers above 0." };
+    if (!/^\d{1,3}(\.\d{1,2})?$/.test(w) || Number(w) <= 0) return { ok: false, error: "Enter weights above 0" };
     await exam(supabase).from("eval_component" as never).update({ weight: Number(w) } as never).eq("id", Number(cid)).eq("scheme_id", id);
   }
   const { error: chk } = await supabase.rpc("eval_scale_check" as never, { p_scheme: id } as never);

@@ -32,7 +32,7 @@ export function After({ c, sky }: { c: Call; sky?: boolean }) {
   if (!now && !old.length) return null;
   return (
     <div className="flex flex-col gap-2">
-      {now && <div role="status" className={card}>{head("Call ended", now.seconds, now.saved ? c.past[0]?.id : undefined)}<p className="text-[15px] leading-[1.45] text-white">{now.body === null ? "Writing the summary" : now.body || "The summary could not be made this time."}</p></div>}
+      {now && <div role="status" className={card}>{head("Call ended", now.seconds, now.saved ? c.past[0]?.id : undefined)}<p className="text-[15px] leading-[1.45] text-white">{now.body === null ? "Writing the summary" : now.body || "We couldn't make a summary this time"}</p></div>}
       {old.map((p) => <div key={p.id} className={card}>{head(new Date(p.on).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }), p.seconds, p.id)}<p className="line-clamp-3 text-[14px] leading-[1.45] text-white/90">{p.body}</p></div>)}
     </div>
   );

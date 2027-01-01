@@ -21,7 +21,7 @@ export async function signAnnouncementUpload(contentType: string): Promise<Uploa
   const session = await getSession();
   if (!session?.staffId) return { ok: false, error: "Only staff can add attachments." };
   const ext = extOfMime(contentType);
-  if (!ext) return { ok: false, error: "Only pictures, PDF, Word, Excel and PowerPoint files can be attached." };
+  if (!ext) return { ok: false, error: "You can add pictures, PDF, Word, Excel and PowerPoint files." };
   const prefix = await tenantPrefixForSchool(session.schoolId);
   const key = announcementKey(prefix, contentType, ext);
   // the link takes only the type it was made for
@@ -62,7 +62,7 @@ export async function createAnnouncement(input: {
         files.push({ url, name: name || `File.${type.ext}`, size, kind: type.kind });
       }
     } else {
-      if (!urlUnderPrefix(input.imageUrl!, prefix)) return { ok: false, error: "That image could not be attached." };
+      if (!urlUnderPrefix(input.imageUrl!, prefix)) return { ok: false, error: "Couldn't attach the image" };
       imageUrl = input.imageUrl!;
     }
   }
@@ -106,7 +106,7 @@ export async function createAnnouncement(input: {
   // label, reactions, comments and poll (migration 0994), saved against the new notice
   if (wantExtras && made?.id) {
     const r = await saveNoticeChoices(Number(made.id), input.choices!);
-    if (!r.ok) { revalidatePath("/dashboard/announcements"); return { ok: false, error: `The notice is posted, but its extras were not saved: ${r.error}` }; }
+    if (!r.ok) { revalidatePath("/dashboard/announcements"); return { ok: false, error: `Notice posted, but we couldn't add the extras: ${r.error}` }; }
   }
   revalidatePath("/dashboard/announcements");
   revalidatePath("/dashboard");

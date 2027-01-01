@@ -32,7 +32,7 @@ export async function commitPromotion(input: { fromYear: number; toYear: number;
 export async function createAcademicYear(input: { name: string; startDate: string; endDate: string }) {
   const supabase = await createClient();
   const name = input.name.trim();
-  if (!name || !input.startDate || !input.endDate) return { ok: false as const, error: "All fields are required" };
+  if (!name || !input.startDate || !input.endDate) return { ok: false as const, error: "Please fill in everything" };
   const { error } = await supabase.from("academic_year").insert({
     name, start_date: input.startDate, end_date: input.endDate, is_current: false,
   });

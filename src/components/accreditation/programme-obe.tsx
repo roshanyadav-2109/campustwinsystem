@@ -48,7 +48,7 @@ export function ProgrammeObe({ programmes, canEdit, weight }: { programmes: Opt[
   const add = () => run((async () => { const r = await savePo(prog, f.kind, f.code, f.stmt); if (r.ok) setOpen(null); return r; })(), "Outcome added.");
   const right = view === "po" ? (
     <BtnRow>
-      <PanelButton kind="secondary" label="How it is worked out"><dl className="space-y-4"><div><dt className="font-semibold">Direct</dt><dd>The average of the course outcomes linked to each programme outcome, by the strength of the link.</dd></div><div><dt className="font-semibold">Indirect</dt><dd>Programme exit, alumni and employer surveys.</dd></div><div><dt className="font-semibold">Final</dt><dd>{weight}% direct and {100 - weight}% indirect; direct only until someone answers.</dd></div></dl></PanelButton>
+      <PanelButton kind="secondary" label="How we work this out"><dl className="space-y-4"><div><dt className="font-semibold">Direct</dt><dd>The average of the course outcomes linked to each programme outcome, by the strength of the link.</dd></div><div><dt className="font-semibold">Indirect</dt><dd>Programme exit, alumni and employer surveys.</dd></div><div><dt className="font-semibold">Final</dt><dd>{weight}% direct and {100 - weight}% indirect; direct only until someone answers.</dd></div></dl></PanelButton>
       {d.pos.length > 0 && <Btn icon="download" onClick={() => saveCsv(`PO attainment - ${label}.csv`, ["Type", "Code", "Statement", "COs mapped", "COs measured", "Direct (0-3)", "Indirect (0-3)", "Survey answers", `Final (${weight}/${100 - weight})`, "Target", "Met"],
         d.pos.map((p) => [p.kind.toUpperCase(), p.code, p.statement, p.mapped_cos, p.measured_cos, p.direct ?? "", p.indirect ?? "", p.answers, p.final ?? "", p.target, p.met == null ? "" : p.met ? "yes" : "no"]))}>Download</Btn>}
       {canEdit && <Btn kind="primary" icon="new" onClick={() => show("new")}>Add an outcome</Btn>}
@@ -62,7 +62,7 @@ export function ProgrammeObe({ programmes, canEdit, weight }: { programmes: Opt[
       {!open && <Said msg={msg} onClose={() => setMsg(null)} />}
       {view === "po" && <>
         <AttainmentCharts data={d.pos.map((p) => ({ code: p.code, attained: p.final, target: Number(p.target) }))} />
-        <Records title="Programme outcomes" rows={d.pos} rowKey={(p) => String(p.po_id)} name={(p) => `${p.code} ${p.statement}`} none="No programme outcomes yet." page={30} open={open} onOpen={show}
+        <Records title="Programme outcomes" rows={d.pos} rowKey={(p) => String(p.po_id)} name={(p) => `${p.code} ${p.statement}`} none="No programme outcomes yet" page={30} open={open} onOpen={show}
           cols={[{ head: "Code", cell: (p) => p.code, width: "9%" }, { head: "Outcome", cell: (p) => p.statement, lead: true }, { head: "Course outcomes measured", cell: (p) => `${p.measured_cos}/${p.mapped_cos}`, align: "r", width: "18%" }, { head: "Final", cell: (p) => lv(p.final), align: "r", width: "8%" }, { head: "Target", cell: (p) => lv(p.target), align: "r", width: "8%" }, { head: "State", cell: (p) => <Met met={p.met} />, align: "c", width: "14%" }]} />
       </>}
       {view === "matrix" && <>

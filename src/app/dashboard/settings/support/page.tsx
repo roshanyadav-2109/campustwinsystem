@@ -39,7 +39,7 @@ export default async function SupportAccessPage() {
     return (
       <div>
         <SettingsHead title="Support access" />
-        <None>Support access is for the head of the institution. The principal or the office see it when there is no head.</None>
+        <None>Only the head of your institution can see support access. If there&apos;s no head, the principal or office can.</None>
       </div>
     );
   }

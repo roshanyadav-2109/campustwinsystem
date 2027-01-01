@@ -38,7 +38,7 @@ export function StaffBoards({ start }: { start: string }) {
   return (
     <div>
       <PageHead title="Course discussion">{!!boards?.length && <PanelButton key={board ? keyOf(board) : "any"} label="New thread" icon="new"><Compose boards={boards} first={board ?? boards[0]} /></PanelButton>}</PageHead>
-      {!boards ? <Wait>Loading your courses</Wait> : err ? <Note ok={false}>{err}</Note> : !boards.length ? <None>No course boards yet. A board appears for each course you teach.</None>
+      {!boards ? <Wait>Loading your courses</Wait> : err ? <Note ok={false}>{err}</Note> : !boards.length ? <None>No course boards yet. You&apos;ll get one for each course you teach.</None>
         : board ? <Threads key={keyOf(board)} board={board} boards={boards} choose={setCur} staff={staff} /> : <Waiting boards={boards} choose={setCur} />}
     </div>
   );
@@ -177,7 +177,7 @@ export function StaffThread({ id }: { id: number }) {
     setBusy(true); setMsg(null);
     const r = await fn();
     setBusy(false);
-    setMsg(r.ok ? { ok: true, text: done } : { ok: false, text: r.error ?? "That did not work. Try again." });
+    setMsg(r.ok ? { ok: true, text: done } : { ok: false, text: r.error ?? "Something went wrong. Try again." });
     if (r.ok) await reload();
     return r.ok;
   };

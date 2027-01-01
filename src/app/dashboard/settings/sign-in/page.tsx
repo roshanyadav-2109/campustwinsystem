@@ -15,7 +15,7 @@ export default async function SignInSettingsPage() {
   return (
     <div>
       <SettingsHead title="Sign-in" />
-      {s ? <SignInSettingsCard settings={s} who={who} /> : <None>Sign-in settings are not available.</None>}
+      {s ? <SignInSettingsCard settings={s} who={who} /> : <None>We can&apos;t show sign-in settings right now</None>}
     </div>
   );
 }

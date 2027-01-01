@@ -33,7 +33,7 @@ export async function bookRoom(facilityId: number, startsIso: string, endsIso: s
   if (!r.ok) return r;
   const d = (r.data ?? {}) as { status?: string; count?: number };
   const many = (d.count ?? 1) > 1 ? ` (${d.count} weeks)` : "";
-  return { ok: true, message: d.status === "requested" ? `Sent to the facilities desk for approval${many}. You will be told.` : `Booked${many}.` };
+  return { ok: true, message: d.status === "requested" ? `Sent for approval${many}. We'll let you know once it's approved.` : `Booked${many}.` };
 }
 
 export const cancelBooking = async (id: number, series: boolean): Promise<R> =>

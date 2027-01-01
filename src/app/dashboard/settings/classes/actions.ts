@@ -36,7 +36,7 @@ function refresh() {
 
 function plainError(error: { code?: string; message: string }, duplicate: string): string {
   if (error.code === "23505") return duplicate;
-  if (error.code === "42501") return "You are not allowed to make this change.";
+  if (error.code === "42501") return "You can't make this change";
   return `Couldn't save: ${error.message}`;
 }
 
@@ -47,9 +47,9 @@ export async function addClass(input: { name: string; level: number; stage: Stag
   const denied = await officeOnly();
   if (denied) return { ok: false, error: denied };
   const name = input.name.trim();
-  if (!name) return { ok: false, error: "Please type the class name, for example “VI”." };
-  if (!Number.isInteger(input.level) || input.level < 1 || input.level > 12) return { ok: false, error: "Level must be a number from 1 to 12." };
-  if (!stageOk(input.stage)) return { ok: false, error: "Please type a stage, up to 40 letters." };
+  if (!name) return { ok: false, error: "Enter the class name, for example “VI”" };
+  if (!Number.isInteger(input.level) || input.level < 1 || input.level > 12) return { ok: false, error: "Enter a level from 1 to 12" };
+  if (!stageOk(input.stage)) return { ok: false, error: "Enter a stage, up to 40 letters" };
   const supabase = await createClient();
   const { error } = await supabase.from("class").insert({ name, level: input.level, stage: input.stage.trim() });
   if (error) return { ok: false, error: plainError(error, "A class with this name or level already exists.") };
@@ -61,12 +61,12 @@ export async function updateClass(id: number, input: { name: string; stage: Stag
   const denied = await officeOnly();
   if (denied) return { ok: false, error: denied };
   const name = input.name.trim();
-  if (!name) return { ok: false, error: "Please type the class name." };
-  if (!stageOk(input.stage)) return { ok: false, error: "Please type a stage, up to 40 letters." };
+  if (!name) return { ok: false, error: "Enter the class name" };
+  if (!stageOk(input.stage)) return { ok: false, error: "Enter a stage, up to 40 letters" };
   const supabase = await createClient();
   const { data, error } = await supabase.from("class").update({ name, stage: input.stage.trim() }).eq("id", id).select("id");
   if (error) return { ok: false, error: plainError(error, "Another class already has this name.") };
-  if (!data?.length) return { ok: false, error: "This class could not be found. Please reload the page." };
+  if (!data?.length) return { ok: false, error: "We couldn't find that class. Refresh the page." };
   refresh();
   return { ok: true };
 }
@@ -78,8 +78,8 @@ export async function setExitClass(id: number, on: boolean): Promise<ActionResul
   if (denied) return { ok: false, error: denied };
   const supabase = await createClient();
   const { data, error } = await supabase.from("class").update({ exit_class: !!on } as never).eq("id", id).select("id");
-  if (error) return { ok: false, error: "This could not be saved. Please try again." };
-  if (!data?.length) return { ok: false, error: "This class could not be found. Please reload the page." };
+  if (error) return { ok: false, error: "Couldn't save that. Please try again." };
+  if (!data?.length) return { ok: false, error: "We couldn't find that class. Refresh the page." };
   refresh();
   return { ok: true };
 }
@@ -91,7 +91,7 @@ export async function addSection(classId: number, rawName: string): Promise<Acti
   const denied = await officeOnly();
   if (denied) return { ok: false, error: denied };
   const name = rawName.trim();
-  if (!name) return { ok: false, error: "Please type the section name, for example “E” or “Sci-A”." };
+  if (!name) return { ok: false, error: "Enter the section name, for example “E” or “Sci-A”." };
   const supabase = await createClient();
   const { error } = await supabase.from("section").insert({ class_id: classId, name });
   if (error) return { ok: false, error: plainError(error, `This class already has a section called “${name}”.`) };
@@ -103,11 +103,11 @@ export async function renameSection(id: number, rawName: string): Promise<Action
   const denied = await officeOnly();
   if (denied) return { ok: false, error: denied };
   const name = rawName.trim();
-  if (!name) return { ok: false, error: "Please type the section name." };
+  if (!name) return { ok: false, error: "Enter the section name" };
   const supabase = await createClient();
   const { data, error } = await supabase.from("section").update({ name }).eq("id", id).select("id");
   if (error) return { ok: false, error: plainError(error, `This class already has a section called “${name}”.`) };
-  if (!data?.length) return { ok: false, error: "This section could not be found. Please reload the page." };
+  if (!data?.length) return { ok: false, error: "We couldn't find that section. Refresh the page." };
   refresh();
   return { ok: true };
 }
@@ -137,21 +137,21 @@ export async function deleteSection(id: number): Promise<ActionResult> {
     return { ok: false, error: `${nowCount} ${nowCount === 1 ? "student is" : "students are"} in this section this year. Move them to another section first, then delete it.` };
   }
   if ((anyYear.count ?? 0) > 0) {
-    return { ok: false, error: "This section has students’ records from earlier years. Deleting it would erase them, so it cannot be deleted." };
+    return { ok: false, error: "This section has records from earlier years, so you can't delete it." };
   }
   if ((attendance.count ?? 0) > 0) {
-    return { ok: false, error: "Attendance has been taken in this section, so it cannot be deleted." };
+    return { ok: false, error: "This section has attendance, so you can't delete it." };
   }
   const examIds = (exams.data ?? []).map((a) => a.id);
   if (examIds.length) {
     const { count, error } = await exam(createAdminClient()).from("mark").select("id", { count: "exact", head: true }).in("assessment_id", examIds);
     if (error) return { ok: false, error: "Couldn't check this section. Please try again." };
-    if ((count ?? 0) > 0) return { ok: false, error: "Marks have been entered for this section, so it cannot be deleted." };
+    if ((count ?? 0) > 0) return { ok: false, error: "This section has marks, so you can't delete it." };
   }
 
   const { data, error } = await supabase.from("section").delete().eq("id", id).select("id");
   if (error) return { ok: false, error: plainError(error, "") };
-  if (!data?.length) return { ok: false, error: "This section could not be deleted. Please reload the page." };
+  if (!data?.length) return { ok: false, error: "Couldn't delete this section. Refresh the page." };
   refresh();
   return { ok: true };
 }
@@ -162,8 +162,8 @@ export async function deleteSection(id: number): Promise<ActionResult> {
 function cleanSubject(input: { name: string; code: string }) {
   const name = input.name.trim();
   const code = input.code.trim().toUpperCase().replace(/\s+/g, "_");
-  if (!name) return { error: "Please type the subject name." };
-  if (!code) return { error: "Please type a short code for the subject, for example “MATH”." };
+  if (!name) return { error: "Enter the subject name" };
+  if (!code) return { error: "Enter a short code for the subject, for example “MATH”." };
   return { name, code };
 }
 
@@ -187,7 +187,7 @@ export async function updateSubject(id: number, input: { name: string; code: str
   const supabase = await createClient();
   const { data, error } = await supabase.from("subject").update({ name: clean.name, code: clean.code }).eq("id", id).select("id");
   if (error) return { ok: false, error: plainError(error, `Another subject already uses the code “${clean.code}”.`) };
-  if (!data?.length) return { ok: false, error: "This subject could not be found. Please reload the page." };
+  if (!data?.length) return { ok: false, error: "We couldn't find that subject. Refresh the page." };
   refresh();
   return { ok: true };
 }

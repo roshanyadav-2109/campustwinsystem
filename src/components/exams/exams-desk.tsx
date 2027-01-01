@@ -84,7 +84,7 @@ export function ExamsDesk({ canEdit, sessions, sessionId, papers, types, classes
       </FilterBar>}
       {panel === null && note && <div className="mb-4">{note}</div>}
       {children ?? (!s ? <Empty art="no-exams" icon="exams" title="No exams yet" action={canEdit && <Btn onClick={() => show({ kind: "new" })}>New exam</Btn>} /> : <>
-        <div className="ph-two"><FactsRow facts={[["Status", s.published_at ? "Published" : "Draft, families cannot see it"], ["Dates", first ? first === last ? day(first) : `${day(first)} to ${day(last)}` : null], ["Papers", num(all.length)], ["Exam type", types.find((t) => t.id === s.assessment_type_id)?.name], ["Term", s.term]]} /></div>
+        <div className="ph-two"><FactsRow facts={[["Status", s.published_at ? "Published" : "Draft, families can't see it"], ["Dates", first ? first === last ? day(first) : `${day(first)} to ${day(last)}` : null], ["Papers", num(all.length)], ["Exam type", types.find((t) => t.id === s.assessment_type_id)?.name], ["Term", s.term]]} /></div>
         {!list.length ? <Empty art="no-exams" icon="exams" title={picked ? "No papers for this class yet" : "No papers yet"} /> : (
           <><PhonePapers rows={list.map((p) => ({ id: p.id, day: p.exam_date, name: p.subject?.name ?? "Paper", cls: nameOf(p.class_id), time: span(p.starts_at, p.ends_at) }))} heading={shortDay} onOpen={(id) => show({ kind: "paper", id })} />
           <table className={`max-lg:hidden! kc-stick w-full text-left ${tb.table}`}>

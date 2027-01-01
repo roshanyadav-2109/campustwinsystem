@@ -28,7 +28,7 @@ export async function saveInstitutionDetails(input: InstitutionDetails): Promise
     signatory_name: t(input?.signatory_name, 80), signatory_title: t(input?.signatory_title, 60),
   };
   const { error } = await createAdminClient().from("school").update(row as never).eq("id", session.schoolId);
-  if (error) return { ok: false, error: "That could not be saved. Please try again." };
+  if (error) return { ok: false, error: "Couldn't save that. Please try again." };
   refreshBrand();
   revalidatePath("/dashboard/settings/institution");
   return { ok: true };

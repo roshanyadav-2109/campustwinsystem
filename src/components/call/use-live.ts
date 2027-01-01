@@ -59,7 +59,7 @@ export function useLive({ me, kids, child }: CallFor): Call {
     setLook("calling"); setEnded(null); setNote(""); setSource(null);
     try { const old = JSON.parse(box(place) ?? "[]") as Line[]; log.current = Array.isArray(old) ? old : []; } catch { log.current = []; }
     let mic: MediaStream;
-    try { mic = await navigator.mediaDevices.getUserMedia({ audio: HEAR }); } catch { setLook("idle"); setNote("Please allow the microphone, then call again."); return; }
+    try { mic = await navigator.mediaDevices.getUserMedia({ audio: HEAR }); } catch { setLook("idle"); setNote("Allow the microphone and call again"); return; }
     const ac = new AudioContext(), pc = new RTCPeerConnection(), voice = new Audio(); voice.autoplay = true;
     const v: Live = { pc, mic, ac, voice, ring: ringing(ac, ac.destination), id: null, up: false, over: false, muted: false, n: 0, kid, still: Date.now(), half: "", timers: [], awake: null }; live.current = v;
     void ac.resume().catch(() => {}); void navigator.wakeLock?.request("screen").then((w) => { if (v.over) void w.release(); else v.awake = w; }).catch(() => {}); // the phone's screen stays on

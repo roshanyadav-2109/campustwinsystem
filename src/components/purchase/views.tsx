@@ -21,7 +21,7 @@ export function MyRequestsView({ requests, status, departments, items, issues, t
       <PageHead title="Purchase requests"><NewRequest departments={departments} items={items} /></PageHead>
       {waiting > 0 && <p className="kc-warn mb-5"><Icon name="warning-circle" size={18} /><span>{waiting} {waiting === 1 ? "request waits" : "requests wait"} for your decision in Eternity Operations.</span></p>}
       <div className="space-y-9">
-        <Records label="My requests" none="You have not asked for anything yet."
+        <Records label="My requests" none="You haven't asked for anything yet"
           filters={[{ key: "status", label: "Status", options: [{ value: "", label: "All" }, ...(["draft", "pending", "approved", "ordered", "rejected", "cancelled"] as ReqStatus[]).map((s) => ({ value: s, label: REQ_STATUS[s] }))], start: status || undefined }]}
           columns={[{ label: "Request", width: "14%" }, { label: "For" }, { label: "Department", width: "18%", wide: true }, { label: "Needed by", width: "13%" }, { label: "About", width: "12%", align: "right" }, { label: "Status", width: "20%" }]}
           rows={requests.map((r) => ({ id: r.id, name: r.reqNo ?? "Draft", href: `${BASE}/request/${r.id}`, tags: { status: r.status },

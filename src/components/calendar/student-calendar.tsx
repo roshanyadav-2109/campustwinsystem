@@ -57,7 +57,7 @@ export function StudentCalendar({ events, today, signUps = {}, openId }: { event
         </div>
       </section>
 
-      <Records art="no-events" label={t("nav.calendar")} none="No events in the calendar yet." size={12} startOpen={openId && events.some((e) => e.id === openId) ? openId : null}
+      <Records art="no-events" label={t("nav.calendar")} none="No events in the calendar yet" size={12} startOpen={openId && events.some((e) => e.id === openId) ? openId : null}
         columns={[{ label: "Date", width: "24%" }, { label: "Event" }, { label: "Kind", width: "24%" }, ...(joins ? [{ label: "Sign-up", width: "16%" }] : [])]}
         filters={[
           { key: "when", label: "Show", start: coming.length ? "coming" : "", options: [{ value: "coming", label: "Coming up" }, { value: "past", label: "Over" }, { value: "", label: "All" }] },

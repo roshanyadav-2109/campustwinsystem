@@ -16,7 +16,7 @@ type PgError = { code?: string; message?: string } | null;
 
 // Thrown when migration 0041 has not been applied yet, so the page can say so.
 export class FeesNotReady extends Error {
-  constructor() { super("Fees tables are not set up yet"); }
+  constructor() { super("Fees tables aren't set up yet"); }
 }
 
 function check(error: PgError) {

@@ -59,7 +59,7 @@ export async function requestCorrection(input: { studentId: number; date: string
   const { error } = await supabase.rpc("request_attendance_correction" as never, { p_student: input.studentId, p_date: input.date, p_period: input.period, p_subject: input.subjectId, p_reason: input.reason } as never);
   if (error) return { ok: false, error: clean(error) };
   revalidatePath(PATH); revalidatePath("/dashboard/attendance");
-  return { ok: true, message: input.period == null ? "Sent to the class teacher. You will be told the decision." : "Sent to the teacher. You will be told the decision." };
+  return { ok: true, message: input.period == null ? "Sent to the class teacher! We'll let you know once they decide." : "Sent to the teacher! We'll let you know once they decide." };
 }
 export async function decideCorrection(id: number, accept: boolean, note: string): Promise<R> {
   const supabase = await createClient();

@@ -58,7 +58,7 @@ export function FamilyMess({ studentId, today, from, week, mess, menu, sick, cou
         <div className={`grid items-start gap-4 ${usesCoupons ? "lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)]" : "max-w-[620px]"}`}>
           {usesCoupons && (
             <Card title="Today's coupon">
-              {todays.length === 0 ? <p>{all.length ? "No coupon for today." : "No meal coupons yet. The mess office makes them."}</p> : (
+              {todays.length === 0 ? <p>{all.length ? "No coupon for today." : "No meal coupons yet. Your mess office makes them."}</p> : (
                 <ul className="space-y-5">{todays.map((c) => {
                   const left = c.meals & ~(c.used | c.void);
                   return (
@@ -114,7 +114,7 @@ export function FamilyMess({ studentId, today, from, week, mess, menu, sick, cou
         rows={sick.map((s) => { const st = s.status === "accepted" || s.status === "done" ? <span className="kc-word"><Sign kind="ok" size={18} />{SICK[s.status]}</span> : s.status === "declined" ? <span className="kc-word"><Sign kind="no" size={18} />Declined</span> : SICK[s.status] ?? s.status, what = SERVICE[s.service] ?? s.service;
           return { id: s.id, name: what, cells: [dayName(s.from_date), dayName(s.to_date), what, mealNames(s.meals), <span key="s">{st}</span>], body: <Facts facts={[["Status", st], ["From", dayName(s.from_date)], ["Until", dayName(s.to_date)], ["Meals", mealNames(s.meals)]]} />,
             foot: ["requested", "accepted"].includes(s.status) && s.to_date >= today ? <AskButton label="Cancel these meals" ask="Cancel these sick meals?" confirm="Cancel the meals" act={() => cancelSickMeals(s.id)} /> : undefined }; })} />
-      <Records label="Mess bills" title="Mess bills" none="No mess bills yet." size={10}
+      <Records label="Mess bills" title="Mess bills" none="No mess bills yet" size={10}
         columns={[{ label: "Month", width: "24%" }, { label: "Mess" }, { label: "Meals", width: "14%", align: "right" }, { label: "Amount", width: "18%", align: "right" }]}
         rows={mess.bills.map((b) => ({ id: `${b.month}-${b.mess}`, name: monthName(b.month), cells: [monthName(b.month), b.mess, b.meals, rs(b.amount)], body: <Facts facts={[["Mess", b.mess], ["Meals", b.meals], ["Amount", rs(b.amount)]]} />, foot: b.invoice_id ? <Btn href="/dashboard/fees">Open Fees</Btn> : undefined }))} />
     </div>

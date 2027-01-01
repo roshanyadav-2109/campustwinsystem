@@ -11,7 +11,7 @@ export async function NotAMember({ hostSlug }: { hostSlug: string }) {
   const mine = (data ?? []) as { school_id: number; name: string; slug: string; role: string }[];
   return (
     <main className="mx-auto max-w-lg px-6 py-16">
-      <h1 className="text-[22px] font-semibold text-ink-900">You are not part of this institution</h1>
+      <h1 className="text-[22px] font-semibold text-ink-900">You aren&apos;t part of this institution</h1>
       <p className="mt-2 text-[14px] text-ink-700">Your login does not belong to {hostSlug}.{BASE}. If you should have access, ask its office to add you with this email address.</p>
       {mine.length > 0 && (
         <div className="mt-6">

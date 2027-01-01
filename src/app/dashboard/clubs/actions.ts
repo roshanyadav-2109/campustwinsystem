@@ -19,7 +19,7 @@ export async function closeClub(club: number): Promise<R> { return call("club_cl
 export type ClubInput = { name: string; about: string; meets: string; open: boolean; seats: string; classes: number[]; programmes: number[]; years: number[] };
 export async function saveClub(club: number, i: ClubInput): Promise<R> {
   const seats = i.seats.trim() ? Number(i.seats) : null;
-  if (seats !== null && !Number.isInteger(seats)) return { ok: false, error: "Seats must be a whole number, or empty for no limit." };
+  if (seats !== null && !Number.isInteger(seats)) return { ok: false, error: "Enter seats as a whole number. Leave it empty for no limit." };
   return call("club_save", { p_club: club, p_name: i.name, p_about: i.about, p_meets: i.meets, p_open: i.open, p_seats: seats, p_classes: i.classes, p_programmes: i.programmes, p_years: i.years }, "Saved");
 }
 export async function decideRequests(club: number, members: number[], accept: boolean, reason: string): Promise<R> {
@@ -27,7 +27,7 @@ export async function decideRequests(club: number, members: number[], accept: bo
 }
 export async function findStudents(club: number, choice: number | null, higherEd: boolean, q: string): Promise<{ ok: true; picker: Picker } | { ok: false; error: string }> {
   const { data, error } = await (await createClient()).rpc("club_students" as never, { p_club: club, p_class: higherEd ? null : choice, p_programme: higherEd ? choice : null, p_q: q || null } as never);
-  return error || !data ? { ok: false, error: error ? said(error) : "That did not work. Try again." } : { ok: true, picker: data as unknown as Picker };
+  return error || !data ? { ok: false, error: error ? said(error) : "Something went wrong. Try again." } : { ok: true, picker: data as unknown as Picker };
 }
 export async function addMembers(club: number, students: number[]): Promise<R> { return call("club_add_members", { p_club: club, p_students: students }, "Added"); }
 export async function reopenClub(club: number): Promise<R> { return call("club_reopen", { p_club: club }, "Club opened again"); }
@@ -59,5 +59,5 @@ export async function decideProposal(id: number, accept: boolean, reason: string
 }
 export async function clubReport(club: number, year: number): Promise<{ ok: true; report: Report } | { ok: false; error: string }> {
   const { data, error } = await (await createClient()).rpc("club_report" as never, { p_club: club, p_year: year } as never);
-  return error || !data ? { ok: false, error: error ? said(error) : "That did not work. Try again." } : { ok: true, report: data as unknown as Report };
+  return error || !data ? { ok: false, error: error ? said(error) : "Something went wrong. Try again." } : { ok: true, report: data as unknown as Report };
 }

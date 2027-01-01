@@ -53,13 +53,13 @@ export async function createExam(input: {
   const denied = await officeOnly();
   if (denied) return { ok: false, error: denied };
   const name = input.name.trim();
-  if (!input.classId) return { ok: false, error: "Please choose a class." };
-  if (!name) return { ok: false, error: "Please type the exam name, for example “Periodic Test 1”." };
-  if (input.term !== 1 && input.term !== 2 && !(Number.isInteger(input.term) && input.term > 2 && input.term <= (await termsPerYear()))) return { ok: false, error: "Please choose the term." };
-  if (!Number.isFinite(input.max) || input.max < 1 || input.max > 100) return { ok: false, error: "Maximum marks must be between 1 and 100." };
-  if (!isDate(input.date)) return { ok: false, error: "Please choose the exam date." };
+  if (!input.classId) return { ok: false, error: "Choose a class" };
+  if (!name) return { ok: false, error: "Enter the exam name, for example “Periodic Test 1”." };
+  if (input.term !== 1 && input.term !== 2 && !(Number.isInteger(input.term) && input.term > 2 && input.term <= (await termsPerYear()))) return { ok: false, error: "Choose the term" };
+  if (!Number.isFinite(input.max) || input.max < 1 || input.max > 100) return { ok: false, error: "Enter maximum marks from 1 to 100" };
+  if (!isDate(input.date)) return { ok: false, error: "Choose the exam date" };
   const subjectIds = [...new Set(input.subjectIds)].filter((id) => id > 0);
-  if (!subjectIds.length) return { ok: false, error: "Please tick at least one subject." };
+  if (!subjectIds.length) return { ok: false, error: "Choose at least one subject" };
   const year = await getCurrentYear();
   if (!year) return { ok: false, error: await hw("No current school year is set.") };
 
@@ -85,10 +85,10 @@ export async function updateExam(input: {
   const denied = await officeOnly();
   if (denied) return { ok: false, error: denied };
   const name = input.name.trim();
-  if (!name) return { ok: false, error: "Please type the exam name." };
-  if (input.date !== null && !isDate(input.date)) return { ok: false, error: "Please choose the exam date." };
+  if (!name) return { ok: false, error: "Enter the exam name" };
+  if (input.date !== null && !isDate(input.date)) return { ok: false, error: "Choose the exam date" };
   if (input.max !== null && (!Number.isFinite(input.max) || input.max < 1 || input.max > 100)) {
-    return { ok: false, error: "Maximum marks must be between 1 and 100." };
+    return { ok: false, error: "Enter maximum marks from 1 to 100" };
   }
   const year = await getCurrentYear();
   if (!year) return { ok: false, error: await hw("No current school year is set.") };
@@ -96,14 +96,14 @@ export async function updateExam(input: {
 
   const found = await examRows(supabase, input.classId, input.oldName, year.id);
   if ("error" in found) return { ok: false, error: `Couldn't find the exam: ${found.error}` };
-  if (!found.ids.length) return { ok: false, error: "This exam could not be found. Please reload the page." };
+  if (!found.ids.length) return { ok: false, error: "We couldn't find that exam. Refresh the page." };
 
   // A new name must not clash with another exam in the same class, or the two
   // would merge into one.
   if (name !== input.oldName) {
     const clash = await examRows(supabase, input.classId, name, year.id);
     if ("error" in clash) return { ok: false, error: `Couldn't check the name: ${clash.error}` };
-    if (clash.ids.length) return { ok: false, error: `This class already has an exam called “${name}”. Please choose another name.` };
+    if (clash.ids.length) return { ok: false, error: `This class already has “${name}”. Try another name.` };
   }
 
   // Lowering the maximum below a mark already entered would make that mark impossible.
@@ -140,7 +140,7 @@ export async function deleteExam(input: { classId: number; name: string }): Prom
 
   const found = await examRows(supabase, input.classId, input.name, year.id);
   if ("error" in found) return { ok: false, error: `Couldn't find the exam: ${found.error}` };
-  if (!found.ids.length) return { ok: false, error: "This exam was already deleted. Please reload the page." };
+  if (!found.ids.length) return { ok: false, error: "This exam is already deleted. Refresh the page." };
 
   const { count, error: countErr } = await exam(createAdminClient())
     .from("mark")
@@ -148,7 +148,7 @@ export async function deleteExam(input: { classId: number; name: string }): Prom
     .in("assessment_id", found.ids);
   if (countErr) return { ok: false, error: `Couldn't check the marks: ${countErr.message}` };
   if ((count ?? 0) > 0) {
-    return { ok: false, error: `Marks have already been entered for this exam (${count}), so it cannot be deleted. You can still rename it or change its date.` };
+    return { ok: false, error: `This exam has marks (${count}), so you can't delete it. You can still change its name or date.` };
   }
 
   const { error } = await exam(supabase).from("assessment").delete().in("id", found.ids);

@@ -205,7 +205,7 @@ function AddFile({ sid }: { sid: number }) {
     const s = await signMedicalUpload(sid, file.type, file.size);
     if (!s.ok) return s;
     const put = await fetch(s.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
-    if (!put.ok) return { ok: false, error: "The file did not upload. Try again." };
+    if (!put.ok) return { ok: false, error: "The file didn't upload. Try again." };
     return addDocument({ studentId: sid, title, key: s.key, mime: file.type, size: file.size });
   };
   return (

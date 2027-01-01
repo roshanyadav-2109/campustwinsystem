@@ -64,7 +64,7 @@ export function DemandNoticesButton({ rows, label }: { rows: DueRow[]; label: st
         filename: `Fee demand ${r.name}`, title: "Fee demand notice", meta: [`Date: ${fmtDay(today)}`],
         blocks: [
           { kind: "facts", items: [["Student", r.name], ["Admission no.", r.admissionNo], ["Class", r.classLabel]] },
-          { kind: "text", lines: ["Dear parent,", "The following fees are pending. Please pay them at the office by the date below. Please ignore this notice if you have paid in the last few days."] },
+          { kind: "text", lines: ["Dear parent,", "These fees are due. Please pay at the office by the date below. Already paid? Please ignore this."] },
           { kind: "table", heading: "Pending fees", headers: ["Bill", "Due date", "Balance"], right: [2],
             rows: [...r.items.map((i) => [i.title, fmtDay(i.dueDate), rs(i.balance)]), ["Total pending", "", rs(r.pending)]] },
           { kind: "facts", items: [["Please pay by", fmtDay(payBy)]] },

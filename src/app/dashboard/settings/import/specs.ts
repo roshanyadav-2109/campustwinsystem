@@ -76,7 +76,7 @@ export const SPECS: KindSpec[] = [
       c("stage", "Stage", ["stage", "nepstage"], ""),
     ] },
   { kind: "programmes", title: "Programmes and departments", edition: "higher", maxRows: 500,
-    what: "One row per programme. A department code that does not exist yet is created when a department name is given.",
+    what: "One row per programme. We'll create a new department if you add its name.",
     notes: ["Level: Diploma, UG, PG or PhD. Regulation defaults to R2024."],
     columns: [
       c("code", "Code", ["code", "programmecode", "programcode", "coursecode"], "BTCSE", true),
@@ -141,7 +141,7 @@ export const SPECS: KindSpec[] = [
       c("academic_year", "Academic year", ["academicyear", "session", "year"], ""),
     ] },
   { kind: "results", title: "Past course results", edition: "higher", maxRows: 2000,
-    what: "Grades of earlier semesters, one row per student per course. Shown to students as published results; SGPA and CGPA are not recalculated by the import.",
+    what: "Grades of earlier semesters, one row per student per course. Students will see them as results. We won't recalculate SGPA or CGPA.",
     notes: ["Term: odd, even or summer; tri1 to tri3 or qtr1 to qtr4 where the year has trimesters or quarters. The semester must already exist for that academic year.", "Attempt 2 or more is saved as a supplementary attempt."],
     columns: [
       c("admission_no", "Admission or registration no", ["admissionno", "admno", "registrationno", "regno", "universityregno", "enrollmentno", "rollno"], "MIT260001", true),
@@ -171,7 +171,7 @@ export const SPECS: KindSpec[] = [
       c("copies", "Copies", ["copies", "noofcopies", "quantity", "qty"], "2"),
     ] },
   { kind: "hostel_rooms", title: "Hostel rooms", maxRows: 2000,
-    what: "One row per room. A hostel that does not exist yet is created.",
+    what: "One row per room. We'll create any new hostel for you.",
     notes: ["Hostel kind: Boys, Girls or Mixed (used for a new hostel only)."],
     columns: [
       c("hostel", "Hostel", ["hostel", "hostelname", "block", "building"], "Tagore House", true),
@@ -191,7 +191,7 @@ export const SPECS: KindSpec[] = [
       c("from_date", "From date", ["fromdate", "from", "allottedon", "date"], ""),
     ] },
   { kind: "routes", title: "Bus routes and stops", maxRows: 2000,
-    what: "One row per stop. Route name and fee can be on the route's first row only.",
+    what: "One row per stop. Add the route name and fee just once, on its first row.",
     notes: ["Latitude and longitude are needed for live bus tracking (copy them from Google Maps).", "Times like 07:40."],
     columns: [
       c("route_code", "Route code", ["routecode", "routeno", "route", "busroute"], "R1", true),
@@ -227,7 +227,7 @@ export const SPECS: KindSpec[] = [
     ] },
   { kind: "left_students", title: "Students who have left", maxRows: 1000,
     what: "One row per former student. They get no login and no message is sent.",
-    notes: ["Students on the rolls now are not changed."],
+    notes: ["Your current students stay as they are"],
     columns: [
       c("admission_no", "Admission no", ["admissionno", "admno", "admissionnumber", "scholarno", "enrollmentno", "registrationno", "regno"], "KV190017", true),
       c("full_name", "Full name", ["fullname", "name", "studentname", "nameofstudent", "student"], "Neha Verma", true),

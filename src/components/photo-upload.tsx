@@ -31,8 +31,8 @@ export function PhotoUpload({
   async function onPick(f: File | null) {
     if (!f) return;
     setErr(null);
-    if (!f.type.startsWith("image/")) { setErr("Please choose an image."); return; }
-    if (f.size > MAX) { setErr("Image must be under 8 MB."); return; }
+    if (!f.type.startsWith("image/")) { setErr("Choose an image"); return; }
+    if (f.size > MAX) { setErr("Choose an image under 8 MB"); return; }
     setBusy(true);
     try {
       const small = await smallPhoto(f);

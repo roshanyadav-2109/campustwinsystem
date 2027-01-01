@@ -36,7 +36,7 @@ function parseJson(text: string): Record<string, unknown> | null {
 export async function lookupAverageFee(name: string, type: string, city: string | null, state: string | null): Promise<FeeSuggestion> {
   const key = process.env.GEMINI_API_KEY;
   const fail = (error: string): FeeSuggestion => ({ value: null, confidence: null, detail: null, sources: [], model: FEE_MODEL, tokens_in: null, tokens_out: null, error });
-  if (!key) return fail("The fee lookup is not switched on here. Type the fee in by hand.");
+  if (!key) return fail("We can't look up fees here. Please type it in.");
   try {
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${FEE_MODEL}:generateContent`, {
       method: "POST",
@@ -70,7 +70,7 @@ export async function lookupAverageFee(name: string, type: string, city: string 
     return {
       value: v, confidence: v == null ? null : conf, model: FEE_MODEL, sources: sources.slice(0, 8), ...usage,
       detail: { basis: out.basis ?? null, items: Array.isArray(out.items) ? (out.items as unknown[]).slice(0, 20) : [], fee_year: out.fee_year ?? null, notes: out.notes ?? null },
-      error: v == null ? "The fee is not published (or could not be found). Type it in by hand." : undefined,
+      error: v == null ? "We couldn't find this fee. Please type it in." : undefined,
     };
   } catch {
     return fail("The search timed out. Try again later, or type the fee in by hand.");

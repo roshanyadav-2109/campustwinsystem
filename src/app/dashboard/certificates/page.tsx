@@ -46,9 +46,9 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
       <PageHead title="Certificates">
         {open && <PanelButton label="Ask for a certificate" icon="plus" startOpen={asking}><CertRequestForm kinds={d.kinds ?? []} students={d.students ?? []} parent={d.kind === "parent"} /></PanelButton>}
       </PageHead>
-      {!open && <div className="mb-6"><None>{!d.on ? "Your institution does not take certificate requests here yet. Please ask the office." : "Requests cannot be sent just now. Please try again later."}</None></div>}
+      {!open && <div className="mb-6"><None>{!d.on ? "You can't ask for certificates here yet. Please ask your office." : "You can't send requests right now. Please try again later."}</None></div>}
       <div className="space-y-9">
-        <Records art="no-certificates" label="My certificates" title="My certificates" none="No certificates yet."
+        <Records art="no-certificates" label="My certificates" title="My certificates" none="No certificates yet"
           columns={[{ label: "Certificate" }, ...child, { label: "Number", width: "20%" }, { label: "Issued", width: "16%" }, { label: "File", width: "18%" }]}
           rows={certs.map((c) => ({
             id: c.id, name: c.label, cells: [c.label, ...(many ? [<StudentName key="s" id={c.student_id} name={c.student} />] : []), c.number ?? "", day(c.issued_on), c.has_file ? <DownloadButton key="d" id={c.id} /> : "Collect it from the office"],

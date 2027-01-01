@@ -20,7 +20,7 @@ export async function submitPublicSurvey(token: string, ratings: Record<string, 
   if (website) return { ok: true };
   if (!ratings || typeof ratings !== "object" || Object.keys(ratings).length === 0 || Object.keys(ratings).length > 60) return { ok: false, error: "Answer at least one question." };
   const clean: Record<string, number> = {};
-  for (const [k, v] of Object.entries(ratings)) { if (!/^\d{1,18}$/.test(k) || !Number.isInteger(v)) return { ok: false, error: "An answer is not valid." }; clean[k] = v; }
+  for (const [k, v] of Object.entries(ratings)) { if (!/^\d{1,18}$/.test(k) || !Number.isInteger(v)) return { ok: false, error: "Check your answers and try again" }; clean[k] = v; }
   const db = createAdminClient();
   const { error } = await db.rpc("obe_public_submit" as never, {
     p_token: token, p_ratings: clean, p_name: String(name ?? "").slice(0, 120), p_org: String(organisation ?? "").slice(0, 160), p_ip_hash: await addressHash(token),

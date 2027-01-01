@@ -171,12 +171,12 @@ export function cleanBook(raw: Partial<Record<keyof BookInput, unknown>>): { boo
   };
   const errors: string[] = [];
   if (typeKey(raw.materialType) === null) errors.push("Type must be Book, Reference, Journal, Thesis, Audio or video, or Other");
-  if (book.year !== null && (!Number.isInteger(book.year) || book.year < 1000 || book.year > 2200)) errors.push("Year must be a four digit year");
+  if (book.year !== null && (!Number.isInteger(book.year) || book.year < 1000 || book.year > 2200)) errors.push("Enter a 4-digit year");
   if (!book.accessionNo) errors.push("Accession number is missing");
   if (!book.title) errors.push("Title is missing");
   if (!book.author) errors.push("Author is missing");
   if (!book.category) errors.push("Category is missing");
-  if (!Number.isInteger(copies) || copies < 0 || copies > 9999) errors.push("Copies must be a whole number from 0 to 9999");
+  if (!Number.isInteger(copies) || copies < 0 || copies > 9999) errors.push("Enter copies from 0 to 9999");
   return { book, errors };
 }
 

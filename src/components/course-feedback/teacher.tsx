@@ -16,7 +16,7 @@ export function TeacherRounds({ windows }: { windows: CfbWindow[] }) {
   return (
     <div>
       <PageHead title="Course feedback" />
-      <Records label="Course feedback" none="No feedback to show yet."
+      <Records label="Course feedback" none="No feedback to show yet"
         columns={[{ label: "Feedback" }, { label: "Opens", width: "18%", wide: true }, { label: "Closes", width: "18%" }, { label: "Answered", width: "22%" }, { label: "Status", width: "13%" }]}
         rows={windows.map((w) => ({ id: w.id, name: `${CFB_KIND[w.kind]}, ${w.semester}`, href: `${BASE}?w=${w.id}`,
           cells: [`${CFB_KIND[w.kind]}, ${w.semester}`, fmtWhen(w.opensAt), fmtWhen(w.closesAt), <span key="a" className="block max-w-[200px]">{w.done}/{w.due}<Bar pct={pct(w.done, w.due)} label={`${w.done}/${w.due} answered`} /></span>, state(w)] }))} />

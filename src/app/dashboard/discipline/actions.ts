@@ -31,7 +31,7 @@ export async function updateIncident(id: number, input: { action: string; status
   const db = await untyped();
   const { data, error } = await db.from("discipline_incident").update({ action_taken: input.action.trim().slice(0, 1000) || null, status: input.status })
     .eq("id", id).select("id");
-  if (error || !data?.length) return { ok: false, error: "You cannot change this incident." };
+  if (error || !data?.length) return { ok: false, error: "You can't change this incident" };
   revalidatePath(PATH);
   return { ok: true };
 }

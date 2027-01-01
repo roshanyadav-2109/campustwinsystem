@@ -10,7 +10,7 @@ import { pinProblem } from "@/lib/auth/pin";
 export async function setPinWithLink(token: string, pin: string, again: string): Promise<{ ok: true } | { ok: false; error: string }> {
   if (!/^[0-9a-f]{48}$/.test(String(token))) return { ok: false, error: "This link doesn't work. Ask for a new one." };
   const v = String(pin ?? "").trim();
-  if (v !== String(again ?? "").trim()) return { ok: false, error: "The two PINs are not the same." };
+  if (v !== String(again ?? "").trim()) return { ok: false, error: "Your PINs don't match" };
   const problem = pinProblem(v);
   if (problem) return { ok: false, error: problem };
   const core = coreClient();

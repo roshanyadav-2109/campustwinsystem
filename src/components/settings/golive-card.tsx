@@ -52,7 +52,7 @@ export function goLiveSteps(g: GoLive): Step[] {
     { key: "students", title: "Students added", done: g.students.done, href: "/dashboard/settings/import", action: "Import students",
       note: g.year.done ? `${n(g.students.count, "student")} this year.` : "Open a year first." },
     { key: "fees", title: "Fee structure", done: g.fees.done, href: "/dashboard/settings/fees", action: "Set fees",
-      note: g.fees.done ? `Amounts set for ${n(g.fees.classes, he ? "programme year" : "class", he ? "programme years" : "classes")}.` : "No fee amounts yet." },
+      note: g.fees.done ? `Amounts set for ${n(g.fees.classes, he ? "programme year" : "class", he ? "programme years" : "classes")}.` : "No fee amounts yet" },
     { key: "timetable", title: "Timetable", done: g.timetable.done, href: "/dashboard/schedule/generate", action: "Make the timetable",
       note: g.timetable.done ? `${n(g.timetable.periods, "period")} across ${n(g.timetable.sections, "section")}.` : "No periods yet." },
     he

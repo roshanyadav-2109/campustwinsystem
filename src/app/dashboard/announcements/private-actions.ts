@@ -9,7 +9,7 @@ const said = (e: { code?: string; message: string }, fallback: string) => (e.cod
 
 export async function findStudents(q: string): Promise<{ ok: true; rows: FoundStudent[] } | { ok: false; error: string }> {
   const { data, error } = await (await createClient()).rpc("private_notice_students" as never, { p_q: q } as never);
-  return error ? { ok: false, error: "The search did not work. Try again." } : { ok: true, rows: (data ?? []) as unknown as FoundStudent[] };
+  return error ? { ok: false, error: "Search isn't working right now. Please try again." } : { ok: true, rows: (data ?? []) as unknown as FoundStudent[] };
 }
 export async function sendPrivateNotice(student: number, title: string, body: string, parents: boolean): Promise<Res> {
   const { error } = await (await createClient()).rpc("private_notice_send" as never, { p_student: student, p_title: title, p_body: body, p_parents: parents } as never);
@@ -22,7 +22,7 @@ export async function seenPrivateNotice(id: number): Promise<void> {
 }
 export async function takeBackPrivateNotice(id: number): Promise<Res> {
   const { error } = await (await createClient()).rpc("private_notice_take_back" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: said(error, "It was not taken back.") };
+  if (error) return { ok: false, error: said(error, "Couldn't take it back. Please try again.") };
   revalidatePath("/dashboard/announcements");
   return { ok: true, message: "Taken back" };
 }

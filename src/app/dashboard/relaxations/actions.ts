@@ -66,7 +66,7 @@ export async function saveAttendanceRules(input: { mode: string; days: string; m
   if (!["none", "daily", "cutoff", "both"].includes(input.mode)) return { ok: false, error: "Choose how attendance locks." };
   const days = Number(input.days), min = Number(input.minimum), floor = input.floor.trim() ? Number(input.floor) : null;
   if (!Number.isInteger(days) || days < 0 || days > 60) return { ok: false, error: "Days to correct: 0 to 60." };
-  if (!(min >= 0 && min <= 100) || (floor != null && !(floor >= 0 && floor <= min))) return { ok: false, error: "The floor must be a percentage below the minimum." };
+  if (!(min >= 0 && min <= 100) || (floor != null && !(floor >= 0 && floor <= min))) return { ok: false, error: "This should be lower than the minimum" };
   if ((input.mode === "cutoff" || input.mode === "both") && !DATE.test(input.cutoff)) return { ok: false, error: "Give the attendance cut-off date for this semester." };
   for (const k of ["attendance", "fees", "unlock"]) if (!input.chain[k]?.length) return { ok: false, error: "Every request needs at least one approver." };
   const supabase = await createClient();

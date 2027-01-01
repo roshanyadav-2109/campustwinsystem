@@ -35,7 +35,7 @@ export function ProctorNotice({ rules, resume, needsCode, busy, error, onAgree }
         <li>The timer is kept by the server: answers are saved as you go, and the exam is submitted when time is up, even if you lose connection.</li>
       </ul>}
       {resume && <p>Your answers so far are saved and the timer has kept running.{rules.fullscreen ? " The exam goes back to full screen." : ""}</p>}
-      {blocked && <p role="alert" className="kc-warn"><Icon name="warning-circle" size={18} />This exam needs full screen, which this browser does not offer (iPhone and iPad browsers do not). Use a laptop, a desktop or an Android phone.</p>}
+      {blocked && <p role="alert" className="kc-warn"><Icon name="warning-circle" size={18} />This exam needs full screen, and iPhones and iPads don&apos;t allow it. Use a laptop, a desktop or an Android phone.</p>}
       {needsCode && <label className="block"><span className="mb-1.5 block">Access code from your teacher</span><Input required className="w-60" value={code} onChange={(e) => setCode(e.target.value)} /></label>}
       {!resume && <Checkbox checked={agree} onChange={(e) => setAgree(e.target.checked)} label="I have read what is recorded and agree to take the exam on these terms." />}
       {error && <p role="alert" className="kc-warn"><Icon name="warning-circle" size={18} />{error}</p>}
@@ -69,7 +69,7 @@ export function ProctorGuard({ testId, attempt, info, fullscreen, questionNo, on
     window.addEventListener("blur", onBlur); window.addEventListener("focus", onFocus);
     document.addEventListener("copy", onCopy, true); document.addEventListener("cut", onCut, true); document.addEventListener("paste", onPaste, true); document.addEventListener("contextmenu", onMenu, true);
     // the server re-reads this computer's network every ~3 minutes (an exam limited to the campus network needs it)
-    const readmit = () => start(async () => { const r = await admitTest(testId); setNetMsg(r.ok ? (r.data.allowed ? null : `This network (${r.data.ip ?? "unknown"}) is not allowed for this exam: answers are not saved until you are back on the allowed network.`) : r.error); });
+    const readmit = () => start(async () => { const r = await admitTest(testId); setNetMsg(r.ok ? (r.data.allowed ? null : `You can't take this exam on this network (${r.data.ip ?? "unknown"}). We'll save your answers once you're back on the allowed network.`) : r.error); });
     const h = setInterval(readmit, 170000);
     return () => {
       offFs();
@@ -88,7 +88,7 @@ export function ProctorGuard({ testId, attempt, info, fullscreen, questionNo, on
       {netMsg && <p role="alert" className="kc-warn mb-4"><Icon name="warning-circle" size={18} />{netMsg}</p>}
       {fullscreen && !inFs ? (
         <TestStep title="You left full screen" foot={<Button className="kc-btn-go" variant="subtle" onClick={() => void enterFullscreen()}>Return to full screen</Button>}>
-          <p>This has been recorded. The questions stay hidden until you return to full screen; the timer keeps running.</p>
+          <p>We&apos;ve noted this. Go back to full screen to see your questions. The timer is still running.</p>
         </TestStep>) : children}
     </>);
 }
@@ -104,11 +104,11 @@ export function FileAnswer({ attempt, question, value, onSaved, disabled }: { at
       const s = await signAnswerFile(attempt, question, file.type, file.size);
       if (!s.ok) { setErr(s.error); return; }
       const put = await fetch(s.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type } });
-      if (!put.ok) { setErr("The file did not upload. Try again."); return; }
+      if (!put.ok) { setErr("The file didn't upload. Try again."); return; }
       const r = await saveAnswerFile(attempt, question, s.key, file.name);
       if (!r.ok) { setErr(r.error); return; }
       onSaved({ key: s.key, name: file.name, size: file.size, type: file.type });
-    } catch { setErr("No connection: the file was not saved."); } finally { setBusy(false); }
+    } catch { setErr("You're offline, so we couldn't save your file."); } finally { setBusy(false); }
   };
   return (
     <div className="space-y-2 text-[14px]">

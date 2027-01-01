@@ -59,7 +59,7 @@ export function OfficePreview({ id, kind, name }: { id: number; kind: Kind; name
           if (!dead) setSt({ s: "powerpoint", slides });
         }
       } catch {
-        if (!dead) setSt({ s: "error", msg: "This file could not be read for a preview. Download it to open it." });
+        if (!dead) setSt({ s: "error", msg: "We can't preview this file. Download it to open it." });
       }
     })();
     const made = urls.current;

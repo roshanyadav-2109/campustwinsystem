@@ -40,7 +40,7 @@ function refresh() {
 
 function plainError(error: { code?: string; message: string }, duplicate: string): string {
   if (error.code === "23505") return duplicate;
-  if (error.code === "42501") return "You are not allowed to make this change.";
+  if (error.code === "42501") return "You can't make this change";
   // the database's own plain messages (e.g. only the head of the institution changes the Management role, 0253)
   if (error.code === "P0001") return error.message;
   return `Couldn't save: ${error.message}`;
@@ -65,11 +65,11 @@ const QUALS = ["phd", "mphil", "net", "set", "pg", "ug", "diploma", "other"], AP
 
 function cleanStaff(input: StaffInput) {
   const fullName = input.fullName.trim();
-  if (!fullName) return { error: "Please type the person's full name." } as const;
-  if (!ROLES.includes(input.role)) return { error: "Please choose a role." } as const;
+  if (!fullName) return { error: "Enter the person's full name" } as const;
+  if (!ROLES.includes(input.role)) return { error: "Choose a role" } as const;
   const email = input.email.trim();
-  if (email && !/^\S+@\S+\.\S+$/.test(email)) return { error: "That email address does not look right." } as const;
-  if (!isGender(input.gender)) return { error: "Please choose the person's gender." } as const;
+  if (email && !/^\S+@\S+\.\S+$/.test(email)) return { error: "Check that email address" } as const;
+  if (!isGender(input.gender)) return { error: "Choose the person's gender" } as const;
   return {
     row: {
       full_name: fullName,
@@ -106,7 +106,7 @@ export async function updateStaff(id: number, input: StaffInput): Promise<Action
   const supabase = await createClient();
   const { data, error } = await supabase.from("staff").update(clean.row as never).eq("id", id).select("id");
   if (error) return { ok: false, error: plainError(error, "Another staff member already has this employee code.") };
-  if (!data?.length) return { ok: false, error: "This staff member could not be found. Please reload the page." };
+  if (!data?.length) return { ok: false, error: "We couldn't find that staff member. Refresh the page." };
   refresh();
   return { ok: true };
 }
@@ -117,9 +117,9 @@ export async function updateStaff(id: number, input: StaffInput): Promise<Action
 export async function addAssignment(input: { staffId: number; sectionId: number; subjectId: number }): Promise<ActionResult> {
   const denied = await allotmentsOnly();
   if (denied) return { ok: false, error: denied };
-  if (!input.staffId) return { ok: false, error: "Please choose a teacher." };
-  if (!input.sectionId) return { ok: false, error: "Please choose a section." };
-  if (!input.subjectId) return { ok: false, error: "Please choose a subject." };
+  if (!input.staffId) return { ok: false, error: "Choose a teacher" };
+  if (!input.sectionId) return { ok: false, error: "Choose a section" };
+  if (!input.subjectId) return { ok: false, error: "Choose a subject" };
   const year = await getCurrentYear();
   if (!year) return { ok: false, error: await hw("No current school year is set.") };
   const supabase = await createClient();
@@ -152,7 +152,7 @@ export async function removeAssignment(id: number): Promise<ActionResult> {
     .select("id, is_class_teacher, subject_id")
     .eq("id", id)
     .maybeSingle();
-  if (!row) return { ok: false, error: "This assignment was already removed. Please reload the page." };
+  if (!row) return { ok: false, error: "This is already removed. Refresh the page." };
 
   // A class-teacher row that also carries a subject: drop only the subject so
   // the teacher stays class teacher of the section.
@@ -182,7 +182,7 @@ async function clearClassTeacher(supabase: Awaited<ReturnType<typeof createClien
 export async function setClassTeacher(input: { sectionId: number; staffId: number }): Promise<ActionResult> {
   const denied = await allotmentsOnly();
   if (denied) return { ok: false, error: denied };
-  if (!input.staffId) return { ok: false, error: "Please choose a teacher." };
+  if (!input.staffId) return { ok: false, error: "Choose a teacher" };
   const year = await getCurrentYear();
   if (!year) return { ok: false, error: await hw("No current school year is set.") };
   const supabase = await createClient();
@@ -224,7 +224,7 @@ export async function setClassTeacher(input: { sectionId: number; staffId: numbe
         await supabase.from("teacher_allotment").update({ is_class_teacher: true }).eq("id", r.id);
       }
     }
-    return { ok: false, error: plainError(error, "This section already has a class teacher. Please reload the page.") };
+    return { ok: false, error: plainError(error, "This section already has a class teacher. Refresh the page.") };
   }
   refresh();
   return { ok: true };
@@ -265,7 +265,7 @@ export async function saveStaffPhoto(staffId: number, url: string): Promise<Acti
   if (denied) return { ok: false, error: denied };
   const session = await getSession();
   const prefix = await tenantPrefixForSchool(session!.schoolId);
-  if (!urlUnderPrefix(url, prefix)) return { ok: false, error: "That photo could not be saved." };
+  if (!urlUnderPrefix(url, prefix)) return { ok: false, error: "Couldn't save the photo" };
   const supabase = await createClient();
   const { data: cur } = await supabase.from("staff").select("photo_path").eq("id", staffId).maybeSingle();
   const old = (cur as { photo_path?: string | null } | null)?.photo_path ?? null;
@@ -327,8 +327,8 @@ export type StaffImportResult = { ok: true; added: number; updated: number } | {
 export async function importStaff(rows: StaffImportRow[]): Promise<StaffImportResult> {
   const denied = await officeOnly();
   if (denied) return { ok: false, error: denied };
-  if (!Array.isArray(rows) || !rows.length) return { ok: false, error: "There is nothing to import." };
-  if (rows.length > 1000) return { ok: false, error: "Please import at most 1000 staff at a time." };
+  if (!Array.isArray(rows) || !rows.length) return { ok: false, error: "There's nothing to import" };
+  if (rows.length > 1000) return { ok: false, error: "Import up to 1000 staff at a time" };
   const clean: { full_name: string; gender: string; role: StaffRole; employee_code: string | null; email: string | null; phone: string | null }[] = [];
   for (const [i, r] of rows.entries()) {
     const c = cleanStaff({ ...r, email: (r.email ?? "").toLowerCase() });

@@ -59,7 +59,7 @@ export type SheetProblem = { row: number; column: string; problem: string };
 export async function importMarksSheet(input: { sectionId: number; yearId: number; term: number; rows: string[][] }) {
   const session = await getSession();
   if (!session) return { ok: false as const, error: "You've been signed out. Please sign in again." };
-  if (!Array.isArray(input.rows) || input.rows.length < 2 || input.rows.length > 1001) return { ok: false as const, error: "The file has no student rows." };
+  if (!Array.isArray(input.rows) || input.rows.length < 2 || input.rows.length > 1001) return { ok: false as const, error: "We couldn't find any students in this file" };
   const l = await load(input.sectionId, input.yearId, input.term);
   if (!l) return { ok: false as const, error: "Couldn't read the exams." };
   const head = input.rows[0].map((h) => String(h ?? "").trim());
@@ -68,7 +68,7 @@ export async function importMarksSheet(input: { sectionId: number; yearId: numbe
   const byId = new Map(l.assessments.map((a) => [a.id, a]));
   const cols: { idx: number; a: Assess; label: string }[] = [];
   head.forEach((h, idx) => { const m = TAG.exec(h); if (m && byId.has(Number(m[1]))) cols.push({ idx, a: byId.get(Number(m[1]))!, label: h.replace(TAG, "").trim() }); });
-  if (!cols.length) return { ok: false as const, error: "No exam columns found. Download the sheet from here so each column carries its exam code." };
+  if (!cols.length) return { ok: false as const, error: "We couldn't find any exam columns. Download the sheet from here and use that." };
   const kidByAdm = new Map(l.students.map((s) => [s.student.admission_no.trim().toUpperCase(), s.student.id]));
 
   const problems: SheetProblem[] = [];

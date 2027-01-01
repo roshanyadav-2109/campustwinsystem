@@ -19,7 +19,7 @@ async function call(fn: string, args: Record<string, unknown>, fail: string): Pr
 
 /** A student reserves a book that is out; a parent reserves for the chosen child. */
 export async function reserveBook(bookId: number, studentId: number | null): Promise<R> {
-  if (!isId(bookId) || (studentId !== null && !isId(studentId))) return { ok: false, error: "That book could not be found." };
+  if (!isId(bookId) || (studentId !== null && !isId(studentId))) return { ok: false, error: "We couldn't find that book" };
   const res = await call("opac_hold", { p_book: bookId, p_student: studentId }, "Couldn't reserve.");
   return "error" in res ? { ok: false, error: res.error } : { ok: true, id: Number(res.data), message: "Reserved. You will be told when a copy is back." };
 }

@@ -62,7 +62,7 @@ export function ResultsDesk({ semesterId, sectionId, semesters, sections, rows, 
         <Btn icon="download" disabled={pending || !out} onClick={() => make(async () => {
           const r = await sectionGradeCards(semesterId, sectionId);
           if (!r.ok) return r.error;
-          if (!r.cards.length) return "No published results yet.";
+          if (!r.cards.length) return "No published results yet";
           await downloadPdfBook(r.cards.map((c) => gradeCardPdf(c, verifyBase + c.token, signers)), "Grade cards");
         })}>Grade cards</Btn>
         {canPublish && out && <Btn onClick={() => { setProblem(null); setReason(""); setSide("revise"); }}>Revise published</Btn>}
@@ -151,7 +151,7 @@ function Ranks({ semesterId }: { semesterId: number }) {
       <Btn kind="primary" disabled={pending} onClick={() => make(async () => { setRows((await rankList(semesterId)) as Rank[]); })}>{pending ? "Working" : "Show the ranks"}</Btn>
     </div>
   );
-  if (!rows.length) return <p>No results to rank yet.</p>;
+  if (!rows.length) return <p>No results to rank yet</p>;
   return (
     <div className="space-y-5">
       <Fld label="Programme and semester" htmlFor="rk-g"><Select id="rk-g" value={on} onChange={(e) => setGroup(e.target.value)}>{groups.map((g) => { const [p, s] = g.split("|"); return <option key={g} value={g}>{p}{s ? `, semester ${s}` : ""}</option>; })}</Select></Fld>

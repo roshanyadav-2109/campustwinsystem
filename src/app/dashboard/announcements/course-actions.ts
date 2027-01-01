@@ -17,7 +17,7 @@ export async function postCourseAnnouncement(courseId: number, semesterId: numbe
   revalidatePath("/dashboard/announcements");
   if (choices && choicesUsed(choices) && newId) {
     const r = await saveNoticeChoices(Number(newId), choices);
-    if (!r.ok) return { ok: false, error: `Posted, but the extras were not saved: ${r.error}` };
+    if (!r.ok) return { ok: false, error: `Posted, but we couldn't add the extras: ${r.error}` };
   }
   return { ok: true, message: "Posted. The course's students are told." };
 }

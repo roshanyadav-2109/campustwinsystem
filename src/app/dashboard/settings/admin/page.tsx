@@ -163,7 +163,7 @@ async function Health({ slug }: { slug: string }) {
   return (
     <div className="grid gap-9">
       <div>
-        <p className="flex items-center gap-3 text-[17px] font-semibold text-ink-900"><Sign kind={ok ? "ok" : "no"} />{ok ? "Everything is working" : error ? await hw("Your school's data is not responding") : "Some pages are failing"}</p>
+        <p className="flex items-center gap-3 text-[17px] font-semibold text-ink-900"><Sign kind={ok ? "ok" : "no"} />{ok ? "Everything is working" : error ? await hw("We couldn't reach your school's data") : "Some pages are failing"}</p>
         <p className="mt-1">{host}</p>
       </div>
       <InsightRow>
@@ -182,7 +182,7 @@ async function Health({ slug }: { slug: string }) {
           <table className="kc-table w-full text-left"><thead><tr><th scope="col">Page</th><th scope="col" className="text-right">Times</th></tr></thead><tbody>{d.failing.slice(0, 10).map((f) => <tr key={f.key}><th scope="row" className="break-all">{f.key}</th><td className="text-right tabular">{f.count}</td></tr>)}</tbody></table>
         </section>
       )}
-      {!d && <None>No visit figures yet.</None>}
+      {!d && <None>No visits yet</None>}
     </div>
   );
 }

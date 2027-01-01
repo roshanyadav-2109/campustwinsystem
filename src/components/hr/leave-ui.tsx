@@ -28,7 +28,7 @@ export function ApplyLeaveForm({ types }: { types: LeaveTypeOption[] }) {
     const last = to || from;
     if (!typeId) return bad("Choose a leave type.");
     if (!from) return bad("Enter the first day of the leave.");
-    if (last < from) return bad("The last day cannot be before the first day.");
+    if (last < from) return bad("The last day should be after the first day");
     if (reason.trim().length < 3) return bad("Give a short reason for the leave.");
     start(async () => {
       const res = await applyStaffLeave({ typeId, fromDate: from, toDate: last, halfDay: halfDay && oneDay, reason });

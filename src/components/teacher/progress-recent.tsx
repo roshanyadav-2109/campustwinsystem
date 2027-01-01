@@ -50,7 +50,7 @@ export function ProgressRecent({ rows, failed, sections, subjects, sectionId, su
         <Filter label="Class" value={String(sectionId)} onChange={(v) => go(Number(v), "")} options={sections.map((s) => ({ value: String(s.id), label: s.name }))} />
         <Filter label={higherEd ? "Course" : "Subject"} value={subjectId ? String(subjectId) : ""} onChange={(v) => go(sectionId, v)} options={[...all, ...subjects.map((s) => ({ value: String(s.id), label: s.name }))]} />
       </FilterBar>
-      {failed ? <Note ok={false}>This could not be loaded. Refresh the page.</Note> : !list.length ? <Empty art="no-students" title="No students to show" /> : (
+      {failed ? <Note ok={false}>Couldn&apos;t load that. Refresh the page.</Note> : !list.length ? <Empty art="no-students" title="No students to show" /> : (
         <>
           <p className="mb-3">Homework counts when someone in the class handed it in online.</p>
           <SmartTable id="progress-recent" rows={list} cols={cols} rowKey={(r) => r.student_id} onOpen={(r) => navigate(`${path}?studentId=${r.student_id}&section=${sectionId}`)} />

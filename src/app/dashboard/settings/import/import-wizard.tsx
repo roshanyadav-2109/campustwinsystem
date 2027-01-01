@@ -62,7 +62,7 @@ export function ImportPage({ kinds, sections, runs, brought, photos, remembered,
       <Views label="Data import" items={[
         { id: "file", label: "Bring in a file", body: <>
           {kinds.length > 1 && <Moving kinds={kinds} brought={brought} photos={photos} kind={kind} onPick={setKind} />}
-          {kinds.length ? <ImportWizard key={kind} kind={kind} setKind={setKind} kinds={kinds} sections={sections} remembered={remembered} /> : <None>There is nothing here that your role can bring in.</None>}
+          {kinds.length ? <ImportWizard key={kind} kind={kind} setKind={setKind} kinds={kinds} sections={sections} remembered={remembered} /> : <None>There&apos;s nothing here for you to import</None>}
           {finance && <p className="mt-6">What families still owe from before is brought in through <a href={finance} className="underline underline-offset-2">Eternity Finance</a>.</p>}
         </> },
         { id: "before", label: "Earlier files", body: <Earlier runs={runs} /> },
@@ -146,7 +146,7 @@ function staffItems(rows: Row[]): Item[] {
     const r = row.v, errors: string[] = [];
     if (!r.fullName) errors.push("Name is missing");
     const role = roleOf(r.role ?? "");
-    if (!role) errors.push(`Role "${r.role ?? ""}" is not one of Teacher, Class teacher, Principal, Office, Transport`);
+    if (!role) errors.push(`Role "${r.role ?? ""}" isn't one of Teacher, Class teacher, Principal, Office, Transport`);
     const gender = parseGender(r.gender ?? "");
     if (gender === "bad") errors.push(`Gender "${r.gender}" should be ${GENDER_WORDS}`);
     else if (!gender) errors.push(`Gender is missing. Write ${GENDER_WORDS}`);
@@ -271,7 +271,7 @@ function ImportWizard({ kind, setKind, kinds, sections, remembered }: { kind: Ki
       setSheet(s); setTargets(t);
       await check(s, t, file.name);
     } catch (e) {
-      setProblem(e instanceof SpreadsheetError ? e.message : "We could not read this file. Please check it is an Excel or CSV file.");
+      setProblem(e instanceof SpreadsheetError ? e.message : "Couldn't read this file. Is it an Excel or CSV file?");
     } finally {
       setBusy(false);
     }
@@ -410,7 +410,7 @@ function ImportWizard({ kind, setKind, kinds, sections, remembered }: { kind: Ki
             <Btn icon="download-simple" onClick={() => downloadXlsx(`${kind}-template.xlsx`, t.headers, [t.example], "Template")}>Empty sheet, Excel</Btn>
             <Btn icon="download-simple" onClick={() => downloadCsv(`${kind}-template.csv`, t.headers, t.example)}>Empty sheet, CSV</Btn>
             <PanelButton key={kind} label="See the headings" title={`Headings for ${spec.title.toLowerCase()}`} kind="quiet">
-              <p className="mb-4">Your own sheet works too. Any heading of yours can be matched by hand.</p>
+              <p className="mb-4">Your own sheet works too. You can match the headings yourself.</p>
               <table className="kc-table w-full text-left"><thead><tr><th scope="col">Heading</th><th scope="col">Such as</th><th scope="col" className="text-center">Needed</th></tr></thead>
                 <tbody>{fields.filter((f) => !f.key.startsWith("@")).map((f) => <tr key={f.key}><th scope="row">{f.label}</th><td>{t.example[spec.columns.findIndex((c) => c.key === f.key)] ?? ""}</td><td className="text-center">{f.required && <Sign kind="ok" label="Needed" />}</td></tr>)}</tbody></table>
             </PanelButton>

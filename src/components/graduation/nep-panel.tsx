@@ -164,7 +164,7 @@ function Options({ s, pending, note, onSave }: { s: NepSetting; pending: boolean
   return (
     <form className="flex flex-col gap-7" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <div className="flex flex-col gap-4"><OnOff label="Minor" on={v.minor_on} onChange={(x) => setV({ ...v, minor_on: x })} />{v.minor_on && <>{box("minor_credits", "Credits needed")}{box("minor_from_semester", "Chosen from semester")}</>}</div>
-      <div className="flex flex-col gap-4"><OnOff label="Honours by application" on={v.honours_on} onChange={(x) => setV({ ...v, honours_on: x })} />{v.honours_on && <>{box("honours_min_cgpa", "CGPA at least", false)}<p>Without an approved application a student cannot take the final award, only an exit award.</p></>}</div>
+      <div className="flex flex-col gap-4"><OnOff label="Honours by application" on={v.honours_on} onChange={(x) => setV({ ...v, honours_on: x })} />{v.honours_on && <>{box("honours_min_cgpa", "CGPA at least", false)}<p>Students need an approved application for the final award. Without it, they can only take an exit award.</p></>}</div>
       <div className="flex flex-col gap-4"><OnOff label="Honours with research" on={v.research_on} onChange={(x) => setV({ ...v, research_on: x })} />{v.research_on && <>
         <Fld label="Degree title with research" htmlFor="no-title"><Input id="no-title" placeholder="B.Sc. (Honours with Research) Physics" value={t.research_title} onChange={(e) => setT({ ...t, research_title: e.target.value })} /></Fld>{box("research_min_cgpa", "CGPA at least")}{box("research_credits", "Project credits needed")}</>}</div>
       {(v.honours_on || v.research_on) && box("gate_semester", "CGPA is checked after semester")}
@@ -195,7 +195,7 @@ function MinorForm({ departments, pending, note, onAdd }: { departments: { id: n
   return (
     <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); onAdd({ id: null, name, departmentId: dept || null, active: true }); }}>
       <Fld label="Name" htmlFor="mn-n"><Input id="mn-n" required placeholder="Economics" value={name} onChange={(e) => setName(e.target.value)} /></Fld>
-      <Fld label="Offered by" htmlFor="mn-d" hint="Its own students are not offered it"><Select id="mn-d" value={dept} onChange={(e) => setDept(Number(e.target.value))}><option value={0}>No department</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></Fld>
+      <Fld label="Offered by" htmlFor="mn-d" hint="Its own students can't take it"><Select id="mn-d" value={dept} onChange={(e) => setDept(Number(e.target.value))}><option value={0}>No department</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></Fld>
       <SaveBtn pending={pending} disabled={!name.trim()}>Add minor</SaveBtn>
       {note}
     </form>

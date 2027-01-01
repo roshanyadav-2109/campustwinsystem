@@ -92,7 +92,7 @@ export function PromotionRulesCard({ programmes, rules, limits }: { programmes: 
   const { pending, run, problem, said, hush, setProblem } = useAct();
   const p = programmes.find((x) => String(x.id) === prog);
   const mine = rules.filter((r) => String(r.programme_id) === prog).sort((a, b) => a.year_no - b.year_no);
-  if (!programmes.length) return <p>No programmes yet.</p>;
+  if (!programmes.length) return <p>No programmes yet</p>;
   return (
     <div className="space-y-7">
       <PickOne label="Programme" placeholder="Programme name" options={programmes.map((x) => ({ value: String(x.id), label: x.label }))} value={prog} onChange={(v) => { hush(); setProblem(null); setProg(v); }} />

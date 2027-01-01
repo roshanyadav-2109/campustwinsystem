@@ -20,7 +20,7 @@ export default async function ClubsPage({ searchParams }: { searchParams: Promis
   if (id) {
     const { data } = await supabase.rpc("club_open" as never, { p_club: id } as never);
     const club = data as unknown as Club | null;
-    if (!club) return <><PageHead title="Clubs" back={{ href: "/dashboard/clubs", label: "Clubs" }} /><None art="not-found">This club is not there, or it is not open to you.</None></>;
+    if (!club) return <><PageHead title="Clubs" back={{ href: "/dashboard/clubs", label: "Clubs" }} /><None art="not-found">This club isn&apos;t open to you.</None></>;
     const page = <ClubPage key={club.id} club={club} tab={sp.tab ?? "about"} />;
     if (sp.tab !== "meetings") return page;
     const session = await getSession();

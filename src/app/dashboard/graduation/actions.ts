@@ -88,7 +88,7 @@ export async function loadRules(programmeId: number): Promise<({ ok: true } & Ru
 export async function saveRule(programmeId: number, input: { degreeTitle: string; totalCredits: string; minCgpa: string; noBacklogs: boolean; coreMandatory: boolean }): Promise<Done> {
   const num = (v: string) => (v.trim() === "" ? null : Number(v));
   const total = num(input.totalCredits), cgpa = num(input.minCgpa);
-  if ((total !== null && (!Number.isFinite(total) || total < 0)) || (cgpa !== null && (!Number.isFinite(cgpa) || cgpa < 0 || cgpa > 10))) return { ok: false, error: "Credits must be a number; CGPA between 0 and 10." };
+  if ((total !== null && (!Number.isFinite(total) || total < 0)) || (cgpa !== null && (!Number.isFinite(cgpa) || cgpa < 0 || cgpa > 10))) return { ok: false, error: "Enter credits in numbers, and CGPA from 0 to 10." };
   const supabase = await createClient();
   const { error } = await supabase.schema("acad" as never).from("graduation_rule" as never).upsert({ programme_id: programmeId, degree_title: input.degreeTitle.trim() || null, total_credits: total, min_cgpa: cgpa,
     no_backlogs: input.noBacklogs, core_mandatory: input.coreMandatory } as never, { onConflict: "programme_id" });
@@ -161,7 +161,7 @@ export async function refreshClearance(runId: number): Promise<Done> {
 export async function markClearance(itemIds: number[], status: "clear" | "due" | "automatic", amount: string, note: string): Promise<Done> {
   if (!itemIds.length) return { ok: false, error: "Tick the rows first." };
   const amt = amount.trim() === "" ? null : Number(amount);
-  if (amt !== null && (!Number.isFinite(amt) || amt < 0)) return { ok: false, error: "The amount must be a number." };
+  if (amt !== null && (!Number.isFinite(amt) || amt < 0)) return { ok: false, error: "Enter the amount in numbers." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("mark_clearance" as never, { p_items: itemIds, p_status: status, p_amount: amt, p_note: note || null } as never);
   if (error) return { ok: false, error: clean(error, "Couldn't mark the rows.") };
@@ -327,7 +327,7 @@ export async function saveEntries(text: string): Promise<Done> {
 
 export async function saveLateralRule(programmeId: number, entrySemester: number, exempt: string): Promise<Done> {
   const v = exempt.trim() === "" ? null : Number(exempt);
-  if (v !== null && (!Number.isFinite(v) || v < 0)) return { ok: false, error: "Credits must be a number, or blank for automatic." };
+  if (v !== null && (!Number.isFinite(v) || v < 0)) return { ok: false, error: "Enter credits in numbers. Leave it blank and we'll work it out." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_lateral_rule" as never, { p_programme: programmeId, p_entry_semester: entrySemester, p_exempt_credits: v } as never);
   if (error) return { ok: false, error: clean(error, "Couldn't save the rule.") };
@@ -355,7 +355,7 @@ export async function saveBridgeSetting(programmeId: number, setting: BridgeSett
 export async function addTransfer(input: { admissionNo: string; title: string; credits: string; courseId: number | null; grade: string; from: string }): Promise<Done> {
   const credits = Number(input.credits);
   if (!input.admissionNo.trim() || !input.title.trim()) return { ok: false, error: "Give the admission no and the course they passed elsewhere." };
-  if (!Number.isFinite(credits) || credits <= 0) return { ok: false, error: "Credits must be a number above 0." };
+  if (!Number.isFinite(credits) || credits <= 0) return { ok: false, error: "Enter credits above 0" };
   const supabase = await createClient();
   const { error } = await supabase.rpc("add_credit_transfer" as never, { p_admission_no: input.admissionNo.trim(), p_title: input.title.trim(), p_credits: credits,
     p_course: input.courseId || null, p_grade: input.grade.trim() || null, p_from: input.from.trim() || null } as never);

@@ -76,7 +76,7 @@ function cleanFields(input: HomeworkFields):
   const link = cleanLink(input?.linkUrl);
   if (!link.ok) return { ok: false, error: `The link must start with https:// and be under ${LINK_MAX} characters.` };
   const max = cleanMaxMarks(input?.maxMarks);
-  if (!max.ok) return { ok: false, error: `Maximum marks must be a number between 1 and ${MARKS_CEILING}.` };
+  if (!max.ok) return { ok: false, error: `Enter maximum marks from 1 to ${MARKS_CEILING}` };
   return { ok: true, value: { title, instructions, due_date: input.dueDate, link_url: link.value, max_marks: max.value } };
 }
 
@@ -133,7 +133,7 @@ export async function updateHomework(id: number, input: HomeworkFields): Promise
     .eq("homework_id", id).not("marks", "is", null).order("marks", { ascending: false }).limit(1);
   const highest = top?.[0]?.marks != null ? Number(top[0].marks) : null;
   if (highest !== null) {
-    if (fields.value.max_marks === null) return fail("Marks have already been given, so the maximum marks cannot be removed.");
+    if (fields.value.max_marks === null) return fail("You've already given marks, so maximum marks can't be removed.");
     if (fields.value.max_marks < highest) return fail(`Marks up to ${highest} have already been given. Keep the maximum at or above that.`);
   }
 
@@ -220,7 +220,7 @@ export async function checkSubmission(input: { submissionId: number; marks?: num
     const max = hw.max_marks != null ? Number(hw.max_marks) : null;
     if (max === null) return fail("This homework does not carry marks.");
     const n = typeof raw === "number" ? raw : Number(raw);
-    if (!Number.isFinite(n) || n < 0 || n > max) return fail(`Marks must be between 0 and ${max}.`);
+    if (!Number.isFinite(n) || n < 0 || n > max) return fail(`Enter marks from 0 to ${max}`);
     marks = Math.round(n * 100) / 100;
   }
 

@@ -254,7 +254,7 @@ function Places({ act, units, departments, chart, canEdit }: { act: Act; units: 
   return (
     <>
       {top.length > 0 && <FactBlocks facts={top.slice(0, 4).map((x) => [x.title, x.who])} />}
-      <Records label="Faculties and departments" search="Name or code" size={60} none="No faculties or departments yet." onOpen={() => act.setProblem(null)}
+      <Records label="Faculties and departments" search="Name or code" size={60} none="No faculties or departments yet" onOpen={() => act.setProblem(null)}
         right={<><Btn size={28} icon="printer" disabled={act.pending} onClick={print}>Print the chart</Btn>{canEdit && <PanelButton label="Add faculty or school" icon="plus" kind="secondary" size={28}><UnitForm act={act} /></PanelButton>}</>}
         columns={[{ label: "Name", width: "34%" }, { label: "Kind" }, { label: "Code" }, { label: "Led by" }]} rows={rows} />
     </>
@@ -323,7 +323,7 @@ function ExamCell({ info, act }: { info: ExamCellInfo; act: Act }) {
     <section className="mb-9">
       <div className="mb-3 flex min-h-11 flex-wrap items-center gap-3"><h2 className="t-h2 mr-auto">Exam cell login</h2>
         {add && <PanelButton label={info.accounts.length ? "Add another login" : "Create the login"} icon="plus" kind="secondary"><ExamCellForm info={info} act={act} /></PanelButton>}</div>
-      {info.accounts.length === 0 ? <None art="no-exams">{info.can_create && !info.domains.length ? <>The exam cell needs a login on your own email address. First add your <a className="underline underline-offset-2" href="/dashboard/settings/official-email">official email domain</a>.</> : "No exam cell login yet."}</None> : (
+      {info.accounts.length === 0 ? <None art="no-exams">{info.can_create && !info.domains.length ? <>The exam cell needs a login on your own email address. First add your <a className="underline underline-offset-2" href="/dashboard/settings/official-email">official email domain</a>.</> : "No exam cell login yet"}</None> : (
         <table className="kc-table w-full text-left"><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Signed in before</th></tr></thead>
           <tbody>{info.accounts.map((a) => <tr key={a.staff_id}><th scope="row"><StaffName id={a.staff_id} name={a.name} /></th><td>{a.email}</td><td className="whitespace-nowrap">{a.signed_in ? "Yes" : "Not yet"}</td></tr>)}</tbody></table>
       )}
@@ -353,7 +353,7 @@ function History({ staff, log }: { staff: Person[]; log: LogRow[] }) {
   return (
     <>
       <div className="mb-6 max-w-sm"><Field label="Everything one person has held" htmlFor="history-who"><Select id="history-who" value={who || ""} onChange={(e) => void read(Number(e.target.value) || 0)}><option value="">Choose a person</option>{staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field></div>
-      {who > 0 ? (failed ? <Line bad>It could not be read. Choose the person again.</Line> : past === null ? <p role="status">Loading</p> : past.length === 0 ? <None>No positions on record.</None> : (
+      {who > 0 ? (failed ? <Line bad>Couldn&apos;t load this person. Choose them again.</Line> : past === null ? <p role="status">Loading</p> : past.length === 0 ? <None>No positions on record.</None> : (
         <div className="overflow-x-auto"><table className="kc-table w-full text-left"><thead><tr><th scope="col">Position</th><th scope="col">Where</th><th scope="col">From</th><th scope="col">Until</th></tr></thead>
           <tbody>{past.map((r) => <tr key={r.id}><th scope="row">{r.acting ? "Acting " : ""}{r.title?.name ?? "Position"}</th><td>{[r.programme?.name, r.department?.name, r.unit?.name].filter(Boolean).join(", ")}</td><td>{day(r.starts_on)}</td><td>{r.ends_on ? day(r.ends_on) : "Now"}</td></tr>)}</tbody></table></div>
       )) : log.length === 0 ? <None>No changes yet.</None> : (

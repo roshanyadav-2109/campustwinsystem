@@ -24,7 +24,7 @@ export function RazorpayCheckout({ keyId, orderId, amount, email, doneUrl, back 
         setMsg("Checking the payment");
         const res = await fetch(doneUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(r) });
         const j = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-        if (j.ok) router.push(`${back}?m=paid`); else setMsg(j.error ?? "We could not confirm the payment yet. It will show once Razorpay tells us.");
+        if (j.ok) router.push(`${back}?m=paid`); else setMsg(j.error ?? "We're still confirming your payment. Please don't pay again.");
       },
     }).open();
   }

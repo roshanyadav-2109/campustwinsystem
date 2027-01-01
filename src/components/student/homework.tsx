@@ -78,7 +78,7 @@ export function StudentHomework({ title, higherEd, parent, studentId, family, no
             </InsightRow>
           )}
           <Records title={title} rows={rows} rowKey={(h) => String(h.id)} name={(h) => `${h.subject}, ${h.title}`} open={open} onOpen={show}
-            none={higherEd ? "No assignments yet." : "No homework yet."}
+            none={higherEd ? "No assignments yet" : "No homework yet."}
             filters={[
               { key: "status", label: "Status", all: `All ${higherEd ? "assignments" : "homework"}`, options: [{ value: "todo", label: "To do" }, { value: "overdue", label: "Overdue" }, { value: "sent", label: "Submitted" }, { value: "checked", label: "Checked" }], test: (h, v) => statusOf(h) === v },
               ...(subjects.length > 1 ? [{ key: "subject", label: "Subject", all: "All subjects", options: subjects.map((s) => ({ value: s, label: s })), test: (h: HomeworkItem, v: string) => h.subject === v }] : []),

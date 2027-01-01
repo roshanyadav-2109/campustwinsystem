@@ -33,7 +33,7 @@ export function MyLibrary({ current, history, limit }: { current: Loan[]; histor
     <>
       <FactBlocks facts={[["Books with me", `${current.length}/${limit}`], ["Overdue", late.length > 0 && warn(late.length)], ["Fine to pay", due > 0 && fmtMoney(due)]]} />
       <div className="space-y-9">
-        <Records label="Books with me" title="Books with me" none="You do not have any library books right now."
+        <Records label="Books with me" title="Books with me" none="You don't have any library books right now"
           columns={[{ label: "Book" }, { label: "Issued", width: "15%" }, { label: "Due", width: "15%" }, { label: "Status", width: "20%" }, { label: "Fine so far", width: "14%", align: "right" }]}
           rows={[...current].sort((a, b) => a.due_on.localeCompare(b.due_on)).map((l) => {
             const status = l.days_late > 0 ? warn(`Overdue by ${plural(l.days_late, "day", "days")}`) : "On time";
@@ -100,10 +100,10 @@ export function OneBook({ book, back, parent, student }: { book: OpacBook; back:
   const you = parent ? "the family" : "you";
   const next = book.with_me ? (parent ? "This book is already issued to your child." : "This book is already issued to you.")
     : book.mine?.status === "ready" ? `A copy is kept for ${parent ? "your child" : "you"} at the library for 3 days.`
-    : book.mine ? `Reserved. ${parent ? "Your child is" : "You are"} number ${book.mine.position} in the queue, and ${you} will be told when a copy is back.`
+    : book.mine ? `Reserved! ${parent ? "Your child is" : "You're"} number ${book.mine.position} in line. We'll let you know when a copy is back.`
     : !student ? (book.available > 0 ? "A copy is on the shelf. Collect it at the library desk." : "All copies are out. Reservations are for students and parents.")
     : book.available > 0 ? "A copy is on the shelf. Collect it at the library desk."
-    : `All copies are out. Reserve it and ${you} will be told when one is back.`;
+    : `All copies are out. Reserve it and we'll let you know when one is back.`;
   const reserve = !!student && book.available <= 0 && !book.with_me && !book.mine;
   return (
     <div>
@@ -135,7 +135,7 @@ export function OneBook({ book, back, parent, student }: { book: OpacBook; back:
 }
 
 export function NoBook({ back }: { back: string }) {
-  return <div><PageHead title="Library" back={{ href: back, label: "Search the catalogue" }} /><None>That title is not in the catalogue.</None></div>;
+  return <div><PageHead title="Library" back={{ href: back, label: "Search the catalogue" }} /><None>We don&apos;t have that book</None></div>;
 }
 
 /** The e-library. "Open" goes through /dashboard/library/open/<id>, which counts it for the usage report. */
@@ -148,7 +148,7 @@ export function ELibrary({ family, items, any, subjects, q, kind, subject }: { f
         { name: "kind", label: "Kind", value: kind, options: all("All", KIND_ORDER, (k) => KIND_LABEL[k]) },
         ...(subjects.length > 0 ? [{ name: "subject", label: "Subject", value: subject, options: all("All", subjects) }] : []),
       ]} />}
-      <Records art="no-results" label="E-library" none={any ? "Nothing matches that." : "No e-resources yet."}
+      <Records art="no-results" label="E-library" none={any ? "Nothing matches that." : "No e-resources yet"}
         columns={[{ label: "Kind", width: "13%", wide: true }, { label: "Title" }, { label: "Provider", width: "17%" }, { label: "Subject", width: "15%", wide: true }, { label: "How to get in", width: "20%" }, { label: "Link", width: "9%", wide: true }]}
         rows={KIND_ORDER.flatMap((k) => items.filter((r) => r.kind === k)).map((r) => ({
           id: r.id, name: r.title, group: r.kind, cells: [KIND_LABEL[r.kind] ?? r.kind, r.title, r.provider ?? "", r.subject ?? "", ACCESS_LABEL[r.access] ?? r.access, <span key="o">{open(r, 28)}</span>],

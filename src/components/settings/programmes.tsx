@@ -190,7 +190,7 @@ function CourseRules({ act, course, courses, needs, byId, mode, canEdit }: { act
     <>
       <section>
         <h3 className="t-h2 mb-1 text-ink-900">Needed first</h3>
-        <p className="mb-3">Students cannot choose this course before these. The office can still register them.</p>
+        <p className="mb-3">Students can&apos;t choose this course before these. Your office can still register them.</p>
         {needs.length > 0 ? (
           <ul className="mb-3 grid gap-2">{needs.map((n) => (
             <li key={n.id} className="flex min-h-[46px] items-center gap-3 rounded-[8px] bg-panel py-1.5 pl-3.5 pr-1.5">
@@ -288,7 +288,7 @@ function TermsForm({ act, terms }: { act: Act; terms: number }) {
   const [n, setN] = useState(String(terms));
   return (
     <PanelForm act={act} save="Save" ready={Number(n) !== terms} onSave={() => act.run(() => setTermsPerYear(Number(n)), close, "Terms in a year saved")}>
-      <Field label="Terms in a year" htmlFor="terms-n" hint="It cannot change after students are registered for courses.">
+      <Field label="Terms in a year" htmlFor="terms-n" hint="You can't change this once students register for courses">
         <Select id="terms-n" required value={n} onChange={(e) => setN(e.target.value)}><option value="2">2 semesters, odd and even</option><option value="3">3 trimesters</option><option value="4">4 quarters</option></Select>
       </Field>
     </PanelForm>

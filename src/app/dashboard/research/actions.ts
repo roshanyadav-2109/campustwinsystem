@@ -18,7 +18,7 @@ export async function decideResearch(ids: number[], confirm: boolean, note: stri
   return call("research_decide", { p_ids: ids, p_confirm: confirm, p_note: note || null }, "That did not go through.", () => (confirm ? "Confirmed." : "Sent back."));
 }
 export async function removeResearch(id: number): Promise<R> {
-  return call("research_remove", { p_id: id }, "It was not removed.", () => "Removed.");
+  return call("research_remove", { p_id: id }, "Couldn't remove it. Please try again.", () => "Removed.");
 }
 export async function setResearchCell(staffId: number, on: boolean): Promise<R> {
   return call("research_cell_set", { p_staff: staffId, p_on: on }, "That did not go through.", () => (on ? "Added to the research cell." : "Removed from the research cell."));
@@ -36,11 +36,11 @@ export async function signResearchUpload(id: number, contentType: string, size: 
   return { ok: true, key, uploadUrl: await presignPrivatePut(key) };
 }
 export async function setResearchProof(id: number, key: string): Promise<R> {
-  return call("research_set_proof", { p_id: id, p_key: key }, "The proof was not saved.", () => "Proof added.");
+  return call("research_set_proof", { p_id: id, p_key: key }, "Couldn't save your proof. Please try again.", () => "Proof added.");
 }
 export async function researchProofLink(id: number): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   const { data, error } = await (await createClient()).rpc("research_proof_key" as never, { p_id: id } as never);
-  if (error || !data) return { ok: false, error: "This proof is not available to you." };
+  if (error || !data) return { ok: false, error: "You can't open this proof" };
   const { presignGet } = await import("@/lib/r2");
   return { ok: true, url: await presignGet(String(data)) };
 }

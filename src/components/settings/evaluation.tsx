@@ -129,7 +129,7 @@ function Again({ act, rules, canEdit }: { act: Act; rules: ExamRuleRow | null; c
   const save = async () => {
     const { photocopy, ...now } = v, { photocopy: feeWas, ...was } = draft.base;
     if (JSON.stringify(now) !== JSON.stringify(was)) { const r = await saveExamRules(now); if (!r.ok) return r; }
-    if (photocopy !== feeWas) { const r = await setPhotocopyFee(photocopy); if (!r.ok) return { ok: false, error: `The photocopy fee is not saved. ${r.error}` }; }
+    if (photocopy !== feeWas) { const r = await setPhotocopyFee(photocopy); if (!r.ok) return { ok: false, error: `Couldn't save the photocopy fee. ${r.error}` }; }
     return { ok: true };
   };
   return (
@@ -175,7 +175,7 @@ function Who({ act, mode, university, canEdit, programmes }: { act: Act; mode: M
       {mode === "mixed" && (
         <SettingRows title="Exams run by the university">
           {programmes.map((p) => <SettingRow key={p.id} label={`${p.name}, ${p.code}`}><LiveSwitch checked={uni.has(p.id)} disabled={!canEdit} label={`The university runs the exams of ${p.name}`} save={(on) => setProgrammeExamsByUniversity(p.id, on)} /></SettingRow>)}
-          {!programmes.length && <None>No programmes yet.</None>}
+          {!programmes.length && <None>No programmes yet</None>}
         </SettingRows>
       )}
       {mode !== "own" && <p className="flex max-w-[760px] gap-2.5"><span className="mt-0.5 shrink-0"><Icon name="info" size={18} /></span>Where the university runs the exams, question papers, script codes, valuation and publishing are left out, and students are not offered our grade card and transcript. Exporting internal marks, bringing in results and passing on revaluation requests stay.</p>}

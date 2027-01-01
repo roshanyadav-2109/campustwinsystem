@@ -46,7 +46,7 @@ export function WebAddressCard({ view, target }: { view: WebAddressView; target:
           {!h ? (view.me_main ? <AddressForm act={act} was="" /> : <p>People open CampusTwin at {view.ours}.</p>) : (
             <>
               <p className="break-all text-[17px] font-semibold text-ink-900">{h.hostname}</p>
-              <div className="mt-2">{h.status === "live" ? <State kind="ok" word="Works" full /> : h.status === "failed" ? <State kind="act" word={h.error ?? "There is a problem"} /> : h.error === "not_ready" ? "Our side is still being set up. It is checked again each time you open this page." : h.status === "checking" ? "Found. Its safety certificate is on its way." : "Waiting for your IT team to add the record below."}</div>
+              <div className="mt-2">{h.status === "live" ? <State kind="ok" word="Works" full /> : h.status === "failed" ? <State kind="act" word={h.error ?? "There is a problem"} /> : h.error === "not_ready" ? "We're still setting up our side. We check again each time you open this page." : h.status === "checking" ? "Found. Its safety certificate is on its way." : "Waiting for your IT team to add the record below."}</div>
               {view.me_main && (
                 <div className="mt-5 flex flex-wrap items-center gap-2">
                   {h.status !== "live" && <StateButton state={act.pending ? "working" : "ready"} ready="Check now" working="Checking" done="Checked" onClick={() => act.run(() => say(checkWebAddress()), () => setLast(new Date()), "Checked")} />}

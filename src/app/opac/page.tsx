@@ -49,7 +49,7 @@ export default async function PublicCataloguePage({ searchParams }: { searchPara
       <main className="mx-auto w-full max-w-4xl px-5 py-8 sm:px-8">
         <h1 className="t-h1 text-ink-900">Library catalogue</h1>
         {!info.enabled ? (
-          <p className="mt-3 text-[14px] text-ink-500">The library catalogue is not open to the public. Members can search it after signing in.</p>
+          <p className="mt-3 text-[14px] text-ink-500">Sign in to search this library</p>
         ) : (
           <>
             {info.intro && <p className="mt-1 text-[14px] text-ink-500">{info.intro}</p>}
@@ -79,7 +79,7 @@ export default async function PublicCataloguePage({ searchParams }: { searchPara
               <Button type="submit">Search</Button>
             </form>
             {failed ? (
-              <p className="mt-6 text-[14px] text-ink-500">The catalogue could not be read just now. Please try again in a moment.</p>
+              <p className="mt-6 text-[14px] text-ink-500">Couldn&apos;t load the books. Please try again in a minute.</p>
             ) : list.rows.length === 0 ? (
               <p className="mt-6 text-[14px] text-ink-500">{searching ? "No title matches that. Try fewer words, or clear a filter." : "The catalogue is empty."}</p>
             ) : (

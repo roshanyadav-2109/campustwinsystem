@@ -6,7 +6,7 @@ import { untyped, isMissingTable, getNames, DAYS, type SlotRow } from "@/lib/dat
 
 type Result = { ok: true } | { ok: false; error: string };
 
-const NOT_READY = "The timetable isn't set up yet. Please ask the main developer to finish the setup.";
+const NOT_READY = "The timetable isn't ready yet. Please contact our support.";
 
 async function officeOnly(): Promise<string | null> {
   const s = await getSession();
@@ -31,7 +31,7 @@ export async function saveTimetable(input: {
 
   const valid = (d: number, p: number) => Number.isInteger(d) && d >= 1 && d <= 6 && Number.isInteger(p) && p >= 1;
   if (![...input.upserts, ...input.deletes].every((c) => valid(c.day, c.period))) {
-    return { ok: false, error: "Some cells were not valid. Please reload the page and try again." };
+    return { ok: false, error: "Some boxes weren't right. Refresh and try again." };
   }
 
   // Clash check: same teacher, same day and period, another section.
@@ -79,7 +79,7 @@ export async function saveTimetable(input: {
     const { error } = await db.schema("acad" as never).from("timetable_slot" as never).delete()
       .eq("academic_year_id", yearId).eq("section_id", sectionId)
       .eq("day_of_week", d.day).eq("period_no", d.period);
-    if (error) return { ok: false, error: "Some cleared periods could not be removed. Please try again." };
+    if (error) return { ok: false, error: "Couldn't clear some periods. Please try again." };
   }
 
   revalidatePath("/dashboard/schedule");
@@ -106,16 +106,16 @@ export type PeriodInput = { periodNo: number; label: string; start: string; end:
 export async function saveBellSchedule(rows: PeriodInput[]): Promise<Result> {
   const denied = await officeOnly();
   if (denied) return { ok: false, error: denied };
-  if (!rows.length) return { ok: false, error: "Please keep at least one period." };
+  if (!rows.length) return { ok: false, error: "Keep at least one period" };
 
   const timeRe = /^([01]\d|2[0-3]):[0-5]\d$/;
   const seen = new Set<number>();
   for (const r of rows) {
-    if (!Number.isInteger(r.periodNo) || r.periodNo < 1 || r.periodNo > 20) return { ok: false, error: "Period numbers must be between 1 and 20." };
+    if (!Number.isInteger(r.periodNo) || r.periodNo < 1 || r.periodNo > 20) return { ok: false, error: "Use period numbers from 1 to 20" };
     if (seen.has(r.periodNo)) return { ok: false, error: `Period number ${r.periodNo} is used twice.` };
     seen.add(r.periodNo);
-    if (!r.label.trim()) return { ok: false, error: `Please give row ${r.periodNo} a name, like "Period 1" or "Lunch".` };
-    if (!timeRe.test(r.start) || !timeRe.test(r.end)) return { ok: false, error: `Please enter both times for "${r.label.trim()}".` };
+    if (!r.label.trim()) return { ok: false, error: `Name row ${r.periodNo}, like "Period 1" or "Lunch".` };
+    if (!timeRe.test(r.start) || !timeRe.test(r.end)) return { ok: false, error: `Add both times for "${r.label.trim()}"` };
     if (r.end <= r.start) return { ok: false, error: `"${r.label.trim()}" must end after it starts.` };
   }
 
@@ -132,7 +132,7 @@ export async function saveBellSchedule(rows: PeriodInput[]): Promise<Result> {
   const removed = ((existing ?? []) as { period_no: number }[]).map((p) => p.period_no).filter((n) => !seen.has(n));
   if (removed.length) {
     const { error: delErr } = await db.schema("acad" as never).from("timetable_period" as never).delete().in("period_no", removed);
-    if (delErr) return { ok: false, error: "The times were saved, but removed periods could not be deleted." };
+    if (delErr) return { ok: false, error: "Times saved, but we couldn't delete the periods you removed." };
   }
 
   revalidatePath("/dashboard/schedule");

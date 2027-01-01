@@ -12,7 +12,7 @@ const CHAIN: Record<string, string> = { hod_dean: "Head of Department, then Dean
 
 export function LeaveTypesEditor({ types, canEdit, higherEd }: { types: LeaveTypeRow[]; canEdit: boolean; higherEd: boolean }) {
   return (
-    <Records label="Kinds of leave" none="No kinds of leave yet." right={canEdit && <PanelButton label="Add a kind of leave" icon="new"><TypeForm higherEd={higherEd} /></PanelButton>}
+    <Records label="Kinds of leave" none="No kinds of leave yet" right={canEdit && <PanelButton label="Add a kind of leave" icon="new"><TypeForm higherEd={higherEd} /></PanelButton>}
       columns={[{ label: "Name" }, { label: "Short code", width: "14%" }, { label: "Days a year", width: "14%", align: "right" }, { label: "Pay", width: "12%" }, ...(higherEd ? [{ label: "Who recommends it", width: "28%", wide: true }] : []), { label: "In use", width: "10%" }]}
       rows={types.map((t) => ({
         id: t.id, name: t.name, cells: [t.name, t.code, t.isPaid ? t.daysPerYear : "No limit", t.isPaid ? "Paid" : "Unpaid", ...(higherEd ? [CHAIN[t.chain ?? "hod_dean"]] : []), t.active ? "Yes" : "No"],

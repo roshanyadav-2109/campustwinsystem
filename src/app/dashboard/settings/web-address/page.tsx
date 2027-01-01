@@ -14,7 +14,7 @@ export default async function WebAddressPage() {
   return (
     <div>
       <SettingsHead title="Web address" />
-      {v ? <WebAddressCard view={v} target={CNAME_TARGET} /> : <None>The web address is not available here.</None>}
+      {v ? <WebAddressCard view={v} target={CNAME_TARGET} /> : <None>You can&apos;t change the web address here</None>}
     </div>
   );
 }

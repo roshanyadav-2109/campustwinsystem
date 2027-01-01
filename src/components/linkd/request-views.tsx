@@ -20,10 +20,10 @@ export const reqStatus = (r: { status: string; attention: boolean }) => (r.atten
   : r.status === "resolved" ? <span className="kc-word"><Sign kind="ok" size={18} />Resolved</span> : REQ_STATUS[r.status] ?? r.status);
 
 export function RequestList({ data, view, page }: { data: ReqList; view: string; page: number }) {
-  if (!data.can) return <None>The office answers requests here. Your account does not have them.</None>;
-  if (!data.on) return <None>{data.unlinked ? "This campus is not linked to Eternity Desk yet. The main admin links it in Settings, Campus links." : "Requests appear here once Eternity Desk is linked in Settings, Linked products."}</None>;
+  if (!data.can) return <None>Only the office can see requests here</None>;
+  if (!data.on) return <None>{data.unlinked ? "This campus isn't linked to Eternity Desk yet. Your main admin can link it in Settings, Campus links." : "Requests appear here once Eternity Desk is linked in Settings, Linked products."}</None>;
   const teams = data.teams ?? [], rows = data.rows ?? [], at = (n: number) => `/dashboard/requests?view=${view}${n ? `&page=${n}` : ""}`;
-  if (!teams.length) return <None>No queues come here yet. The Desk admin chooses them in Eternity Desk, Settings, Linked products.</None>;
+  if (!teams.length) return <None>No queues here yet. Your Desk admin can choose them in Eternity Desk, Settings, Linked products.</None>;
   return (
     <>
       <FactBlocks facts={[["Open", data.counts?.open ?? 0], ["Needs a reply", data.counts?.attention ?? 0], ["Queues", teams.join(", ")]]} />

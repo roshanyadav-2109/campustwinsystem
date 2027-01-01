@@ -46,7 +46,7 @@ function check(cells: string[][]): { rows: Checked[]; problem: string | null } {
     if (!fullName) errors.push("Name is missing");
     const roleText = get("role");
     const role = roleOf(roleText);
-    if (!role) errors.push(`Role "${roleText}" is not one of Teacher, Class teacher, Principal, Office, Transport`);
+    if (!role) errors.push(`Role "${roleText}" isn't one of Teacher, Class teacher, Principal, Office, Transport`);
     const genderText = get("gender"), gender = parseGender(genderText);
     if (gender === "bad") errors.push(`Gender "${genderText}" should be ${GENDER_WORDS}`);
     else if (!gender) errors.push(`Gender is missing. Write ${GENDER_WORDS}`);
@@ -57,7 +57,7 @@ function check(cells: string[][]): { rows: Checked[]; problem: string | null } {
     if (key) { if (seen.has(key)) errors.push("Appears twice in the file"); seen.add(key); }
     return { line: i + 2, row: { fullName, gender: gender && gender !== "bad" ? gender : "", role: role ?? "subject_teacher", employeeCode: code, email, phone: get("phone") }, errors };
   });
-  return { rows, problem: rows.length ? null : "No staff rows were found under the headings." };
+  return { rows, problem: rows.length ? null : "We couldn't find any staff under the headings" };
 }
 
 function downloadTemplate() {
@@ -87,7 +87,7 @@ export function StaffImport() {
       if (res.problem) { setProblem(res.problem); return; }
       setRows(res.rows);
     } catch (e) {
-      setProblem(e instanceof SpreadsheetError ? e.message : "We could not read this file. Check that it is an Excel or CSV file.");
+      setProblem(e instanceof SpreadsheetError ? e.message : "Couldn't read this file. Is it an Excel or CSV file?");
     }
   }
   const good = rows?.filter((r) => !r.errors.length) ?? [];

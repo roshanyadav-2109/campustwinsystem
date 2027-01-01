@@ -12,7 +12,7 @@ export default async function SetPassword({ params }: { params: Promise<{ token:
   if (!data) {
     return (
       <AuthShell title="This link doesn't work">
-        <p className="mt-3 text-[14px] leading-6 text-cx-text-2">It may have been used already, or it is more than 24 hours old. Ask your institution&apos;s office for a new link, or sign in.</p>
+        <p className="mt-3 text-[14px] leading-6 text-cx-text-2">It may be used already, or over 24 hours old. Ask your office for a new link, or sign in.</p>
         <a href="/login" className="mt-6 flex h-10 w-full items-center justify-center rounded-md bg-cx-text text-[14px] font-medium text-white hover:bg-black">Go to sign in</a>
       </AuthShell>
     );

@@ -74,7 +74,7 @@ function ClassForm({ initial, free, top = 0, act, save, onSave }: { initial?: Cl
       <div className="mt-2! flex flex-wrap gap-1.5" aria-label="Suggested stages">
         {Object.values(STAGE_LABEL).map((w) => <Btn key={w} size={28} aria-pressed={stage === w} onClick={() => setStage(w)}>{w}</Btn>)}
       </div>
-      {!initial && <p className="text-[12.5px]">The level puts classes in order and cannot be changed later.</p>}
+      {!initial && <p className="text-[12.5px]">The level sets the order of classes. You can&apos;t change it later.</p>}
     </PanelForm>
   );
 }

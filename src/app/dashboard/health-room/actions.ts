@@ -149,6 +149,6 @@ export type EmergencyCard = {
 export async function emergencyCard(studentId: number): Promise<{ ok: true; card: EmergencyCard } | { ok: false; error: string }> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("emergency_card" as never, { p_student: studentId } as never);
-  if (error || !data) return { ok: false, error: plain(error, "The emergency card could not be opened.") };
+  if (error || !data) return { ok: false, error: plain(error, "Couldn't open the emergency card") };
   return { ok: true, card: data as unknown as EmergencyCard };
 }

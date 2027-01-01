@@ -22,8 +22,8 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 const TITLE = "Schedule";
 
 function NotSetUp({ family }: { family?: boolean }) {
-  if (family) return <div><PageHead title={TITLE} /><None art="not-set-up">The timetable is not set up yet.</None></div>;
-  return <div><PageHead title={TITLE} /><Empty art="not-set-up" icon="calendar" title="The timetable is not set up yet" line="The office will set it up." /></div>;
+  if (family) return <div><PageHead title={TITLE} /><None art="not-set-up">The timetable isn&apos;t ready yet</None></div>;
+  return <div><PageHead title={TITLE} /><Empty art="not-set-up" icon="calendar" title="The timetable isn't ready yet" line="The office will set it up." /></div>;
 }
 
 export default async function SchedulePage({ searchParams }: { searchParams: SP }) {
@@ -34,7 +34,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: SP 
   if (!session) return null;
   const family = session.role === "student" || session.role === "guardian";
   if (bell.missing) return <NotSetUp family={family} />;
-  if (!year && family) return <div><PageHead title={TITLE} /><None art="no-school-year">{higherWords("No school year is open yet.", session.school.edition)}</None></div>;
+  if (!year && family) return <div><PageHead title={TITLE} /><None art="no-school-year">{higherWords("No school year is open yet", session.school.edition)}</None></div>;
   if (!year) return <div><PageHead title={TITLE} /><Empty art="no-school-year" icon="calendar" title={higherWords("No school year is open yet", session.school.edition)} line="The office starts the new year on the Promotion page." /></div>;
 
   const periods = bell.periods;
@@ -64,7 +64,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: SP 
           <Choice label="Choose a child" items={children.map((c) => ({ href: `/dashboard/schedule?child=${c.id}`, label: c.full_name, active: c.id === studentId }))} />
         )}
         {section ? <StudentWeek key={section.id} periods={periods} cells={cells} today={today} section={section.label} />
-          : <None>{higherWords("No class found for this year. Please contact the school office.", session.school.edition)}</None>}
+          : <None>{higherWords("You're not in a class this year. Please ask the school office.", session.school.edition)}</None>}
       </div>
     );
   }
@@ -123,7 +123,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: SP 
     <div>
       <PageHead title={TITLE}>{Object.keys(cells).length > 0 && <WeekDownload periods={periods} cells={cells} title={ofClass ? ofClass.label : "My week"} />}</PageHead>
       {myClass && <Choice label="Whose week" items={[{ href: "/dashboard/schedule", label: "My week", active: !ofClass }, { href: "/dashboard/schedule?view=class", label: `My class, ${myClass.label}`, active: !!ofClass }]} />}
-      <WeekGrid key={ofClass ? "class" : "mine"} periods={periods} cells={cells} today={today} label={ofClass ? ofClass.label : session.fullName ?? "My week"} own={!ofClass} none={ofClass ? "No lessons entered yet" : "You have no periods yet"} />
+      <WeekGrid key={ofClass ? "class" : "mine"} periods={periods} cells={cells} today={today} label={ofClass ? ofClass.label : session.fullName ?? "My week"} own={!ofClass} none={ofClass ? "No lessons added yet" : "You don't have any periods yet"} />
     </div>
   );
 }

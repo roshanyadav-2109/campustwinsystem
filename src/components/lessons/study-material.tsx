@@ -24,7 +24,7 @@ export function StudyMaterial({ sectionId, subjectId, others }: { sectionId: num
       while (left > 0 && !why) {
         const r = await fetch("/api/study/look", { method: "POST", headers: { "content-type": "application/json", "x-call": "1" }, body: JSON.stringify({ id: s.id }) }).then((x) => x.json() as Promise<{ left?: number; again?: boolean; error?: string }>).catch(() => null);
         if (!r || r.error || r.left === undefined) { why = r?.error ?? "The line dropped. Try again."; break; }
-        left = r.left; bad = r.again ? bad + 1 : 0; if (bad >= 2) why = "Some pictures could not be read. Try again.";
+        left = r.left; bad = r.again ? bad + 1 : 0; if (bad >= 2) why = "Couldn't read the pictures. Try again.";
       }
       list = await load(); if (why) { setError(why); break; }
     }

@@ -53,7 +53,7 @@ export function ReportControls({ title, month, pdf, family = [], studentId }: { 
         {family.length > 1 && <Filter label="Student" items={family.map((k) => ({ href: `/dashboard/reports?child=${k.id}&month=${month}`, label: k.name, active: k.id === studentId }))} />}
         <Filter label={t("report.month")} value={month} onChange={setMonth} options={months(month)} />
       </FilterBar>
-      {failed && <p role="alert" className="kc-warn mb-4"><Icon name="warning-circle" size={18} />The PDF could not be made. Try again, or use Print.</p>}
+      {failed && <p role="alert" className="kc-warn mb-4"><Icon name="warning-circle" size={18} />Couldn&apos;t make the PDF. Try again, or use Print.</p>}
     </div>
   );
 }

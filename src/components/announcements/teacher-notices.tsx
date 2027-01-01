@@ -55,7 +55,7 @@ export function TeacherNotices({ toOne, title, items, sections, courses, parents
   return (
     <div id="new-notice">
       <PageHead title={title}>{toOne}{(sections.length > 0 || courses.length > 0) && <Btn kind="primary" icon="new" onClick={() => setWrite(true)}>New announcement</Btn>}</PageHead>
-      <Records flow art="no-notices" label={title} rows={rows} none="No announcements yet." search={rows.length > 10 ? "Search announcements" : undefined}
+      <Records flow art="no-notices" label={title} rows={rows} none="No announcements yet" search={rows.length > 10 ? "Search announcements" : undefined}
         columns={[{ label: "Date", width: "12%" }, { label: "Announcement" }, { label: "From", width: "16%" }, { label: "For", width: "16%", wide: true }, ...(marked ? [{ label: "Label", width: "11%" }] : []), { label: "Status", width: "10%" }]}
         filters={[{ key: "show", label: "Show", options: [{ value: "", label: "All" }, ...(has(is.new) ? [{ value: "new", label: "New" }] : []), ...(has((e) => e.sender) ? [{ value: "mine", label: "Sent by me" }] : []),
           ...(has((e) => e.label === "urgent") ? [{ value: "urgent", label: "Urgent" }] : []), ...(has((e) => e.label === "important") ? [{ value: "important", label: "Important" }] : []), ...(has((e) => !!e.poll) ? [{ value: "polls", label: "Polls" }] : [])] }]} />

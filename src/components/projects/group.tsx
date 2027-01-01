@@ -98,7 +98,7 @@ function Review({ g, r, act }: { g: Group; r: GroupReview; act: Act }) {
   const set = (i: number, p: Partial<MarkInput>) => setRows((x) => x.map((y, k) => (k === i ? { ...y, ...p } : y)));
   return (
     <div className="space-y-6">
-      <Facts facts={[["When", r.slot?.at ? when(r.slot.at) : r.held_on ? day(r.held_on) : "Not set"], ["Venue", r.slot?.venue], ["Panel", r.slot?.panel.join(", ")], ["External examiner", r.slot?.examiner && `${r.slot.examiner}${r.slot.examiner_org ? `, ${r.slot.examiner_org}` : ""}`], ["File due", r.submit_kind && r.submit_by && `${FILE_KIND[r.submit_kind]}, ${day(r.submit_by)}`], ["Out of", r.max_marks], ["Students", r.released ? "Can see their marks" : "Cannot see their marks"]]} />
+      <Facts facts={[["When", r.slot?.at ? when(r.slot.at) : r.held_on ? day(r.held_on) : "Not set"], ["Venue", r.slot?.venue], ["Panel", r.slot?.panel.join(", ")], ["External examiner", r.slot?.examiner && `${r.slot.examiner}${r.slot.examiner_org ? `, ${r.slot.examiner_org}` : ""}`], ["File due", r.submit_kind && r.submit_by && `${FILE_KIND[r.submit_kind]}, ${day(r.submit_by)}`], ["Out of", r.max_marks], ["Students", r.released ? "Can see their marks" : "Can't see their marks"]]} />
       {members.map((m, i) => {
         const row = rows[i], k = r.marks.find((x) => x.student_id === m.id), total = (row.scores ?? []).reduce<number>((a, v) => a + (v ?? 0), 0);
         return (
@@ -175,7 +175,7 @@ function Upload({ g, act, done }: P) {
     const s = await signProjectFile(g.id, kind, file.type, file.size);
     if (!s.ok) return s;
     const put = await fetch(s.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type } });
-    if (!put.ok) return { ok: false as const, error: "The upload did not finish. Try again." };
+    if (!put.ok) return { ok: false as const, error: "The upload didn't finish. Try again." };
     return addProjectFile(g.id, kind, review ? Number(review) : null, s.key, file.name, file.size);
   }, done, "File added.");
   return (

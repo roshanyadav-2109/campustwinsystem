@@ -28,7 +28,7 @@ export async function allowShort(sessionId: number, studentId: number, reason: s
   const { error } = await supabase.rpc("allow_short_student" as never, { p_session: sessionId, p_student: studentId, p_reason: reason.trim() } as never);
   if (error) return { ok: false, error: clean(error, "Couldn't allow.") };
   revalidatePath(PATH);
-  return { ok: true, message: "Allowed. Plan the seating again if it is already done." };
+  return { ok: true, message: "Allowed. If seating is already planned, plan it again." };
 }
 
 export async function revokeShort(sessionId: number, studentId: number): Promise<R> {
@@ -36,5 +36,5 @@ export async function revokeShort(sessionId: number, studentId: number): Promise
   const { error } = await supabase.rpc("revoke_short_student" as never, { p_session: sessionId, p_student: studentId } as never);
   if (error) return { ok: false, error: clean(error, "Couldn't change it.") };
   revalidatePath(PATH);
-  return { ok: true, message: "Held back again. Plan the seating again if it is already done." };
+  return { ok: true, message: "On hold again. If seating is already planned, plan it again." };
 }

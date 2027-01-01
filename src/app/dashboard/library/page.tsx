@@ -72,7 +72,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: SP }
   const settings = await getSettings();
   if (!settings) {
     return (
-      <EmptyState art="not-set-up" title="The library is being set up"
+      <EmptyState art="not-set-up" title="Your library is getting ready"
         hint="Check again later." className="min-h-[60vh]" />
     );
   }
@@ -89,7 +89,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: SP }
     : session.staffId ? { kind: "staff", id: session.staffId } : null;
 
   if (!isOffice && !isPrincipal && !member) {
-    return <EmptyState art="no-access" title="The library is not available for this account" />;
+    return <EmptyState art="no-access" title="The library isn't open to you" />;
   }
 
   if (member && !isOffice && !isPrincipal) {
@@ -179,7 +179,7 @@ async function CatalogueView({ sp, canEdit }: { sp: Params; canEdit: boolean }) 
       </div>
       {list.rows.length === 0 ? (
         <EmptyState art={q || category ? "no-results" : "nothing-yet"}
-          title={q || category ? "No book matches that" : "No books in the catalogue yet"}
+          title={q || category ? "No book matches that" : "No books added yet"}
           hint={q || category ? "Try a shorter word, or clear the search." : canEdit ? "Use Add book to enter the first one." : "Books will show here once the office adds them."} />
       ) : (
         <>

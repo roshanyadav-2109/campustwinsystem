@@ -128,7 +128,7 @@ export async function noticeNewDevice(userId: string, deviceId: string, info: { 
       const own = staffId === prof.staff_id;
       await untyped(admin).schema("comms").from("notification" as never).insert({
         school_id: prof.school_id, staff_id: staffId, event_key: "new_device", title: own ? "A new device signed in to your login" : `New device on ${prof.full_name}'s login`,
-        body: own ? `Your login was used from a new device: ${detail}. If this was not you, ask the head or IT coordinator to sign it out.` : `${prof.full_name}'s login was used from a new device: ${detail}. You can see and sign out devices from the person's record (Sign-in help).`,
+        body: own ? `New sign-in to your account: ${detail}. Not you? Ask your head or IT coordinator to sign it out.` : `${prof.full_name}'s login was used from a new device: ${detail}. You can see and sign out devices from the person's record (Sign-in help).`,
         dedupe_key: `new_device:${deviceId}`,
       } as never);
     }

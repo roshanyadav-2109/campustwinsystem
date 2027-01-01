@@ -104,7 +104,7 @@ export function Preview({ file, onClose }: { file: ShownFile; onClose: () => voi
   else if (file.kind === "video") body = <video src={src} controls controlsList="nodownload" className="mx-auto max-h-full max-w-full" />;
   else if (file.kind === "audio") body = <audio src={src} controls controlsList="nodownload" className="mx-auto mt-10 w-full max-w-md" />;
   else if (file.kind === "word" || file.kind === "excel" || file.kind === "powerpoint") body = <OfficePreview id={file.id} kind={file.kind} name={file.name} />;
-  else body = <p className="p-6">This kind of file cannot be shown here. Download it to open it.</p>;
+  else body = <p className="p-6">We can&apos;t show this file here. Download it to open it.</p>;
   return (
     <dialog ref={box} aria-label={file.name} className="kc-dialog h-[calc(100dvh-32px)] w-[min(1100px,calc(100vw-32px))]! overflow-hidden! p-0!"
       onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { e.stopPropagation(); if (e.target === box.current) onClose(); }}>

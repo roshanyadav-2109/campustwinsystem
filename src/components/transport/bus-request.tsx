@@ -39,7 +39,7 @@ export function BusRequest({ studentId, options }: { studentId: number; options:
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)]">
       <Card title="Ask for the bus">
-        {routes.length === 0 ? <p>No bus routes yet.</p> : (
+        {routes.length === 0 ? <p>No bus routes yet</p> : (
           <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await askForBus(studentId, f.route, f.pickup, f.drop); setMsg(r.ok ? { ok: true, text: r.message ?? "Sent" } : { ok: false, text: r.error }); if (r.ok) router.refresh(); }); }}>
             <Fld label="Route" htmlFor="br-route">
               <Select id="br-route" required value={f.route || ""} onChange={(e) => setF({ route: Number(e.target.value), pickup: 0, drop: 0 })}>

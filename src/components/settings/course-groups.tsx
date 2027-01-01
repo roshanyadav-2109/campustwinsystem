@@ -95,7 +95,7 @@ function PlaceStudents({ act, what, programme, target, names, title, put, take }
   const id = programme.id;
   useEffect(() => {
     let live = true;
-    studentsToPlace(id, what).then((r) => { if (!live) return; if (r.ok) { setRows(r.rows); setBad(null); } else setBad(r.error); }, () => { if (live) setBad("The students could not be read. Try again."); });
+    studentsToPlace(id, what).then((r) => { if (!live) return; if (r.ok) { setRows(r.rows); setBad(null); } else setBad(r.error); }, () => { if (live) setBad("Couldn't read the students. Try again."); });
     return () => { live = false; };
   }, [id, what, round]);
   if (bad) return <p role="alert">{bad}</p>;

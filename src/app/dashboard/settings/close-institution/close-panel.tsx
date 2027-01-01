@@ -48,7 +48,7 @@ function Closed({ c, tables, act }: { c: Closure; tables: ExportTable[]; act: Ac
       {c.status === "closed" && (
         <>
           <p className="mb-6 mt-4">After that its records move to our archive. Ask us if you need them back.</p>
-          <Records label={`Records of ${c.label}`} title="Download everything" search="Records" none="There are no records to download."
+          <Records label={`Records of ${c.label}`} title="Download everything" search="Records" none="There's nothing to download yet"
             filters={areas.length > 1 ? [{ key: "area", label: "About", options: [{ value: "", label: "Everything" }, ...areas.map((v) => ({ value: v, label: AREA[v] }))] }] : []}
             columns={[{ label: "Records", width: "40%" }, { label: "About" }, { label: "Rows", align: "right" }, { label: "Download", align: "right" }]}
             rows={areas.flatMap((ar) => tables.filter((t) => t.area === ar).map((t) => ({

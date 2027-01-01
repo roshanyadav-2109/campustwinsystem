@@ -71,7 +71,7 @@ export function RequestForm({ init, departments, items, onDone }: { init: Reques
     <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); save(true); }}>
       <Fld label="Department" htmlFor={`${uid}-d`}><Select id={`${uid}-d`} value={f.deptId} onChange={set("deptId")}><option value="">Not in the list</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></Fld>
       {!f.deptId && <Fld label="Section or department name" htmlFor={`${uid}-dn`}><Input required id={`${uid}-dn`} value={f.deptName} maxLength={80} onChange={set("deptName")} /></Fld>}
-      <Fld label="What it is needed for" htmlFor={`${uid}-p`}><Textarea required id={`${uid}-p`} rows={2} maxLength={500} value={f.purpose} onChange={set("purpose")} /></Fld>
+      <Fld label="What do you need it for?" htmlFor={`${uid}-p`}><Textarea required id={`${uid}-p`} rows={2} maxLength={500} value={f.purpose} onChange={set("purpose")} /></Fld>
       <Fld label="Needed by" htmlFor={`${uid}-nb`}><Input id={`${uid}-nb`} type="date" value={f.neededBy} onChange={set("neededBy")} /></Fld>
       {f.lines.map((l, i) => (
         <fieldset key={i} className="kc-block flex flex-col gap-4 rounded-[8px] bg-[var(--k-in)] p-4">

@@ -13,7 +13,7 @@ export default async function OfficialEmailPage() {
   return (
     <div>
       <SettingsHead title="Official email domains" />
-      {v ? <Domains domains={v.domains} canEdit={v.can_edit} /> : <None>Official email domains are not available here.</None>}
+      {v ? <Domains domains={v.domains} canEdit={v.can_edit} /> : <None>You can&apos;t add official email domains here</None>}
     </div>
   );
 }

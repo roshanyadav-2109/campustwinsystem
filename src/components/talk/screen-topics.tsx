@@ -81,7 +81,7 @@ export function TopicsScreen({ mode }: { mode: "list" | "activity" | "bookmarks"
     : shown === null ? <SkelRows />
     : shown.length === 0 ? (
       mode === "list" ? (chip === "Following" ? <Empty t="Nothing you follow yet." sub="Follow a topic with the bell on its page." />
-        : <Empty t="No topics here yet." btn={home.me.can_post ? <button className="btn pri" onClick={() => openAsk(layer, ctx)}>Ask a question</button> : undefined} />)
+        : <Empty t="No topics here yet" btn={home.me.can_post ? <button className="btn pri" onClick={() => openAsk(layer, ctx)}>Ask a question</button> : undefined} />)
       : mode === "bookmarks" ? <Empty t="No bookmarks yet." sub="Save a topic with the bookmark on its page." />
       : mode === "mentions" ? <Empty t="No mentions yet." />
       : <Empty t="Nothing here yet." />)

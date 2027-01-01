@@ -13,7 +13,7 @@ export async function setMyPin(pin: string, again: string, next: string): Promis
   const who = await pinSetter();
   if (!who) return { ok: false, error: "Sign in again to continue." };
   const v = String(pin ?? "").trim();
-  if (v !== String(again ?? "").trim()) return { ok: false, error: "The two PINs are not the same." };
+  if (v !== String(again ?? "").trim()) return { ok: false, error: "Your PINs don't match" };
   const problem = pinProblem(v);
   if (problem) return { ok: false, error: problem };
   const { error } = await coreClient().rpc("pin_set" as never, { p_user: who.p.id, p_pin: v } as never);

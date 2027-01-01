@@ -55,7 +55,7 @@ export function TalkThread({ id }: { id: number }) {
     setBusy(true); setMsg(null);
     const r = await fn();
     setBusy(false);
-    setMsg(r.ok ? { ok: true, text: done } : { ok: false, text: r.error ?? "That did not work. Try again." });
+    setMsg(r.ok ? { ok: true, text: done } : { ok: false, text: r.error ?? "Something went wrong. Try again." });
     if (r.ok) await reload();
     return r.ok;
   };

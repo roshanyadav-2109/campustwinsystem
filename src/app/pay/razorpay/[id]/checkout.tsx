@@ -11,7 +11,7 @@ export function RazorpayCheckout({ options, amountText, school, student, cancelH
   const opened = useRef(false);
   const open = () => {
     const Rzp = (window as unknown as { Razorpay?: RzpCtor }).Razorpay;
-    if (!Rzp) { setError("The payment window could not load. Check your connection and try again."); return; }
+    if (!Rzp) { setError("Couldn't open the payment page. Check your internet and try again. You haven't been charged."); return; }
     new Rzp({ ...options, modal: { ondismiss: () => setError("The payment window was closed. No money was taken.") } }).open();
   };
   useEffect(() => {
@@ -19,7 +19,7 @@ export function RazorpayCheckout({ options, amountText, school, student, cancelH
     s.src = "https://checkout.razorpay.com/v1/checkout.js";
     s.async = true;
     s.onload = () => { setReady(true); if (!opened.current) { opened.current = true; open(); } };
-    s.onerror = () => setError("The payment window could not load. Check your connection and try again.");
+    s.onerror = () => setError("Couldn't open the payment page. Check your internet and try again. You haven't been charged.");
     document.body.appendChild(s);
     return () => { s.remove(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps

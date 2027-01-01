@@ -42,9 +42,9 @@ export async function saveEvent(input: EventInput): Promise<Result> {
   const session = await leaderSession();
   if (!session) return { ok: false, error: "Only the principal or the office can change the calendar." };
   const year = await getCurrentYear();
-  if (!year) return { ok: false, error: higherWords("No school year is set up yet.", session.school.edition) };
+  if (!year) return { ok: false, error: higherWords("No school year is set up yet", session.school.edition) };
   const title = (input.title ?? "").replace(/\s+/g, " ").trim().slice(0, 160);
-  if (!title) return { ok: false, error: "Please type a name, like Diwali holidays." };
+  if (!title) return { ok: false, error: "Enter a name, like Diwali holidays." };
   if (!KINDS.includes(input.kind)) return { ok: false, error: "Choose what kind of day this is." };
   if (!realDate(input.from)) return { ok: false, error: "Choose the start date." };
   const to = input.to && realDate(input.to) ? input.to : input.from;
@@ -55,11 +55,11 @@ export async function saveEvent(input: EventInput): Promise<Result> {
   let classId: number | null = null, sectionId: number | null = null;
   if (input.sectionId) {
     const { data: sec } = await supabase.from("section").select("id, class_id").eq("id", input.sectionId).maybeSingle();
-    if (!sec) return { ok: false, error: "That section was not found." };
+    if (!sec) return { ok: false, error: "We couldn't find that section" };
     sectionId = sec.id; classId = null;
   } else if (input.classId) {
     const { data: cls } = await supabase.from("class").select("id").eq("id", input.classId).maybeSingle();
-    if (!cls) return { ok: false, error: "That class was not found." };
+    if (!cls) return { ok: false, error: "We couldn't find that class" };
     classId = cls.id;
   }
 
@@ -70,10 +70,10 @@ export async function saveEvent(input: EventInput): Promise<Result> {
   };
   if (input.id) {
     const { data, error } = await supabase.from("event").update(row).eq("id", input.id).select("id");
-    if (error || !data?.length) return { ok: false, error: "This could not be saved. Please try again." };
+    if (error || !data?.length) return { ok: false, error: "Couldn't save that. Please try again." };
   } else {
     const { error } = await supabase.from("event").insert({ ...row, academic_year_id: year.id, created_by: session.staffId });
-    if (error) return { ok: false, error: "This could not be saved. Please try again." };
+    if (error) return { ok: false, error: "Couldn't save that. Please try again." };
   }
   refresh();
   return { ok: true };
@@ -84,7 +84,7 @@ export async function deleteEvent(id: number): Promise<Result> {
   if (!session) return { ok: false, error: "Only the principal or the office can change the calendar." };
   const supabase = await createClient();
   const { data, error } = await supabase.from("event").delete().eq("id", id).select("id");
-  if (error || !data?.length) return { ok: false, error: "This could not be removed. Please try again." };
+  if (error || !data?.length) return { ok: false, error: "Couldn't remove that. Please try again." };
   refresh();
   return { ok: true };
 }
@@ -95,10 +95,10 @@ export async function addNationalHolidays(): Promise<Result & { added?: number }
   const session = await leaderSession();
   if (!session) return { ok: false, error: "Only the principal or the office can change the calendar." };
   const year = await getCurrentYear();
-  if (!year) return { ok: false, error: higherWords("No school year is set up yet.", session.school.edition) };
+  if (!year) return { ok: false, error: higherWords("No school year is set up yet", session.school.edition) };
   const supabase = await createClient();
   const { data: yr } = await supabase.from("academic_year").select("start_date, end_date").eq("id", year.id).maybeSingle();
-  if (!yr?.start_date || !yr?.end_date) return { ok: false, error: higherWords("The school year has no dates set.", session.school.edition) };
+  if (!yr?.start_date || !yr?.end_date) return { ok: false, error: higherWords("Add the dates of this school year first.", session.school.edition) };
   const start = yr.start_date as string, end = yr.end_date as string;
   const y0 = Number(start.slice(0, 4)), y1 = Number(end.slice(0, 4));
   const wanted: { title: string; date: string }[] = [];
@@ -115,7 +115,7 @@ export async function addNationalHolidays(): Promise<Result & { added?: number }
   }));
   if (rows.length) {
     const { error } = await supabase.from("event").insert(rows);
-    if (error) return { ok: false, error: "The holidays could not be added. Please try again." };
+    if (error) return { ok: false, error: "Couldn't add the holidays. Please try again." };
   }
   refresh();
   return { ok: true, added: rows.length };

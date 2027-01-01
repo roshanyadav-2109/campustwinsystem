@@ -111,9 +111,9 @@ function ItemForm({ studentId, higherEd, item, onSaved, onCancel }: { studentId:
       const s = await signPortfolioFile(studentId, file.type, file.size);
       if (!s.ok) { setMsg({ ok: false, text: s.error }); return; }
       const put = await fetch(s.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type } });
-      if (!put.ok) { setMsg({ ok: false, text: "The upload did not finish. Try again." }); return; }
+      if (!put.ok) { setMsg({ ok: false, text: "The upload didn't finish. Try again." }); return; }
       setF((c) => ({ ...c, fileKey: s.key, fileName: file.name.slice(0, 200) }));
-    } catch { setMsg({ ok: false, text: "The upload did not finish. Try again." }); } finally { setUploading(false); }
+    } catch { setMsg({ ok: false, text: "The upload didn't finish. Try again." }); } finally { setUploading(false); }
   };
   const save = () => start(async () => {
     const r = await savePortfolioItem({ id: item?.id ?? null, studentId, ...f });

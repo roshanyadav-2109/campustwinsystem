@@ -38,7 +38,7 @@ export async function revokeTranscript(id: number): Promise<R> {
   const { error } = await supabase.rpc("revoke_transcript" as never, { p_id: id } as never);
   if (error) return { ok: false, error: clean(error, "Couldn't withdraw it.") };
   revalidatePath("/dashboard/transcripts");
-  return { ok: true, message: "Withdrawn. The QR check now says it is not valid." };
+  return { ok: true, message: "Withdrawn. Anyone who scans the QR will see it isn't valid." };
 }
 
 // Internal (continuous assessment) marks of a section, as the affiliating university asks for them.
@@ -77,7 +77,7 @@ export async function requestTranscript(studentId: number, copies: number, purpo
   const { error } = await supabase.rpc("request_transcript" as never, { p_student: studentId, p_copies: copies, p_purpose: purpose, p_sealed: sealed, p_delivery: delivery, p_address: address || null } as never);
   if (error) return { ok: false, error: clean(error, "Couldn't send the request.") };
   revalidatePath("/dashboard/results");
-  return { ok: true, message: "Requested. Any fee appears under Fees; the exam cell issues the transcript once it is paid." };
+  return { ok: true, message: "Request sent! If there's a fee, pay it under Fees and you'll get your transcript." };
 }
 export async function decideTranscriptRequest(id: number, issue: boolean, note: string, waive = ""): Promise<R> {
   const supabase = await createClient();
@@ -100,7 +100,7 @@ export async function withdrawTranscriptRequest(id: number): Promise<R> {
   const { error } = await supabase.rpc("withdraw_transcript_request" as never, { p_id: id } as never);
   if (error) return { ok: false, error: clean(error, "Couldn't withdraw.") };
   revalidatePath("/dashboard/results"); revalidatePath("/dashboard/transcripts");
-  return { ok: true, message: "Withdrawn; any fee for it is cancelled." };
+  return { ok: true, message: "Withdrawn. You won't be charged for it." };
 }
 // The exam cell asks on behalf of a student (often a former student) by admission number.
 export async function requestTranscriptFor(admissionNo: string, copies: number, purpose: string, sealed: boolean, delivery: string, address: string): Promise<R> {

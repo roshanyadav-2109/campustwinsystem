@@ -10,7 +10,7 @@ export type Past = { id: number; on: string; seconds: number; body: string };
 /** The call that has just ended; body is null while its summary is being written. */
 export type Ended = { seconds: number; body: string | null; saved: boolean };
 export type Source = { from: string; href: string | null };
-export const NOT_THROUGH = "The call did not connect. Please try again.";
+export const NOT_THROUGH = "Couldn't connect your call. Please try again.";
 /** The ringing the caller hears until the other side picks up: two short rings, then a pause. Gives back how to stop it. */
 export function ringing(ac: AudioContext, out: AudioNode): () => void {
   const g = ac.createGain(), tones = [400, 450].map((f) => { const o = ac.createOscillator(); o.frequency.value = f; o.connect(g); o.start(); return o; }); g.gain.value = 0; g.connect(out);
@@ -21,7 +21,7 @@ export function ringing(ac: AudioContext, out: AudioNode): () => void {
 export type Look = "idle" | "calling" | "listening" | "you" | "thinking" | "speaking";
 export type CallFor = { me: string; kids: { id: number; name: string }[]; child: number | null };
 export const WRONG: Record<string, string> = {
-  busy: "Many people are calling now. Say it again in a moment.", balance: "Calls are finished for now. Please tell your institution.", "not-ready": "Calls are not ready here yet.", "no-record": "Your record was not found. Please ask the office.",
+  busy: "Many people are calling now. Say it again in a moment.", balance: "You've used all your calls for now. Please tell your institution.", "not-ready": "Calls aren't ready here yet", "no-record": "We couldn't find your details. Please ask your office.",
   limit: "The test helper has used up its limit. It works again when the limit resets.", "signed-out": "Please sign in again.", off: "Voice call was switched off.", testing: "A test is running now. Call again after it ends.", "too-long": "That was too long. Say it in parts.",
 };
 export const HEAR = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
@@ -172,13 +172,13 @@ export function useCall({ me, kids, child }: CallFor) {
     // like a phone ringing: the greeting is made ready while the microphone opens, and the call connects with its first sound
     const stop = new AbortController(), lang = box(LANG) === "en" ? "en" : "hi", first = { stop, answer: post({ hello: true }, { lang }, kid, stop.signal) }; first.answer.catch(() => {});
     let mic: MediaStream;
-    try { mic = await navigator.mediaDevices.getUserMedia({ audio: HEAR }); } catch { stop.abort(); setLook("idle"); setNote("Please allow the microphone, then call again."); return; }
+    try { mic = await navigator.mediaDevices.getUserMedia({ audio: HEAR }); } catch { stop.abort(); setLook("idle"); setNote("Allow the microphone and call again"); return; }
     const ac = new AudioContext(), out = ac.createGain(); out.connect(ac.destination);
     const v: Live = { ac, out, mic, queue: [], src: null, now: null, told: [], usual: { loud: 0, pace: 0, n: 0 }, held: false, spoke: "", still: 0, nudged: false, up: false, part: null, skip: null, ahead: [], till: 0, spare: 0.06, join: { last: 0, from: 0, to: 0 }, ring: ringing(ac, out), node: null, from: null, ask: null, over: false, muted: false, lang, n: 0, half: "", kid, awake: null }, how = { kid, first };
     live.current = v;
     try {
       await ac.resume(); const url = URL.createObjectURL(new Blob([FRAMES], { type: "text/javascript" })); await ac.audioWorklet.addModule(url); URL.revokeObjectURL(url);
-    } catch { stop.abort(); hangUp("This browser cannot make calls. Try the latest Chrome."); return; }
+    } catch { stop.abort(); hangUp("This browser can't make calls. Try the latest Chrome."); return; }
     if (v.over) { stop.abort(); return; }
     setTimeout(() => { if (!v.up && !v.over) { stop.abort(); hangUp(NOT_THROUGH); } }, 30_000); void navigator.wakeLock?.request("screen").then((w) => { if (v.over) void w.release(); else v.awake = w; }).catch(() => {}); // the phone's screen stays on
     const node = (v.node = new AudioWorkletNode(ac, "ct-call")); v.from = ac.createMediaStreamSource(mic); v.from.connect(node);

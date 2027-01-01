@@ -28,7 +28,7 @@ export function ExamsAdmin({ yearName, exams, classes, allSubjects, terms = 2 }:
   return (
     <div>
       <SettingsHead title={`Exams, ${yearName}`} actions={<PanelButton label="Create an exam" icon="plus"><CreateForm terms={terms} act={act} classes={classes} allSubjects={allSubjects} /></PanelButton>} />
-      <Records art="no-exams" label="Exams this year" search="Exam" none="No exams this year yet." onOpen={() => act.setProblem(null)}
+      <Records art="no-exams" label="Exams this year" search="Exam" none="No exams this year yet" onOpen={() => act.setProblem(null)}
         filters={[{ key: "class", label: "Class", options: [{ value: "", label: "All" }, ...classes.map((c) => ({ value: String(c.id), label: c.name }))] }]}
         columns={[{ label: "Exam", width: "24%" }, { label: "Class" }, { label: "Term", align: "center" }, { label: "Date" }, { label: "Out of", align: "right" }, { label: "Subjects", align: "right" }, { label: "Papers with marks", align: "right" }]}
         rows={exams.map((e) => ({
@@ -60,7 +60,7 @@ function ExamPanel({ e, act }: { e: ExamGroup; act: Act }) {
           <Field label="Out of" htmlFor="ex-max" hint={oneMax ? undefined : "The subjects differ. Leave empty to keep them."}><Input id="ex-max" type="number" min={1} max={100} value={max} onChange={(x) => setMax(x.target.value)} /></Field>
         </div>
       </PanelForm>
-      {e.marks > 0 ? <p>It cannot be deleted, because marks have been entered.</p> : <Btn kind="danger" icon="trash" onClick={() => { act.setProblem(null); setAsking(true); }}>Delete this exam</Btn>}
+      {e.marks > 0 ? <p>It has marks, so you can&apos;t delete it</p> : <Btn kind="danger" icon="trash" onClick={() => { act.setProblem(null); setAsking(true); }}>Delete this exam</Btn>}
       <ConfirmDialog open={asking} onClose={() => { act.setProblem(null); setAsking(false); }} title={`Delete ${e.name} for class ${e.className}?`} confirm="Delete" busy={act.pending} error={act.problem}
         onConfirm={() => act.run(() => deleteExam({ classId: e.classId, name: e.name }), () => { setAsking(false); close(); }, `${e.name} deleted for class ${e.className}`)}>
         It goes from all {e.sections.length} {e.sections.length === 1 ? "section" : "sections"} and {e.subjects.length} {e.subjects.length === 1 ? "subject" : "subjects"}.
@@ -105,7 +105,7 @@ function CreateForm({ act, classes, allSubjects, terms }: { act: Act; terms: num
       {cls && (
         <fieldset>
           <legend className="kc-label mb-1 font-semibold">Subjects</legend>
-          {usingAll && <p className="mb-1">No subjects are ticked for this class yet, so all are shown.</p>}
+          {usingAll && <p className="mb-1">No subjects chosen for this class yet, so we&apos;re showing all.</p>}
           <Checkbox label="All subjects" checked={all} some={!all && picked.size > 0} onChange={() => setPicked(all ? new Set() : new Set(subjects.map((s) => s.id)))} />
           <div className="mt-1 grid gap-x-4 rounded-[8px] bg-panel px-4 py-2 sm:grid-cols-2">{subjects.map((s) => <Checkbox key={s.id} label={s.name} checked={picked.has(s.id)} onChange={() => flip(s.id)} />)}</div>
         </fieldset>

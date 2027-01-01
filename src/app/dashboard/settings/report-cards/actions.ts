@@ -27,7 +27,7 @@ const pct = (v: string) => v.trim() === "" || (/^\d{1,3}(\.\d{1,2})?$/.test(v.tr
 
 function check(p: SchemeInput): string | null {
   if (!p.name.trim() || p.name.trim().length > 80) return "Give the scheme a name.";
-  if (!pct(p.pass_percent) || !pct(p.overall_pass_percent)) return "Pass marks must be percentages between 0 and 100.";
+  if (!pct(p.pass_percent) || !pct(p.overall_pass_percent)) return "Enter pass marks from 0 to 100%";
   if (!p.terms.length) return "Add at least one term.";
   const termNos = new Set<number>();
   for (const t of p.terms) {
@@ -84,7 +84,7 @@ export async function deleteScheme(id: number): Promise<Result> {
   if (!(await office())) return { ok: false, error: "Only the office can change report card schemes." };
   const supabase = await createClient();
   const { count } = await exam(supabase).from("report_card" as never).select("id", { count: "exact", head: true }).eq("scheme_id", id);
-  if (count) return { ok: false, error: "Report cards were published with this scheme, so it is kept. Choose another scheme for its classes instead." };
+  if (count) return { ok: false, error: "Report cards already use this scheme, so it can't be deleted. Choose another scheme for these classes instead." };
   const { error } = await exam(supabase).from("report_scheme" as never).delete().eq("id", id);
   if (error) return { ok: false, error: error.message.includes("violates") ? "A class still uses this scheme. Choose another scheme for it first." : "Couldn't delete." };
   revalidatePath("/dashboard/settings/report-cards");
@@ -99,7 +99,7 @@ export async function setAssignment(input: { classId: number; sectionId: number 
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_report_assignment" as never,
     { p_year: year.id, p_class: input.classId, p_section: input.sectionId, p_scheme: input.schemeId } as never);
-  if (error) return { ok: false, error: error.message.includes("another institution") ? "That section is not in this class." : "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
+  if (error) return { ok: false, error: error.message.includes("another institution") ? "That section isn't in this class" : "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard/settings/report-cards");
   return { ok: true, message: "Saved." };
 }

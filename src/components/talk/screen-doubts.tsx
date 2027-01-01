@@ -10,7 +10,7 @@ import { rpc, type SpaceView } from "@/lib/talk-live";
 import type { ThreadRow, ThreadView } from "@/lib/board-live";
 import { istInputToIso, istLong } from "@/lib/ist";
 
-const NOT_NOW = "That did not work. Try again.";
+const NOT_NOW = "Something went wrong. Try again.";
 const PAGE = 30;
 type Like = { id: number; title: string; answered: boolean; reply_count: number };
 const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
@@ -223,7 +223,7 @@ function Hold({ send }: { send: (until: string | null) => Promise<boolean> }) {
     <Modal title="Hold replies" foot={<><button className="btn ghost" onClick={close}>Cancel</button><button className="btn pri" type="submit" form="dbt-hold" disabled={!v}>Hold</button></>}>
       <form id="dbt-hold" className="dbt-form" onSubmit={(e) => { e.preventDefault(); void (async () => { if (await send(istInputToIso(v))) close(); })(); }}>
         <label>Students see the replies from<input className="field" type="datetime-local" autoFocus required value={v} onChange={(e) => setV(e.target.value)} /></label>
-        <p className="dbt-note">Use this for graded work, so nobody reads the solution before it is due.</p>
+        <p className="dbt-note">Use this for graded work, so no one sees the answer before it&apos;s due.</p>
       </form>
     </Modal>
   );

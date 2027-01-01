@@ -11,9 +11,9 @@ type Item = { label: string; hint: string; href: string; icon: IconName; he?: bo
 
 const ITEMS: Item[] = [
   { label: "Certificate", hint: "Bonafide, transfer, character, fee", href: "/dashboard/certificates", icon: "certificate", often: true },
-  { label: "Apply for leave", hint: "Days you will be away", href: "/dashboard/leave", icon: "calendar-minus", often: true },
+  { label: "Apply for leave", hint: "Days you'll be away", href: "/dashboard/leave", icon: "calendar-minus", often: true },
   { label: "Correct my attendance", hint: "Marked absent by mistake", href: "/dashboard/attendance", icon: "user-check", often: true },
-  { label: "Medical or event absence", hint: "With a proof, so it is not counted absent", href: "/dashboard/leave", icon: "first-aid", he: true, often: true },
+  { label: "Medical or event absence", hint: "Add a proof so it isn't counted as absent", href: "/dashboard/leave", icon: "first-aid", he: true, often: true },
   { label: "Fee extension or fee letter", hint: "More time to pay, or a letter for a bank", href: "/dashboard/fees", icon: "receipt", often: true },
   { label: "Grievance", hint: "Tell the institution about a problem", href: "/dashboard/grievances", icon: "chat-text", often: true },
   { label: "Revaluation or a copy of the script", hint: "After the result is out", href: "/dashboard/results", icon: "exam", he: true, often: true },

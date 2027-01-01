@@ -67,11 +67,11 @@ export async function findStudents(course: number, q: string): Promise<{ id: num
 }
 export async function certificateData(cert: number): Promise<{ ok: true; data: CcCertData } | { ok: false; error: string }> {
   const { data } = await (await createClient()).rpc("cc_certificate_data" as never, { p_cert: cert } as never);
-  if (!data) return { ok: false, error: "This certificate is not available." };
+  if (!data) return { ok: false, error: "This certificate isn't available" };
   return { ok: true, data: data as unknown as CcCertData };
 }
 export async function exportRows(): Promise<{ ok: true; rows: CcExportRow[] } | { ok: false; error: string }> {
   const { data, error } = await (await createClient()).rpc("cc_export" as never);
-  if (error || !data) return { ok: false, error: "You cannot download this list." };
+  if (error || !data) return { ok: false, error: "You can't download this list" };
   return { ok: true, rows: data as unknown as CcExportRow[] };
 }

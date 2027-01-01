@@ -38,7 +38,7 @@ export async function askExamAbsence(input: { studentId: number; sessionId: numb
     p_kind: input.kind, p_reason: input.reason.trim().slice(0, 500), p_file_key: input.fileKey } as never);
   if (error) return { ok: false, error: clean(error, "Couldn't send.") };
   revalidatePath("/dashboard/exam-timetable"); revalidatePath("/dashboard/exam-cell");
-  return { ok: true, message: "Sent. The exam cell decides; you will be told." };
+  return { ok: true, message: "Sent! We'll let you know once the exam cell decides." };
 }
 
 export async function absenceProofLink(id: number): Promise<{ ok: true; url: string } | { ok: false; error: string }> {

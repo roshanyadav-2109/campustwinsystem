@@ -17,7 +17,7 @@ export function Reactions({ id, extra, onChanged, big, about }: { id: number; ex
     const d = (k: "like" | "ack") => (extra.mine === k ? -1 : 0) + (next === k ? 1 : 0);
     setBusy(true); setNo(null);
     onChanged({ mine: next, like: extra.like + d("like"), ack: extra.ack + d("ack") });
-    const r = await reactToNotice(id, next).catch(() => ({ ok: false as const, error: "That was not saved. Check your connection and try again." }));
+    const r = await reactToNotice(id, next).catch(() => ({ ok: false as const, error: "Couldn't save that. Check your internet and try again." }));
     if (!r.ok) { onChanged(was); setNo(r.error); }
     setBusy(false);
   };

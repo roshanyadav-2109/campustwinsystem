@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 // People links (0570-0576): per-link settings, "Sync now", and the staff matching screen. The database checks the person
 // (head / IT coordinator; the office too for staff matching) and records every change.
 type Result = { ok: true; message: string } | { ok: false; error: string };
-const FAIL = "That did not work. Please try again.";
+const FAIL = "Something went wrong. Please try again.";
 
 export async function savePeopleSettings(key: string, enabled: boolean, settings: Record<string, unknown>): Promise<Result> {
   const supabase = await createClient();

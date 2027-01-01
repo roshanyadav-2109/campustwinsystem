@@ -79,7 +79,7 @@ export default async function FormsPage({ searchParams }: { searchParams: SP }) 
 // ---------------------------------------------------------------- filling
 async function Fill({ id, child }: { id: number; child: number | null }) {
   const { data, error } = await (await createClient()).rpc("open_form" as never, { p_id: id, p_student: child } as never);
-  if (error || !data) return <div><PageHead title="Form" back={{ href: "/dashboard/forms", label: "Forms" }} /><None art="no-access">This form is not for you or is gone.</None></div>;
+  if (error || !data) return <div><PageHead title="Form" back={{ href: "/dashboard/forms", label: "Forms" }} /><None art="no-access">This form isn&apos;t open to you</None></div>;
   return <StudentFill key={`${id}-${child ?? 0}`} form={data as unknown as OpenForm} />;
 }
 

@@ -43,7 +43,7 @@ export function Clubs({ list }: { list: ClubList }) {
         {list.can_add && <Btn kind="primary" icon="new" onClick={() => show("add")}>Add club</Btn>}
       </PageHead>
       <Records title="Clubs" rows={list.clubs} rowKey={(c) => String(c.id)} name={(c) => c.name} page={30}
-        none={list.can_add ? "No clubs yet. Add the first one with Add club." : list.staff ? "No clubs yet. The office adds them." : list.student ? "No club is open to you yet." : "Your child is not in a club yet."}
+        none={list.can_add ? "No clubs yet. Add your first one!" : list.staff ? "No clubs yet. Your office will add them." : list.student ? "No club is open to you yet" : "Your child isn't in a club yet"}
         onOpen={(k) => router.push(`/dashboard/clubs?club=${k}`)}
         filters={[
           ...(anyMine && list.clubs.some((c) => !isMine(c)) ? [{ key: "m", label: "Show", all: "All clubs", options: [{ value: "mine", label: "My clubs" }], test: isMine }] : []),

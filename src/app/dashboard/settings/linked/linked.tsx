@@ -30,7 +30,7 @@ export function LinkedPage({ panel, programmes, holidayChoices }: { panel: LinkP
     <div>
       <SettingsHead title="Linked products" />
       <Views label="Linked products" items={[
-        { id: "links", label: "Links", body: links.length === 0 ? <None>No product links yet. They appear here as they are released.</None> : (
+        { id: "links", label: "Links", body: links.length === 0 ? <None>No product links yet. You&apos;ll see them here as they launch.</None> : (
           <SettingRows label="Links">
             {links.map((l) => (
               <SettingRow key={l.key} label={l.name} help={[l.description, l.enabled && !l.on ? `Waiting for ${l.other_name}.` : "", l.updated_by ? `Last changed by ${l.updated_by} on ${day(l.updated_at)}.` : ""].filter(Boolean).join(" ")}>
