@@ -39,7 +39,7 @@ export function ReportsHead({ title, back, years, sections, yearId, sectionId, w
     <>
       <PageHead title={title} back={back}>
         <Btn icon="print" onClick={() => window.print()}>Print</Btn>
-        {xlsx && <Btn onClick={() => { if (xlsx.sheets?.length) downloadWorkbook(xlsx.filename, xlsx.sheets); else downloadXlsx(xlsx.filename, xlsx.headers, xlsx.rows, xlsx.sheetName); }}>{t("x.downloadExcel")}</Btn>}
+        {xlsx && <Btn data-excel="" onClick={() => { if (xlsx.sheets?.length) downloadWorkbook(xlsx.filename, xlsx.sheets); else downloadXlsx(xlsx.filename, xlsx.headers, xlsx.rows, xlsx.sheetName); }}>{t("x.downloadExcel")}</Btn>}
         {cards && <Btn disabled={pending} onClick={book}>{pending ? "Making the PDF" : "All report cards"}</Btn>}
         {pdf && <Btn kind="primary" icon="download" disabled={pending} onClick={() => make(() => downloadPdf(pdf).then(() => undefined))}>Download PDF</Btn>}
       </PageHead>

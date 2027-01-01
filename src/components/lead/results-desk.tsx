@@ -127,7 +127,7 @@ export function ResultsDesk({ semesterId, sectionId, semesters, sections, rows, 
           <p>Every student against every course, with SGPA, CGPA and result.</p>
           {all.some((p) => !p.pub) && <Note ok={false}>Not every result is published, so the print says draft.</Note>}
           {problem && <Note ok={false}>{problem}</Note>}
-          <div className="flex flex-wrap gap-2"><Btn kind="primary" icon="printer" disabled={pending} onClick={() => tabulate("pdf")}>{pending ? "Making" : "Print"}</Btn><Btn icon="download" disabled={pending} onClick={() => tabulate("sheet")}>Excel</Btn></div>
+          <div className="flex flex-wrap gap-2"><Btn kind="primary" icon="printer" disabled={pending} onClick={() => tabulate("pdf")}>{pending ? "Making" : "Print"}</Btn><Btn icon="download" disabled={pending} data-excel="" onClick={() => tabulate("sheet")}>Excel</Btn></div>
         </div>
       </SidePanel>
       <SidePanel open={side === "cuts"} onClose={() => setSide(null)} title="Grade cut-offs">{side === "cuts" && <CutOffs key={semesterId} semesterId={semesterId} />}</SidePanel>

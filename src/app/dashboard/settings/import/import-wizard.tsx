@@ -407,7 +407,7 @@ function ImportWizard({ kind, setKind, kinds, sections, remembered }: { kind: Ki
           <p>{spec.what}</p>
           {spec.notes.map((n) => <p key={n} className="mt-1">{n}</p>)}
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <Btn icon="download-simple" onClick={() => downloadXlsx(`${kind}-template.xlsx`, t.headers, [t.example], "Template")}>Empty sheet, Excel</Btn>
+            <Btn icon="download-simple" data-excel="" onClick={() => downloadXlsx(`${kind}-template.xlsx`, t.headers, [t.example], "Template")}>Empty sheet, Excel</Btn>
             <Btn icon="download-simple" onClick={() => downloadCsv(`${kind}-template.csv`, t.headers, t.example)}>Empty sheet, CSV</Btn>
             <PanelButton key={kind} label="See the headings" title={`Headings for ${spec.title.toLowerCase()}`} kind="quiet">
               <p className="mb-4">Your own sheet works too. You can match the headings yourself.</p>

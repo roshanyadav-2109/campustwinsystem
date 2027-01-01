@@ -27,7 +27,7 @@ export function MarksSheet({ sections, sectionId: first, yearId, higherEd = fals
   const clear = () => { setMsg(null); setProblems([]); };
   return (
     <>
-      <Btn icon="file-text" aria-expanded={open} onClick={() => { clear(); setSectionId(first); setOpen(true); }}>Excel sheet</Btn>
+      <Btn icon="file-text" data-excel="" aria-expanded={open} onClick={() => { clear(); setSectionId(first); setOpen(true); }}>Excel sheet</Btn>
       <SidePanel open={open} onClose={() => setOpen(false)} title={`Excel sheet${sections.length === 1 ? `, ${sectionLabel}` : ""}`}>
         <div className="flex flex-col gap-6">
           {sections.length > 1 && (

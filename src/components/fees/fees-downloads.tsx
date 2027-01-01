@@ -28,7 +28,7 @@ export function ReceiptButton({ receipt, label = "Receipt", big = false }: { rec
 // Download the dues list on screen as an Excel sheet.
 export function DuesExcelButton({ rows, label }: { rows: DueRow[]; label: string }) {
   return (
-    <Btn icon="download-simple" disabled={!rows.length}
+    <Btn icon="download-simple" data-excel="" disabled={!rows.length}
       onClick={() => downloadXlsx(
         `Fee dues ${label}`,
         ["Student", "Admission no.", "Class", "Open invoices", "Pending (Rs.)", "Oldest due date", "Overdue", ...(rows.some((r) => r.parentPhone) ? ["Parent phone"] : [])],

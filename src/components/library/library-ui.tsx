@@ -76,7 +76,7 @@ export function OverdueDownload({ loans }: { loans: Loan[] }) {
     );
   }
   return (
-    <Button size="sm" variant="subtle" onClick={download} disabled={!loans.length}>
+    <Button size="sm" variant="subtle" data-excel="" onClick={download} disabled={!loans.length}>
       <ExcelIcon size={15} />Download Excel
     </Button>
   );

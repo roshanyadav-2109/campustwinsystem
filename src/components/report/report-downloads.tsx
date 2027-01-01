@@ -58,7 +58,7 @@ export function ReportDownloads({ xlsx, pdf, cards, className }: { xlsx?: XlsxEx
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
       {xlsx && (
-        <Button variant="subtle"
+        <Button variant="subtle" data-excel=""
           onClick={() => xlsx.sheets?.length ? downloadWorkbook(xlsx.filename, xlsx.sheets) : downloadXlsx(xlsx.filename, xlsx.headers, xlsx.rows, xlsx.sheetName)}>
           <ExcelIcon size={18} /> {t("x.downloadExcel")}
         </Button>

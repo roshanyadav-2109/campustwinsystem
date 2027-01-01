@@ -323,12 +323,12 @@
   :root:root .sh-quick a[aria-current]::before { display: none; }
   :root:root .sh-quick a:active { transform: scale(.96); }
   :root:root:has(.twd-btns.top > [aria-label^="Twin AI"]) .sh-quick { right: 88px; }
-  :root:root .twd-btns.top > [aria-label^="Twin AI"] { position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%;
-    overflow: hidden; isolation: isolate; background: #ee2a20; box-shadow: 0 10px 26px -8px rgb(190 20 14 / .55), 0 2px 6px rgb(16 24 40 / .12); transition: transform .16s cubic-bezier(.3, 0, .2, 1); }
-  /* one smooth ball of light in CampusTwin red, that slowly turns inside (owner, 1 Jan 2027: brand colour; a premium circle as voice assistants have, not the cell) */
-  :root:root .twd-btns.top > [aria-label^="Twin AI"]::before { content: ""; position: absolute; z-index: -1; inset: -12%; border-radius: 50%; filter: blur(4px); animation: ph-orb 9s linear infinite;
-    background: radial-gradient(30% 20% at 38% 30%, #fff 30%, rgb(255 255 255 / 0)), radial-gradient(34% 17% at 60% 42%, rgb(255 255 255 / .92) 10%, rgb(255 255 255 / 0)), radial-gradient(40% 26% at 46% 52%, rgb(255 150 128 / .9), rgb(255 150 128 / 0)), radial-gradient(50% 40% at 56% 78%, #c40d08, rgb(196 13 8 / 0)); }
-  :root:root .twd-btns.top > [aria-label^="Twin AI"]::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .28), inset 0 3px 8px rgb(255 255 255 / .35); }
+  :root:root .twd-btns.top > [aria-label^="Twin AI"] { position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border: 0;
+    overflow: visible; isolation: isolate; background: none; box-shadow: none; transition: transform .16s cubic-bezier(.3, 0, .2, 1); }
+  /* a soft body of light in CampusTwin red that slowly changes its shape: no ring and no hard circle (owner, 1 Jan 2027: brand colour, "dont keep strict round boundary") */
+  :root:root .twd-btns.top > [aria-label^="Twin AI"]::before { content: ""; position: absolute; z-index: -1; inset: 1px; border-radius: 56% 44% 52% 48% / 47% 55% 45% 53%; filter: blur(2px); animation: ph-orb 14s linear infinite, ph-orb-shape 7s ease-in-out infinite alternate;
+    background: radial-gradient(30% 20% at 40% 32%, #fff 24%, rgb(255 255 255 / 0)), radial-gradient(32% 17% at 60% 43%, rgb(255 255 255 / .9) 10%, rgb(255 255 255 / 0)), radial-gradient(42% 28% at 46% 52%, rgb(255 150 128 / .9), rgb(255 150 128 / 0)), radial-gradient(54% 42% at 56% 80%, #c40d08, rgb(196 13 8 / 0)), #ee2a20; }
+  :root:root .twd-btns.top > [aria-label^="Twin AI"]::after { content: ""; position: absolute; z-index: -2; inset: 14px 8px -3px; border-radius: 50%; background: rgb(190 20 14 / .34); filter: blur(9px); }
   :root:root .twd-btns.top > [aria-label^="Twin AI"]:active { transform: scale(.92); }
   :root:root .twd-btns.top > [aria-label^="Twin AI"] .twd-cell { display: none; }
   :root:root .twd-btns.top > [aria-label^="Twin AI"] > :is(.twd-t, .twd-beta) { display: none; }
@@ -343,4 +343,5 @@
   :root:root .twd-btns.top > [aria-label^="Twin AI"] { right: 8px; width: 56px; height: 56px; margin-bottom: 4px; }
 }
 @keyframes ph-orb { to { transform: rotate(360deg); } }
+@keyframes ph-orb-shape { 50% { border-radius: 45% 55% 46% 54% / 56% 45% 55% 44%; } 100% { border-radius: 53% 47% 58% 42% / 44% 52% 48% 56%; } }
 @media (prefers-reduced-motion: reduce) { .twd-btns.top > [aria-label^="Twin AI"]::before { animation: none !important; } }
