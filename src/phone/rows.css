@@ -124,8 +124,15 @@
   :root:root:root:root:root:root:root:root:root:root:root:root .ct main :is(.kc-in, .ct-input, input, textarea, select):is([readonly], :disabled):not(td *, [type="checkbox"], [type="radio"]) { height: auto; min-height: 24px; padding: 0; border: 0; background: none; box-shadow: none; color: #17181b; -webkit-text-fill-color: #17181b; opacity: 1; font-size: 15px; line-height: 22px; }
 }
 
-/* a small phone: words in the place of a figure stay on one line, level with the figures beside them */
-@media screen and (max-width: 385px) {
-  :root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-rs:has(.ct-rs-big[data-word]) { grid-template-columns: none; grid-auto-columns: auto; justify-content: space-between; }
-  :root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-rs-big[data-word] { font-size: 14px; white-space: nowrap; letter-spacing: -.02em; }
+/* the students block: equal columns, every name on one line, every value on the same line under it (owner, 1 Jan 2027: "totally unaligned").
+   Three beside each other where they fit, else two beside each other */
+@media screen and (max-width: 1023px) {
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-rs { display: grid; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; justify-content: stretch; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-rs > section { justify-content: flex-start; gap: 4px; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-rs > section > h2 { font-size: 13px; font-weight: 400; line-height: 18px; letter-spacing: -.005em; white-space: nowrap; color: #5d6876; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-rs > section > .ct-rs-big { height: 30px; margin: 0; font-size: 22px; font-weight: 600; line-height: 30px; white-space: nowrap; color: #17181b; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-rs > section > .ct-rs-big[data-word] { font-size: 15px; line-height: 35px; letter-spacing: -.01em; }
+}
+@media screen and (max-width: 379px) {
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-rs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
