@@ -16,6 +16,7 @@ import { applyBacklog, askLateRegistration, registerMe, type ExamWindow, type Of
 import { askExamAbsence, signAbsenceProof, type MyAbsence } from "@/app/dashboard/exam-cell/absence-actions";
 import type { PaperView, SessionView } from "@/components/exams/exams-desk";
 import { None } from "./record-list";
+import { SubjectMark } from "@/phone/subject";
 import { FilePick } from "./file-pick";
 import { day, Line, money, Notice, Records, State, useAct } from "./records";
 
@@ -144,7 +145,7 @@ export function StudentExams({ higherEd, parent, family, kid, sessions, papers, 
 
       {exam ? (
         <Records key={exam.id} title={exam.name} named={exams.length === 1} rows={mine} rowKey={(p) => String(p.id)} name={(p) => p.subject?.name ?? "Paper"} none="" page={40}
-          phone={(p) => ({ title: p.subject?.name ?? "Paper", on: p.exam_date, line: [hours(p), p.note].filter(Boolean).join(", "), chips: [ barred.has(p.subject_id) && { text: "Debarred", tone: "bad" }] })}
+          phone={(p) => ({ title: p.subject?.name ?? "Paper", pic: <SubjectMark name={p.subject?.name ?? "Paper"} />, on: p.exam_date, line: [hours(p), p.note].filter(Boolean).join(", "), chips: [ barred.has(p.subject_id) && { text: "Debarred", tone: "bad" }] })}
           cols={[
             { head: "Day", cell: (p) => day(p.exam_date), width: "20%" },
             { head: "Time", cell: hours, width: "22%" },

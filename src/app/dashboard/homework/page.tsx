@@ -25,6 +25,7 @@ import { FileList, FileUploader, type ShownFile } from "@/components/homework/fi
 const shown = (f: HomeworkFile): ShownFile => ({ id: f.id, name: f.name, kind: f.kind, size: f.size, can_remove: f.can_remove, removed: f.removed });
 import { guardTab } from "@/lib/access";
 import { StaffName } from "@/ui/student-name";
+import { SubjectMark } from "@/phone/subject";
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 const BASE = "/dashboard/homework";
@@ -226,7 +227,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
       <Records art="no-homework" label={TITLE} none={session.school.higherEd ? "No assignments yet" : "No homework yet"}
         columns={[{ label: "Title", width: "26%" }, { label: "Section", width: "12%" }, { label: session.school.higherEd ? "Course" : "Subject" }, { label: "Due", width: "13%" }, { label: "Handed in", width: "13%" }, { label: "Checked", width: "10%", align: "right" }, ...(isAdmin ? [{ label: "Set by", width: "15%", wide: true }] : [])]}
         rows={all.map(({ h, c, total }): RecordRow => ({ id: h.id, name: h.title, href: openHref(h.id),
-          phone: { title: [names.subject.get(h.subject_id), sectionLabel.get(h.section_id)].filter(Boolean).join(", "), line: h.title, act: !isAdmin && c.submitted > c.checked ? "Check" : "Open", on: h.due_date, chips: [] },
+          phone: { title: [names.subject.get(h.subject_id), sectionLabel.get(h.section_id)].filter(Boolean).join(", "), line: h.title, act: !isAdmin && c.submitted > c.checked ? "Check" : "Open", pic: <SubjectMark name={names.subject.get(h.subject_id) ?? h.title} />, chips: [{ text: `Due ${fmtDay(h.due_date).split(" ").slice(0, 2).join(" ")}` }] },
           cells: [h.title, sectionLabel.get(h.section_id) ?? "", names.subject.get(h.subject_id) ?? "", fmtDay(h.due_date), total ? `${c.submitted}/${total}` : c.submitted, c.checked, ...(isAdmin ? [<StaffName key="s" id={h.created_by} name={names.staffName.get(h.created_by) ?? ""} />] : [])] }))} />
     </div>
   );

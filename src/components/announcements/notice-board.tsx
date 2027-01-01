@@ -2,6 +2,7 @@
 // The staff's notices: one table, the newest first, urgent ones on top. A notice opens at the side with its picture, and for the
 // sender who has read it, the poll and the comments. Posting opens at the side too.
 import { Reactable } from "./reactions";
+import { SenderFace } from "./sender-face";
 import { Attachments, TitleWithClip, attachmentsOf } from "./attachments";
 import type { NoticeUpload } from "@/lib/notice-files";
 import { useEffect, useState } from "react";
@@ -13,7 +14,7 @@ import { AnnouncementForm } from "./announcement-form";
 import { CourseAnnouncement } from "./course-announcement";
 import { NoticeInteract } from "./notice-interact";
 
-export type Notice = { id: number; from: string; date: string; time: string; title: string; body: string; audience: string; imageUrl?: string | null; files?: NoticeUpload[]; extra: NoticeExtra | null };
+export type Notice = { id: number; from: string; /** the staff member who sent it */ by?: number | null; date: string; time: string; title: string; body: string; audience: string; imageUrl?: string | null; files?: NoticeUpload[]; extra: NoticeExtra | null };
 const LABEL = { urgent: "Urgent", important: "Important" } as const;
 
 /** The buttons of the page. "Post a notice" on Home comes here with #new-notice and finds the form open. */
@@ -40,7 +41,7 @@ export function NoticeBoard({ items }: { items: Notice[] }) {
     const e = a.extra, isNew = !!e && !e.read && !e.sender;
     return {
       id: a.id, name: a.title,
-      phone: { title: a.title, on: a.date, act: "Open", chips: [{ text: a.from }, e?.label && { text: LABEL[e.label], tone: e.label === "urgent" ? "bad" : undefined }, e?.poll && { text: "Poll" }] }, find: `${a.body} ${a.from} ${a.audience}`, tags: { show: [e?.label, e?.poll && "polls"].filter(Boolean).join("|") },
+      phone: { title: a.title, pic: <SenderFace id={a.by} from={a.from} />, on: a.date, act: "Open", chips: [{ text: a.from }, e?.label && { text: LABEL[e.label], tone: e.label === "urgent" ? "bad" : undefined }, e?.poll && { text: "Poll" }] }, find: `${a.body} ${a.from} ${a.audience}`, tags: { show: [e?.label, e?.poll && "polls"].filter(Boolean).join("|") },
       cells: [<span key="d" className="whitespace-nowrap">{a.date}</span>, <Reactable key="t" id={a.id} extra={e} about={a.title} onChanged={(patch) => setLive((cur) => ({ ...cur, [a.id]: { ...cur[a.id], ...patch } }))}><TitleWithClip title={a.title} n={attachmentsOf(a).length} bold={isNew} /></Reactable>, a.from, a.audience,
         ...(marked ? [e?.label === "urgent" ? <span key="l" className="kc-word"><Icon name="warning-circle" size={18} />Urgent</span> : e?.label ? LABEL[e.label] : e?.poll ? "Poll" : ""] : []),
         ...(talked ? [e?.comments && e.comment_count > 0 ? e.comment_count : ""] : [])],

@@ -183,9 +183,8 @@
   :root:root:root:root:root:root .ct main .kc-facts { gap: 16px; }
   :root:root:root:root:root:root:root:root:root .ct main .kc-facts > div { min-height: 0; padding: 0; }
   :root:root:root:root:root:root:root:root:root .ct main .kc-facts :is(dd, dd *) { font-size: 16px; font-weight: 400; line-height: 23px; }
-  /* a row: its day as a small calendar leaf, its name, one line; a button only where there is something to do */
-  .ph-list .ph-day { display: grid; align-content: center; width: 46px; height: 48px; border-radius: 12px; background: #e4f2ff; color: #0b3f9e; font-size: 12px; font-weight: 400; line-height: 15px; text-align: center; }
-  .ph-list .ph-day b { font-size: 18px; line-height: 21px; letter-spacing: -.02em; }
+  /* a row: a face or a subject, its name, one line, its day small at the end; a button only where there is something to do */
+  .ph-list .ph-on { grid-column: 2; grid-row: 1 / span 2; align-self: start; color: #6b7078; font-size: 14px; line-height: 22px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .ph-list .ph-go { grid-column: 2; grid-row: 1 / span 2; color: #6b7078; }
   .ph-list .ph-who { gap: 14px; }
   .ph-list :is(a, button, .ph-in) > span:first-child { grid-column: 1; }

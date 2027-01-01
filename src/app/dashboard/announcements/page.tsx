@@ -59,7 +59,7 @@ export default async function AnnouncementsPage() {
 
   // urgent notices stay on top; otherwise newest first
   const ordered = [...items].sort((a, b) => Number(extras[b.id]?.label === "urgent") - Number(extras[a.id]?.label === "urgent"));
-  const notices = ordered.map((a) => ({ id: a.id, month: istDay(new Date(a.published_at)).slice(0, 7), from: t(posterKey[a.staff?.role ?? "subject_teacher"] ?? "announce.byOffice"), date: istDate(a.published_at), time: istTime(a.published_at),
+  const notices = ordered.map((a) => ({ id: a.id, month: istDay(new Date(a.published_at)).slice(0, 7), from: t(posterKey[a.staff?.role ?? "subject_teacher"] ?? "announce.byOffice"), by: a.staff?.id ?? null, date: istDate(a.published_at), time: istTime(a.published_at),
     title: a.title, body: a.body, audience: audience(a), imageUrl: a.image_url, files: a.files, extra: extras[a.id] ?? null }));
   if (!isStaff || !scope) {
     // students and parents: what is new, urgent and due, then one table
@@ -98,7 +98,7 @@ export default async function AnnouncementsPage() {
     return (
       <div className="space-y-9">
       <TeacherNotices toOne={toOne} title={t("announce.title")} colleges={session.school.higherEd} sections={batchSections} courses={courses} parents={parents}
-        items={ordered.map((a) => ({ id: a.id, from: t(posterKey[a.staff?.role ?? "subject_teacher"] ?? "announce.byOffice"), date: istDate(a.published_at), time: istTime(a.published_at),
+        items={ordered.map((a) => ({ id: a.id, from: t(posterKey[a.staff?.role ?? "subject_teacher"] ?? "announce.byOffice"), by: a.staff?.id ?? null, date: istDate(a.published_at), time: istTime(a.published_at),
           title: a.title, body: a.body, audience: audience(a), imageUrl: a.image_url, files: a.files, extra: extras[a.id] ?? null }))} />
       {privates}</div>
     );

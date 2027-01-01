@@ -3,6 +3,7 @@
 // panel with its picture, reactions, poll and comments. The staff's board (posting, readers, moderation) is notice-board.tsx.
 import { Attachments, TitleWithClip, attachmentsOf } from "./attachments";
 import { Writer } from "./writer";
+import { SenderFace } from "./sender-face";
 import { Reactable, Reactions } from "./reactions";
 import type { NoticeUpload } from "@/lib/notice-files";
 import { useEffect, useState, useTransition } from "react";
@@ -18,7 +19,7 @@ import { PageHead } from "@/ui/parts";
 import { Bar, Choices, Icon } from "@/ui/kit";
 import { Facts, PanelButton, Records, type RecordRow } from "@/components/student/record-list";
 
-export type StudentNotice = { id: number; from: string; date: string; time: string; /** the month it was sent, 2026-12 */ month?: string; title: string; body: string; audience: string; imageUrl?: string | null; files?: NoticeUpload[]; extra: NoticeExtra | null };
+export type StudentNotice = { id: number; from: string; /** the staff member who sent it */ by?: number | null; date: string; time: string; /** the month it was sent, 2026-12 */ month?: string; title: string; body: string; audience: string; imageUrl?: string | null; files?: NoticeUpload[]; extra: NoticeExtra | null };
 type DueLine = Deadline & { day: string; left: string; days: number };
 const KIND: Record<Deadline["kind"], string> = { fee: "Fee", homework: "Homework", exam: "Exam form", window: "Window" };
 const LABEL = { urgent: "Urgent", important: "Important" } as const;
@@ -40,7 +41,7 @@ export function StudentNotices({ title, items, deadlines, today }: { title: stri
     const e = a.extra, isNew = !!e && !e.read;
     return {
       id: a.id, name: a.title,
-      phone: { title: a.title, on: a.date, act: "Open", chips: [{ text: a.from }, e?.label && { text: LABEL[e.label], tone: e.label === "urgent" ? "bad" : undefined }, e?.poll && { text: "Poll" }, isNew && { text: "New", tone: "good" }] }, group: a.date, find: `${a.body} ${a.from} ${a.audience}`,
+      phone: { title: a.title, pic: <SenderFace id={a.by} from={a.from} />, on: a.date, act: "Open", chips: [{ text: a.from }, e?.label && { text: LABEL[e.label], tone: e.label === "urgent" ? "bad" : undefined }, e?.poll && { text: "Poll" }, isNew && { text: "New", tone: "good" }] }, group: a.date, find: `${a.body} ${a.from} ${a.audience}`,
       cells: [<span key="d" className="whitespace-nowrap">{a.date}</span>, <Reactable key="t" id={a.id} extra={e} about={a.title} onChanged={(patch) => setLive((cur) => ({ ...cur, [a.id]: { ...cur[a.id], ...patch } }))}><TitleWithClip title={a.title} n={attachmentsOf(a).length} bold={isNew} /></Reactable>, a.from, a.audience,
         ...(marked ? [e?.label === "urgent" ? <span key="l" className="kc-word"><Icon name="warning-circle" size={18} />Urgent</span> : e?.label ? LABEL[e.label] : e?.poll ? "Poll" : ""] : []),
         isNew ? <b key="n" className="font-semibold">New</b> : e ? "Read" : ""],
