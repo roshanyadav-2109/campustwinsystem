@@ -15,6 +15,9 @@
   .pr-in > span:has(.flex-col > * + *) { flex: 1 0 100%; margin: 4px 0; }
   .pr-in .flex-col:has(> * + *) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; width: 100%; }
   .pr-in > span:not(:has(> em + *:not(:empty))):has(> em:last-child), .pr-in > span:has(> em + :empty:last-child:not(svg, img)) { display: none; }
+  /* the values stand under the name, not under its picture */
+  .pr:has(> .pr-lead svg) > .pr-in { padding-left: 50px; }
+  .pr:has(> .pr-lead img) > .pr-in { padding-left: 40px; }
   .pr-act { padding-bottom: 14px; }
   :root:root:root:root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr:not([data-tt-off]) { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 14px; padding: 14px 0; }
   :root:root:root:root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr:has(> [data-l=""]:last-child:not([data-do]):has(a, button)) { padding-right: 34px; }
@@ -76,6 +79,11 @@
   :root:root:root:root:root:root:root:root:root:root:root:root .ct main :is([class*="text-[13.5px]"], [class*="text-[12.5px]"], [class*="text-[14px]"]):not(button, a.kc-btn, h1, h2, h3, .ct-btn) { font-size: 13px; line-height: 19px; }
   :root:root:root:root:root:root:root:root:root:root:root:root .ct main :is(label, legend, .kc-label, .ct-label) { font-size: 13px; line-height: 18px; }
   :root:root:root:root:root:root:root:root:root:root:root:root .ct main :is(p, span, td, th)[class*="text-[16px]"] { font-size: 15px; line-height: 21px; }
+  :root:root:root:root:root:root:root:root:root:root:root:root .ct main [class*="text-[14px]"][class*="font-semibold"]:not(button, a.kc-btn, .ct-btn, h1, h2, h3) { font-size: 15px; line-height: 20px; }
+  :root:root:root:root:root:root:root:root:root:root:root:root .ct main [class*="font-semibold"] > .block[class*="text-[12.5px]"] { color: #5d6876; }
+  /* a row that stands in a list has no box of its own, so it begins at the page's edge */
+  :root:root:root:root:root:root:root:root:root:root:root:root .ct main li > :is(a, button, div).bg-panel { padding-inline: 0; }
+  :root:root:root:root:root:root:root:root:root:root:root:root .ct main li > :is(a, button).bg-panel > svg:last-child { width: 16px; height: 16px; color: #6b7078; }
   .ph-list [data-read="no"] b, .ph-list [data-read="no"] ~ .ph-on { font-weight: 600; }
 
   /* ---- nothing here: one drawing on a page is enough */
