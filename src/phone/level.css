@@ -139,6 +139,10 @@
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-form > label:not(:has([type="checkbox"])) { display: grid; gap: 4px; align-content: start; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-form > label :is(input:not([type="checkbox"]), span:has(> input)) { width: 100%; margin: 0; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-form > label:not(:has([type="checkbox"])) { grid-template-columns: auto 1fr; font-size: 13px; font-weight: 600; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-form > label:not(:has([type="checkbox"])) > :is(input, span) { grid-column: 1 / -1; grid-row: 2; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-form > label:not(:has([type="checkbox"]))::after { grid-column: 2; grid-row: 1; margin: 0; }
+  :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .kc-body > p.px-4:only-child, :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main p.px-4.py-3:only-child { padding-inline: 0; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-form > :is(label:has([type="checkbox"]), button) { grid-column: 1 / -1; justify-content: center; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-form > label:has([type="checkbox"]) { justify-content: flex-start; gap: 8px; }
   :root:root:root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-form > button { height: 48px; }
