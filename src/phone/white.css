@@ -233,3 +233,20 @@
   .ph-list .ph-chips > [data-tone="soon"] { background: none; color: #b25000; font-weight: 400; }
   :root:root:root:root:root:root:root:root .ct main .ph-days > button[aria-pressed="true"] { background: #0f62fe; color: #fff; }
 }
+
+/* The sizes of words on a phone, small and sharp as in PhonePe Invest (owner, 1 Jan 2027): headings and names dark and semi-bold, everything else
+   regular and a size smaller. Fields stay 16px, or an iPhone zooms in. */
+@media (max-width: 1023px) {
+  .ph-title b { font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -.01em; }
+  :root:root:root:root:root:root .ct main :is(.kc-ch-t, .ct-card-head h2, .ct-h2, .t-h2, .t-h3, .ct-att-top > h2, .kc-ins > :has(.ct-chart, .ct-bl-row) h2) { font-size: 16px; font-weight: 600; line-height: 22px; letter-spacing: -.01em; }
+  .ph-list b { font-size: 15px; font-weight: 600; line-height: 20px; letter-spacing: -.005em; color: #17181b; }
+  .ph-list [data-read="yes"] b { font-weight: 400; color: #4a4f57; }
+  .ph-list small, .ph-list .ph-by, .ph-list .ph-chips > span, .ph-list .ph-on { font-size: 13px; line-height: 18px; }
+  .ph-list .ph-on { line-height: 20px; }
+  .ph-at, .ph-mark { font-size: 14px; }
+  :root:root:root:root:root:root:root .ct main .ct-rs .ct-rs-big:not([data-word]) { font-size: 24px; font-weight: 600; line-height: 30px; }
+  :root:root:root:root:root:root:root .ct main .ct-rs h2 { font-size: 14px; line-height: 20px; }
+  :root:root:root:root:root:root:root .ct main .ph-sum .ct-card-body > p { font-size: 26px; line-height: 32px; }
+  :root:root:root:root:root:root:root:root:root:root .ct main .kc-facts :is(dd, dd *) { font-size: 15px; line-height: 21px; }
+  :root:root:root:root:root:root .ct main .ph-days > button { font-size: 14px; }
+}

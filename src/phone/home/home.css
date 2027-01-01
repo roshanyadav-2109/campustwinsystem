@@ -54,7 +54,7 @@
 .ct .ph.ph.ph .ph-fold .ct-classcards-more > summary { position: static !important; display: block; padding: 10px 0; }
 .ct .ph.ph.ph .ph-fold .kc-facts :is(dd, dd *) { font-size: 15px !important; line-height: 22px !important; }
 /* names of blocks are bold: the eye finds them first (the kit sets every heading light) */
-:root:root:root:root .ct main .ph.ph :is(h1, .ph-sec h2, .ph-fold > summary h2) { font-weight: 500; letter-spacing: -.014em; }
+:root:root:root:root .ct main .ph.ph :is(h1, .ph-sec h2, .ph-fold > summary h2) { font-weight: 600; letter-spacing: -.01em; }
 
 /* flat (owner, 31 Dec 2026: no section blocks on a phone): only "now" keeps its light sky ground, the rest is parted by air */
 .ph.ph.ph { --ph-lift: none; gap: 32px; }
@@ -145,3 +145,18 @@
 .ph.ph.ph .ph-sec li > [data-read="no"] > :last-child::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #0f62fe; }
 /* the figures on light violet, sampled from PhonePe Invest (owner, 1 Jan 2027); corners as the light blue card */
 :is(.ph.ph.ph .ph-nums, .ct main .ph .kc-ins:not(.ph-fold *)) { border-radius: 12px !important; background: #eeeafc !important; box-shadow: none !important; }
+/* the sizes of words on a home, small and sharp as in PhonePe Invest (owner, 1 Jan 2027: "4 do") */
+.ph.ph.ph .ph-sky h1 { font-size: 19px; font-weight: 600; line-height: 26px; letter-spacing: -.01em; }
+.ph.ph.ph :is(.ph-sec h2, .ph-fold > summary h2) { font-size: 16px; font-weight: 600; line-height: 22px; }
+.ph.ph.ph .ph-sec > header a { font-size: 13px; }
+.ph.ph.ph .ph-top span { font-size: 12.5px; }
+.ph.ph.ph .ph-now b { font-size: 18px; font-weight: 600; line-height: 24px; letter-spacing: -.01em; }
+.ph.ph.ph .ph-job-top b { font-size: 15px; font-weight: 600; line-height: 20px; letter-spacing: -.005em; }
+.ph.ph.ph :is(.ph-job-top small, .ph-job-end em, .ph-now small, .ph-nums a > span, .ph-nums em) { font-size: 13px; line-height: 18px; }
+.ph.ph.ph .ph-nums b { font-size: 22px; font-weight: 600; line-height: 28px; letter-spacing: -.01em; }
+:root:root:root:root:root .ct main .ph.ph.ph .kc-ins :is(h2, h2 a) { font-size: 13px; }
+:root:root:root:root:root .ct main .ph.ph.ph .kc-ins-f > b { font-size: 22px; font-weight: 600; line-height: 28px; }
+.ph.ph.ph .ph-rows b { font-size: 15px; font-weight: 600; line-height: 20px; }
+.ph.ph.ph .ph-rows small { font-size: 13px; line-height: 18px; }
+:root:root .ct .ph.ph.ph .ph-sec li :is(a, button) > span:nth-child(2) { font-size: 14px; line-height: 19px; }
+:root:root .ct .ph.ph.ph .ph-sec li > [data-read="no"] > span:nth-child(2) { font-weight: 600; }
