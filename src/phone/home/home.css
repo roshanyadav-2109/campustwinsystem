@@ -200,7 +200,7 @@
 /* what one presses: the brand's own red for the one main thing, a white button beside it, blue inside the cards */
 :root:root:root:root:root .ct main .ph.ph.ph .ph-btn { border: 0; background: #0f62fe; box-shadow: none; color: #fff; }
 :root:root:root:root:root .ct main .ph.ph.ph .ph-acts > .ct-btn-primary { border: 0; background: #e01020; box-shadow: none; color: #fff; }
-:root:root:root:root:root .ct main .ph.ph.ph .ph-acts > .ct-btn:not(.ct-btn-primary) { border: 0; background: #fff; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .16); color: #17181b; }
+:root:root:root:root:root .ct main .ph.ph.ph .ph-acts > .ct-btn:not(.ct-btn-primary) { border: 0; background: #e6eeff; box-shadow: none; color: #0b47c9; }
 /* what stands above a home on a computer is on the sheet here */
 .ph-above:has(+ .ph) { display: none; }
 .ph .ph-sheet > a[href$="/settings"] { margin: 0; border-radius: 12px; background: #eaf2ff; }
