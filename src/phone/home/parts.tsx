@@ -76,7 +76,7 @@ export function Numbers({ items }: { items: (Figure | null | false | undefined)[
   return (
     <ul className="ph-nums">{shown.map((i) => (
       <li key={i.title}><Link prefetch={false} href={i.href}><span>{i.title}</span><b data-bad={i.bad ? "" : undefined}>{i.value}</b>
-        {i.change && <em data-up={i.change.up ? "" : undefined}><Icon name={i.change.up ? "arrow-up" : "arrow-down"} size={12} /><span className="sr-only">{i.change.up ? "Up" : "Down"} </span>{i.change.by}</em>}</Link></li>
+        {i.change && <em data-up={i.change.up ? "" : undefined}><Icon name={i.change.up ? "solid-arrow-up" : "solid-arrow-down"} size={14} /><span className="sr-only">{i.change.up ? "Up" : "Down"} </span>{i.change.by}</em>}</Link></li>
     ))}</ul>
   );
 }

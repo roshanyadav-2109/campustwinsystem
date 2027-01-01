@@ -38,7 +38,7 @@ export function NoticeBoard({ items }: { items: Notice[] }) {
   const all = items.map((a) => (a.extra ? { ...a, extra: { ...a.extra, ...live[a.id] } } : a));
   const has = (k: "urgent" | "important") => all.some((a) => a.extra?.label === k), polls = all.some((a) => a.extra?.poll), talked = all.some((a) => a.extra?.comments && a.extra.comment_count > 0), marked = has("urgent") || has("important") || polls;
   const rows: RecordRow[] = all.map((a) => {
-    const e = a.extra, isNew = !!e && !e.read && !e.sender;
+    const e = a.extra, isNew = !!e && !e.read;
     return {
       id: a.id, name: a.title,
       phone: { title: a.title, pic: <SenderFace id={a.by} from={a.from} />, on: a.date, act: "Open", chips: [{ text: a.from }, e?.label && { text: LABEL[e.label], tone: e.label === "urgent" ? "bad" : undefined }, e?.poll && { text: "Poll" }], unread: e ? isNew : undefined }, find: `${a.body} ${a.from} ${a.audience}`, tags: { show: [e?.label, e?.poll && "polls"].filter(Boolean).join("|") },

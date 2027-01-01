@@ -1,3 +1,4 @@
+import { getSession } from "@/lib/session";
 import "server-only";
 // Reads for the student's own Overview (desktop). One small read per subject, each shared by every card that needs it
 // (React cache), and none waits for another. Row security keeps every read to the signed-in student. A read that fails
@@ -145,12 +146,12 @@ export async function readNotices(): Promise<HomeNotice[]> {
   const supabase = await createClient();
   const { data } = await supabase.rpc("announcement_extras" as never, { p_ids: rows.map((r) => r.id) } as never);
   const extra = (data ?? {}) as Record<string, NoticeExtra>;
-  const recent = plus(todayIST(), -14);
+  const recent = plus(todayIST(), -14), me = (await getSession())?.staffId;
   return rows.map((a) => ({
     id: a.id, title: a.title, body: a.body, date: dayOf(a.published_at), imageUrl: a.image_url ?? null, files: noticeFiles(a.files),
     by: a.staff ? { id: a.staff.id, name: a.staff.full_name, gender: a.staff.gender } : null,
     urgent: extra[String(a.id)]?.label === "urgent" && dayOf(a.published_at) >= recent,
-    unread: extra[String(a.id)]?.read === false,
+    unread: extra[String(a.id)]?.read === false && !(me && a.staff?.id === me),
   })).sort((a, b) => Number(b.urgent) - Number(a.urgent)); // stable: newest first within each
 }
 

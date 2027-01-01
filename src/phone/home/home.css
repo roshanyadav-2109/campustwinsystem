@@ -120,8 +120,7 @@
 /* corners as measured on PhonePe Invest (owner, 1 Jan 2027): a white card 8px with a hair of a line and no shadow, a light blue card 12px */
 .ph.ph.ph :is(.ph-jobs a, .ph-nums, .ph-wait) { border-radius: 8px; }
 .ph.ph.ph .ph-now { border-radius: 12px; }
-/* the last line stands under the name, not under the sign */
-.ph .ph-jobs:has(em) .ph-job-end { padding-left: 56px; }
+/* the last line starts at the left edge of the card (owner, 1 Jan 2027) */
 .ph .ph-jobs a { gap: 14px !important; }
 
 /* the sizes inside a card, the same in every one: small grey says what, large says the answer, colour says whether it is good (owner, 1 Jan 2027) */

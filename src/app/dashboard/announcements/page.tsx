@@ -39,6 +39,8 @@ export default async function AnnouncementsPage() {
     isStaff ? supabase0.rpc("private_notice_who" as never) : Promise.resolve({ data: null }),
   ]);
   const extras = ((extraRes.data ?? {}) as unknown as Record<string, NoticeExtra>);
+  // a notice one sent oneself is not "not read yet"
+  for (const a of items) if (session.staffId && a.staff?.id === session.staffId && extras[a.id]) extras[a.id] = { ...extras[a.id], read: true };
   const deadlines = ((dlRes.data ?? []) as unknown as Deadline[]);
 
   const privates = <PrivateNotices items={(pnRes.data ?? []) as unknown as PrivateNotice[]} staff={isStaff} />;

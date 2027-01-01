@@ -47,6 +47,8 @@
   /* what acts on the whole list: one row of equal buttons */
   :root:root:root:root:root .ct main .ph-all { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; }
   :root:root:root:root:root .ct main .ph-all > * { justify-content: center; height: 40px; padding: 0 6px; font-size: 14px; }
+  /* the search box has a row of its own, so its words are never cut */
+  :root:root:root:root:root:root .ct main .ct-filterbar > :is(input[type="search"], :has(> input[type="search"])) { grid-column: 1 / -1; width: 100% !important; }
   :root:root:root:root:root .ct main .ph-days { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-bottom: 20px; }
   :root:root:root:root:root .ct main .ph-days > button { justify-content: center; height: 42px; padding: 0; font-size: 15px; }
   :root:root:root:root:root .ct main .ct-seg > :is(a, button, label):not([aria-pressed="true"], [aria-current]) { background: #fff; box-shadow: inset 0 0 0 1px #dfe3ea; }

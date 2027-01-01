@@ -6,6 +6,7 @@ import { useState } from "react";
 import { DAYS, cellKey, fmtRange, fmtTime, subjectTones, type GridCells, type Period } from "@/components/schedule/shared";
 import { Empty } from "@/ui/parts";
 import { CellTeachers } from "./cell-teachers";
+import { SubjectMark } from "@/phone/subject";
 import { SidePanel } from "@/ui/kit";
 import { FactBlocks, Facts } from "@/components/student/record-list";
 
@@ -43,7 +44,7 @@ export function WeekGrid({ periods, cells, today, label, own, none }: {
   const cell = open ? cells[open] : undefined, period = periods.find((p) => p.period_no === op);
   return (
     <div>
-      <FactBlocks facts={[[own ? "Teacher" : "Class", label], ["Today", workday ? now.length ? count(now.length) : "None" : "No classes"], ["Free today", workday && now.length ? free.map((p) => p.label).join(", ") || "None" : null], ["This week", count(week)]]} />
+      <div className="max-lg:hidden"><FactBlocks facts={[[own ? "Teacher" : "Class", label], ["Today", workday ? now.length ? count(now.length) : "None" : "No classes"], ["Free today", workday && now.length ? free.map((p) => p.label).join(", ") || "None" : null], ["This week", count(week)]]} /></div>
       <div className="hidden overflow-x-auto lg:block">
         <table className="kc-plain kc-tt w-full table-fixed" aria-label={`Timetable, ${label}`}>
           <DayHeads days={days} today={today} />
@@ -71,16 +72,19 @@ export function WeekGrid({ periods, cells, today, label, own, none }: {
       </div>
 
       <div className="lg:hidden">
-        <div className="ct-seg mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Day">
+        <div className="ct-seg ph-days mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Day">
           {days.map((d) => <button key={d.n} type="button" aria-pressed={d.n === day} onClick={() => setDay(d.n)}>{d.short}</button>)}
         </div>
-        <ul className="space-y-2">
+        <ul className="ph-list">
           {teaching.map((p) => {
-            const c = cells[cellKey(day, p.period_no)];
+            const k = cellKey(day, p.period_no), c = cells[k];
+            if (!c) return <li key={p.period_no}><div className="ph-in"><span className="ph-who"><i aria-hidden className="ph-subject" style={{ width: 42, height: 42 }} /><span><small>Free</small></span></span><time className="ph-at">{fmtTime(p.start_time)}</time></div></li>;
             return (
-              <li key={p.period_no} className="flex gap-3 rounded-[8px] bg-panel px-4 py-3 text-[14px]">
-                <span className="w-[76px] shrink-0"><span className="block tabular-nums">{fmtTime(p.start_time)}</span><span className="block text-[12px]">{p.label}</span></span>
-                {c ? <span className="min-w-0"><span className="block font-semibold">{c.title}</span>{c.sub && <span className="block text-[13px]">{c.sub}</span>}{c.room && <span className="block text-[13px]">{roomName(c.room)}</span>}</span> : <span>Free</span>}
+              <li key={p.period_no}>
+                <button type="button" onClick={() => setOpen(k)} className="ph-in">
+                  <span className="ph-who"><SubjectMark name={(own && c.sub) || c.title} /><span><b>{c.title}</b>{!own && c.staff?.length ? <span className="ph-by"><CellTeachers list={c.staff} size={22} /></span> : c.sub && <small>{c.sub}</small>}</span></span>
+                  <span className="ph-when"><time className="ph-at">{fmtTime(p.start_time)}</time>{c.room && <small>{roomName(c.room)}</small>}</span>
+                </button>
               </li>
             );
           })}
