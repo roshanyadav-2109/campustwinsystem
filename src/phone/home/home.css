@@ -143,3 +143,5 @@
 :root:root .ct .ph.ph.ph .ph-sec li > [data-read="yes"] > span:nth-child(2) { color: #4a4f57; }
 .ph.ph.ph .ph-sec li > [data-read="no"] > :last-child > svg { display: none; }
 .ph.ph.ph .ph-sec li > [data-read="no"] > :last-child::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #0f62fe; }
+/* the figures on light violet, sampled from PhonePe Invest (owner, 1 Jan 2027); corners as the light blue card */
+:is(.ph.ph.ph .ph-nums, .ct main .ph .kc-ins:not(.ph-fold *)) { border-radius: 12px !important; background: #eeeafc !important; box-shadow: none !important; }
