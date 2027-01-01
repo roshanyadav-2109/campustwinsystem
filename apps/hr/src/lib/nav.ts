@@ -146,6 +146,7 @@ export function menuFor(c: Ctx): Menu {
     area("rupee", "Salary", [
       { href: "/payroll", label: "Monthly salary", when: c.canSeePay || c.isOwner },
       { href: "/payroll/pay", label: "Staff salaries", when: c.canSeePay },
+      { href: "/payroll/work", label: "This month's pay", when: c.canSeePay },
       { href: "/claims", label: "Money back", when: c.canSeePay },
       { href: "/loans", label: "Loans and advance pay", when: c.canSeePay },
       { href: "/statutory", label: "PF, ESI and tax", when: c.canSeePay },

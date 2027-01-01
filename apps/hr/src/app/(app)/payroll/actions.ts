@@ -157,6 +157,8 @@ export async function addDa(_: ActionResult, f: FormData): Promise<ActionResult>
 }
 export async function assignPay(_: ActionResult, f: FormData): Promise<ActionResult> {
   const { db } = await getCtx();
+  const basis = str(f, "basis") || "month";
+  if (basis !== "month") return call("set_work_rate", { p_employee: intOrNull(str(f, "employee")), p_from: str(f, "from"), p_basis: basis, p_rate: numOrNull(str(f, "rate")), p_note: str(f, "note") || null }, "Pay saved.");
   const comps = f.getAll("ov_component").map(String), amts = f.getAll("ov_amount").map(String);
   const lines = comps.map((c, i) => ({ component_id: intOrNull(c), amount: numOrNull(amts[i] ?? "") })).filter((l) => l.component_id && l.amount !== null);
   const { data, error } = await loose(db).rpc("assign_pay", {
@@ -167,6 +169,13 @@ export async function assignPay(_: ActionResult, f: FormData): Promise<ActionRes
   const extra = [data?.wage_ok === false ? `Warning: basic and DA are only ${data.wage_pct}% of pay (labour-code wage test).` : "",
     data?.arrears_months ? `Arrears will be added in the next run for ${data.arrears_months} month(s) already paid.` : ""].filter(Boolean).join(" ");
   return done(("Pay saved. " + extra).trim());
+}
+/** This month's pay: only the people whose line changed. The database checks the role, own pay and a month already sent. */
+export async function saveWork(month: string, rows: { employee_id: number; qty?: number | null; amount?: number | null; note: string }[]): Promise<ActionResult> {
+  const { db, org } = await getCtx();
+  if (!isDate(month) || !Array.isArray(rows) || !rows.length) return { error: "Nothing has changed." };
+  const { error } = await loose(db).rpc("work_save", { p_org: org.id, p_month: month, p_rows: rows });
+  return error ? fail(error) : done("Saved.");
 }
 export async function addOneTime(_: ActionResult, f: FormData): Promise<ActionResult> {
   return call("add_one_time", { p_employee: intOrNull(str(f, "employee")), p_month: str(f, "month") + "-01", p_component: intOrNull(str(f, "component")),

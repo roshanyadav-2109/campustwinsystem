@@ -7,6 +7,9 @@ for (const l of readFileSync("supabase/migrations/1181_feature_switches.sql", "u
   if (l[0] === "#") { cat[(p = l.slice(1))] = []; continue; }
   const [key, , pages = ""] = l.split("|"); for (const x of pages.split(",").filter(Boolean)) cat[p].push([key, x]);
 }
+// pages added by later migrations: one comment line each, "-- catalogue: <product>|<key>|<name>|<pages>"
+for (const f of readdirSync("supabase/migrations").filter((x) => x > "1182" && x.endsWith(".sql")))
+  for (const m of readFileSync(join("supabase/migrations", f), "utf8").matchAll(/^-- catalogue: (\w+)\|([^|\r\n]+)\|[^|\r\n]*\|(\S+)/gm)) for (const x of m[3].split(",")) cat[m[1]].push([m[2], x]);
 const KEEP = {
   campustwin: /^\/dashboard(|\/(twin|activity|notifications|search|overview|it.*|settings(|\/(institution|programmes|positions|exam-areas|attendance-rules|evaluation|classes|teachers|exams|access|files|student-menu|sign-in|official-email|close-institution|admin|access-log|support|parent-codes))))$/,
   hr: /^\/(home|approvals|profile|help|status|opening|organisation|notifications.*|chat\/settings|settings(|\/(branding|locations|group|roles|admins|access-log|data-protection|campuses|billing))|it.*|console.*|devices)$/,

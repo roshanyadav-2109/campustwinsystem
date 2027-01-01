@@ -3,15 +3,21 @@ import Link from "next/link";
 import { loose } from "@/lib/loose";
 import { requirePayView, canManagePay, inr, monthLabel } from "@/lib/payroll";
 import { todayIST, fmtDate } from "@/lib/format";
-import { PageHeader, Section, Table, td, tdHide, Empty, inputCls, labelCls, btnGhost, btnQuiet } from "@/components/ui";
+import { PageHeader, Section, Table, td, tdHide, Empty, inputCls, btnGhost, btnPrimary, btnQuiet } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/action-form";
-import { assignPay, addOneTime, removeOneTime, holdSalary, releaseSalary, setLop } from "../actions";
+import { onPhone } from "@/phone/on-phone";
+import { PhoneSalaries } from "@/phone/salaries";
+import { Panel } from "@/components/panel";
+import { Icon } from "@/components/icons";
+import { SalaryForm } from "@/components/payroll/salary-form";
+import { basisName, rateText } from "@/lib/work-pay";
+import { addOneTime, removeOneTime, holdSalary, releaseSalary, setLop } from "../actions";
 
 export const metadata = { title: "Staff salaries" };
 export const dynamic = "force-dynamic";
 
 type Person = { employee_id: number; code: string; full_name: string; department: string | null; structure: string | null; effective_from: string | null; monthly_gross: number | null; has_pay: boolean };
-type Rev = { pay_id: number; effective_from: string; structure: string; monthly_gross: number | null; scale: string | null; level: number | null; cell: number | null; note: string | null;
+type Rev = { pay_id: number; effective_from: string; structure: string; monthly_gross: number | null; scale: string | null; level: number | null; cell: number | null; note: string | null; basis?: string; rate?: number | null;
   lines: { code: string; name: string; kind: string; amount: number }[]; wage: { pct: number; ok: boolean } };
 type Extras = {
   one_time: { id: number; employee: string; code: string; month: string; component: string; qty: number; unit_amount: number; amount: number; run_id: number | null }[];
@@ -25,13 +31,14 @@ export default async function Pay({ searchParams }: { searchParams: Promise<{ e?
   const db = loose(ctx.db);
   const e = (await searchParams).e;
   const open = e && /^\d+$/.test(e) ? Number(e) : null;
-  const [people, extras, structs, comps, scales, hist] = await Promise.all([
+  const [people, extras, structs, comps, scales, hist, rates] = await Promise.all([
     db.rpc("pay_people", { p_org: ctx.org.id }),
     db.rpc("pay_extras", { p_org: ctx.org.id }),
     db.from("pay_structure").select("id, name").eq("org_id", ctx.org.id).eq("active", true).order("name"),
     db.from("pay_component").select("id, code, name, kind").eq("org_id", ctx.org.id).eq("active", true).order("sort"),
     db.from("pay_scale").select("id, name").eq("org_id", ctx.org.id).order("name"),
     open ? db.rpc("pay_history", { p_employee: open }) : Promise.resolve({ data: [] }),
+    db.rpc("work_rates", { p_org: ctx.org.id }),
   ]);
   const list = (people.data ?? []) as Person[];
   const ex = (extras.data ?? { one_time: [], holds: [], lop: [] }) as Extras;
@@ -39,13 +46,21 @@ export default async function Pay({ searchParams }: { searchParams: Promise<{ e?
   const cs = (comps.data ?? []) as { id: number; code: string; name: string; kind: string }[];
   const sc = (scales.data ?? []) as { id: number; name: string }[];
   const revs = (hist.data ?? []) as Rev[];
+  const rate = new Map(((rates.data ?? []) as { employee_id: number; basis: string; rate: number | null }[]).map((x) => [x.employee_id, x]));
   const today = todayIST();
   const thisMonth = today.slice(0, 7);
+  const phone = await onPhone();
+  const how = (p: Person) => { const w = rate.get(p.employee_id); return w ? basisName(w.basis) : p.has_pay ? p.structure ?? "" : "No salary"; };
+  const pay = (p: Person) => { const w = rate.get(p.employee_id); return w ? (w.rate != null ? rateText(w.basis, w.rate) : "") : p.monthly_gross ? `₹${inr(p.monthly_gross)}` : ""; };
   const who = list.find((p) => p.employee_id === open);
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Staff salaries" />
+      <PageHeader title="Staff salaries">
+        {manage && <Panel button={<><Icon name="plus" size={16} />Set a salary</>} title="Set or change a salary" className={btnPrimary}>
+          <SalaryForm people={list.map((p) => ({ id: p.employee_id, name: p.full_name, code: p.code }))} structures={ss} scales={sc} components={cs} chosen={open} />
+        </Panel>}
+      </PageHeader>
 
       {open && (
         <Section title={`Pay history${who ? `, ${who.full_name}` : ""}`} flush>
@@ -53,8 +68,8 @@ export default async function Pay({ searchParams }: { searchParams: Promise<{ e?
             <div className="divide-y divide-cx-line">
               {revs.map((r) => (
                 <div key={r.pay_id} className="px-5 py-3 text-[13.5px]">
-                  <p className="font-medium text-cx-text">From {fmtDate(r.effective_from)}, {r.structure}{r.monthly_gross ? `, gross ${inr(r.monthly_gross)}` : ""}{r.level ? `, ${r.scale} level ${r.level} cell ${r.cell}` : ""}</p>
-                  <p className="text-cx-text-2">{r.lines.map((l) => `${l.code} ${inr(l.amount)}`).join(", ")}</p>
+                  <p className="font-medium text-cx-text">From {fmtDate(r.effective_from)}, {r.basis && r.basis !== "month" ? rateText(r.basis, r.rate ?? null) : r.structure}{r.monthly_gross ? `, gross ${inr(r.monthly_gross)}` : ""}{r.level ? `, ${r.scale} level ${r.level} cell ${r.cell}` : ""}</p>
+                  {r.lines.length > 0 && <p className="text-cx-text-2">{r.lines.map((l) => `${l.code} ${inr(l.amount)}`).join(", ")}</p>}
                   {!r.wage.ok && <p className="text-[12.5px] text-cx-warn">Basic and DA are {r.wage.pct}% of pay, below the labour-code limit, so the difference counts as wages.</p>}
                   {r.note && <p className="text-[12.5px] text-cx-muted">{r.note}</p>}
                 </div>
@@ -64,53 +79,22 @@ export default async function Pay({ searchParams }: { searchParams: Promise<{ e?
         </Section>
       )}
 
-      {manage && (
-        <Section title="Set or change a salary" desc="You cannot change your own pay.">
-          <ActionForm action={assignPay} reset className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-4">
-              <div><label htmlFor="a-emp" className={labelCls}>Staff member</label>
-                <select id="a-emp" name="employee" required defaultValue={open ?? ""} className={inputCls}><option value="">Choose</option>{list.map((p) => <option key={p.employee_id} value={p.employee_id}>{p.full_name} ({p.code})</option>)}</select></div>
-              <div><label htmlFor="a-from" className={labelCls}>Effective from</label><input id="a-from" name="from" type="date" required className={inputCls} /></div>
-              <div><label htmlFor="a-st" className={labelCls}>How salary is made</label>
-                <select id="a-st" name="structure" required className={inputCls}><option value="">Choose</option>{ss.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
-              <div><label htmlFor="a-gross" className={labelCls}>Monthly, before cuts</label><input id="a-gross" name="gross" type="number" step="0.01" min="0" className={inputCls} /></div>
-              <div><label htmlFor="a-scale" className={labelCls}>Pay scale (aided)</label>
-                <select id="a-scale" name="scale" className={inputCls}><option value="">None</option>{sc.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
-              <div><label htmlFor="a-level" className={labelCls}>Level</label><input id="a-level" name="level" type="number" min="1" className={inputCls} /></div>
-              <div><label htmlFor="a-cell" className={labelCls}>Cell</label><input id="a-cell" name="cell" type="number" min="1" className={inputCls} /></div>
-              <div><label htmlFor="a-ctc" className={labelCls}>Yearly cost to employer, CTC (for the record)</label><input id="a-ctc" name="ctc" type="number" step="0.01" min="0" className={inputCls} /></div>
-            </div>
-            <div className="grid gap-2 sm:grid-cols-[1fr_1fr_2fr]">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="contents">
-                  <select name="ov_component" aria-label={`Own amount ${i + 1} component`} className={inputCls} defaultValue=""><option value="">{i === 0 ? "Different amount for one part (optional)" : "(none)"}</option>{cs.map((c) => <option key={c.id} value={c.id}>{c.code}, {c.name}</option>)}</select>
-                  <input name="ov_amount" type="number" step="0.01" min="0" placeholder="Amount" aria-label={`Own amount ${i + 1}`} className={inputCls} />
-                  <span />
-                </div>
-              ))}
-            </div>
-            <div><label htmlFor="a-note" className={labelCls}>Note</label><input id="a-note" name="note" maxLength={300} className={inputCls} /></div>
-            <Submit className={btnGhost} pending="Saving">Save pay</Submit>
-          </ActionForm>
-        </Section>
-      )}
-
-      <Section title="Current pay" flush>
+      {phone && list.length > 0 ? <PhoneSalaries rows={list.map((p) => ({ id: p.employee_id, name: p.full_name, how: how(p), pay: pay(p) }))} /> : <Section title="Current pay" flush>
         {list.length ? (
-          <Table head={[{ label: "Person" }, { label: "ID no.", hide: true }, { label: "Department" }, { label: "Structure" }, { label: "From" }, { label: "Monthly, before cuts", right: true }, { label: "" }]}>
+          <Table head={[{ label: "Person" }, { label: "ID no.", hide: true }, { label: "Department" }, { label: "How paid" }, { label: "From" }, { label: "Before cuts", right: true }, { label: "" }]}>
             {list.map((p) => (
               <tr key={p.employee_id}>
                 <td className={td}><Who id={p.employee_id} name={p.full_name} /></td><td className={tdHide}>{p.code}</td>
                 <td className={td}>{p.department ?? ""}</td>
-                <td className={td}>{p.has_pay ? p.structure : <span className="text-cx-warn">No salary</span>}</td>
+                <td className={td}>{rate.has(p.employee_id) || p.has_pay ? how(p) : <span className="text-cx-warn">No salary</span>}</td>
                 <td className={td}>{p.effective_from ? fmtDate(p.effective_from) : ""}</td>
-                <td className={`${td} text-right tabular-nums`}>{inr(p.monthly_gross)}</td>
+                <td className={`${td} text-right tabular-nums`}>{pay(p)}</td>
                 <td className={`${td} text-right`}><Link href={`/payroll/pay?e=${p.employee_id}`} className="font-medium text-cx-link hover:underline">History</Link></td>
               </tr>
             ))}
           </Table>
         ) : <Empty>No staff yet.</Empty>}
-      </Section>
+      </Section>}
 
       {manage && (
         <div className="grid items-start gap-4 lg:grid-cols-3">
