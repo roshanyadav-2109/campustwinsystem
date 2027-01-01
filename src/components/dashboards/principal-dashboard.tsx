@@ -55,11 +55,12 @@ export async function Attention({ school }: { school: boolean }) {
   return <Lines none="You're all caught up" items={await attentionLines(school)} />;
 }
 
-export async function Numbers() {
+/** view: how the figures are drawn; a phone has its own (src/phone/home/hero.tsx). */
+export async function Numbers({ view: View = Figures }: { view?: typeof Figures }) {
   const ov = await overview();
   const att = ov?.attendancePct ?? null, avg = ov?.avg ?? null;
   return (
-    <Figures items={[
+    <View items={[
       { title: "Students", value: ov ? num(ov.students) : "No figure yet", href: `${D}/students` },
       { title: "Attendance this year", value: pct(att) ?? "Not marked yet", bad: att != null && att < 75, href: `${D}/attendance`, graph: att != null && <Bar pct={att} mark={75} bad={att < 75} label={`Attendance ${pct(att)}`} /> },
       { title: "Average marks", value: pct(avg) ?? "No marks yet", href: `${D}/progress`, graph: avg != null && <Bar pct={avg} label={`Average marks ${pct(avg)}`} /> },

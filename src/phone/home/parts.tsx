@@ -8,6 +8,8 @@ import { num, type Line } from "@/components/lead/parts";
 import { NoticesList } from "@/components/dashboards/student/notices-list";
 import { callName, greeting } from "@/components/dashboards/student/student-home";
 import s from "@/components/dashboards/student/home.module.css";
+import { getSession } from "@/lib/session";
+import { GoLiveHome } from "@/components/settings/golive-home";
 import { words } from "./verbs";
 import { Sign, Waiting } from "./waiting";
 import { picFor, sayFor } from "./needs";
@@ -15,9 +17,15 @@ import "./home.css";
 
 const D = "/dashboard";
 
-/** top: the pages used most, in the soft blue ground at the top with the greeting and its buttons. */
-export function Home({ name, actions, top, links, children }: { name: string | null; actions?: React.ReactNode; top?: React.ReactNode; links?: PageLink[]; children: React.ReactNode }) {
-  return <div className={`${s.home} ph`}><div className="ph-sky"><h1>{greeting()}{name ? `, ${callName(name)}` : ""}</h1>{top ?? (links && <TopPages links={links} />)}{actions && <div className="ph-acts">{actions}</div>}</div>{children}</div>;
+/** hero: the one figure on the blue ground at the top. top: the pages used most, the first thing on the white sheet. */
+export function Home({ name, hero, actions, top, links, children }: { name: string | null; hero?: React.ReactNode; actions?: React.ReactNode; top?: React.ReactNode; links?: PageLink[]; children: React.ReactNode }) {
+  return <div className={`${s.home} ph`}><div className="ph-sky"><h1>{greeting()}{name ? `, ${callName(name)}` : ""}</h1>{hero && <Suspense fallback={<div className="ph-hero" />}>{hero}</Suspense>}</div>
+    <div className="ph-sheet">{top ?? (links && <TopPages links={links} />)}{actions && <div className="ph-acts">{actions}</div>}<Suspense fallback={null}><Setup /></Suspense>{children}</div></div>;
+}
+/** A new institution: what is still to be set up, for those who set it up. */
+async function Setup() {
+  const session = await getSession();
+  return session && <GoLiveHome session={session} />;
 }
 /** One part of the home, which arrives by itself; h keeps its place until then. */
 export const Part = ({ h, children }: { h?: number; children: React.ReactNode }) => <Suspense fallback={<div className="ph-wait" style={{ height: h ?? 0 }} />}>{children}</Suspense>;
@@ -53,16 +61,16 @@ export function Rows({ title, rows }: { title: string; rows: Row[] }) {
 }
 
 export type PageLink = [name: string, picture: string, href: string];
-// one line each under a round picture
+// one line each under a tile
 const BRIEF: Record<string, string> = { "Exam timetable": "Exams", "Online tests": "Tests", "My progress": "Progress" };
-/** The pages used most, at the very top: a round picture and a name each. More than four slide sideways, the fifth half seen, so one knows there are more. */
+/** The pages used most, at the head of the sheet: our own coloured drawing on a soft light square, as PolicyBazaar has them (owner, 1 Jan 2027: no line icons here), and a name. More than four slide sideways, the fifth half seen, so one knows there are more. */
 export function TopPages({ links }: { links: PageLink[] }) {
   if (!links.length) return null;
   return (
     <nav className="ph-top" aria-label="Quick links"><ul data-more={links.length > 4 ? "" : undefined}>{links.map(([name, pic, href]) => (
       <li key={name}><Link prefetch={false} href={href}>
         {/* eslint-disable-next-line @next/next/no-img-element -- small fixed pictures, already sized */}
-        <i><img src={`/art/home/${pic}.webp`} alt="" width={38} height={38} /></i><span>{BRIEF[name] ?? name}</span>
+        <i><img src={`/art/home/${pic}.webp`} alt="" width={46} height={46} /></i><span>{BRIEF[name] ?? name}</span>
       </Link></li>
     ))}</ul></nav>
   );

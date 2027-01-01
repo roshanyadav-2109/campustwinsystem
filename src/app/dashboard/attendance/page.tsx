@@ -15,6 +15,7 @@ import type { AttStatus } from "@/app/dashboard/attendance/actions";
 
 import { numParam, strParam } from "@/lib/utils";
 import { guardTab, roleCanOpen } from "@/lib/access";
+import { onPhone } from "@/phone/on-phone";
 import { StudentAttendance } from "@/components/student/attendance";
 import { readOwnAttendance } from "@/components/student/attendance-data";
 import { createClient } from "@/lib/supabase/server";
@@ -61,7 +62,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
     const data = await readOwnAttendance(studentId, { schoolId: session.schoolId, yearId: year.id, higherEd, wholeDays: true });
     // leave is asked for by a school's parents, and by college and university students themselves
     const mayApply = parent !== higherEd && roleCanOpen(session.navRole, "/dashboard/leave", session.school.modules, session.school.edition, session.accessTypes);
-    return <StudentAttendance key={studentId} title={t("attendance.title")} data={data} parent={parent} higherEd={higherEd} family={children.map((c) => ({ id: c.id, name: c.full_name }))} leaveHref={mayApply ? "/dashboard/leave" : null} />;
+    return <StudentAttendance phone={await onPhone()} key={studentId} title={t("attendance.title")} data={data} parent={parent} higherEd={higherEd} family={children.map((c) => ({ id: c.id, name: c.full_name }))} leaveHref={mayApply ? "/dashboard/leave" : null} />;
   }
 
   // ---- Principal / Office: aggregate attendance (no per-pupil board) ----

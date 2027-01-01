@@ -13,6 +13,7 @@ import { CorrectionsPanel } from "@/components/teacher/corrections-panel";
 import { CourseSetup } from "@/components/lead/course-setup";
 import { LabBatches } from "@/components/teacher/lab-batches";
 import { LectureRegister, ShortageTable } from "@/components/teacher/lecture-marker";
+import { onPhone } from "@/phone/on-phone";
 import { AttendanceTabs, StudentAttendance } from "@/components/student/attendance";
 import { readOwnAttendance } from "@/components/student/attendance-data";
 import { LessonsView } from "@/components/lessons/lessons-view";
@@ -32,7 +33,7 @@ export default async function LecturesPage({ searchParams }: { searchParams: SP 
     return (<div><PageHeader title="Attendance and topics" /><AttendanceTabs tab="topics" /><LessonsView sp={sp} embedded /></div>);
   // the student's own attendance, every class of this semester
   if (session?.role === "student" && session.studentId && year)
-    return <StudentAttendance title="Attendance and topics" topics parent={false} higherEd leaveHref={roleCanOpen(session.navRole, "/dashboard/leave", session.school.modules, session.school.edition, session.accessTypes) ? "/dashboard/leave" : null}
+    return <StudentAttendance phone={await onPhone()} title="Attendance and topics" topics parent={false} higherEd leaveHref={roleCanOpen(session.navRole, "/dashboard/leave", session.school.modules, session.school.edition, session.accessTypes) ? "/dashboard/leave" : null}
       data={await readOwnAttendance(session.studentId, { schoolId: session.schoolId, yearId: year.id, higherEd: true, wholeDays: false })} />;
   const supabase = await createClient();
   const { data: semData } = await supabase.from("semester" as never).select("id, kind, starts_on, ends_on").eq("is_current", true).maybeSingle();

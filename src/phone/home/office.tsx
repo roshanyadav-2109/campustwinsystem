@@ -12,10 +12,11 @@ import { num, waitingLines, type Line } from "@/components/lead/parts";
 import { attentionLines, Numbers as SchoolNumbers } from "@/components/dashboards/principal-dashboard";
 import { frontLines, Today } from "@/components/dashboards/office-home";
 import { Numbers as RecordNumbers } from "@/components/dashboards/office-dashboard";
-import { headAttentionLines, HeadPanel } from "@/components/dashboards/higher-ed/panels";
+import { DepartmentDetail, headAttentionLines, HeadPanel } from "@/components/dashboards/higher-ed/panels";
 import { seesMoney } from "@/lib/money";
 import { Home, Needs, News, Part, Rows, lineRows } from "./parts";
 import { Fold } from "./fold";
+import { Hero } from "./hero";
 import { DepartmentParts, departmentRows } from "./teacher";
 
 const D = "/dashboard";
@@ -36,9 +37,8 @@ async function Waits({ session, more }: { session: Session; more: () => Promise<
 
 export function PrincipalPhoneHome({ session }: { session: Session }) {
   return (
-    <Home name={session.fullName} links={quick(session)} actions={notice("primary")}>
+    <Home name={session.fullName} hero={<SchoolNumbers view={Hero} />} links={quick(session)} actions={notice("primary")}>
       <Part h={200}><Waits session={session} more={() => attentionLines(true)} /></Part>
-      <Part h={210}><SchoolNumbers /></Part>
       <Part h={180}><News /></Part>
       <Suspense fallback={null}><Health /></Suspense>
     </Home>
@@ -55,9 +55,8 @@ async function Health() {
 export function HeadPhoneHome({ session, extra }: { session: Session; extra?: React.ReactNode }) {
   const money = seesMoney(session);
   return (
-    <Home name={session.fullName} links={quick(session)} actions={notice("primary")}>
+    <Home name={session.fullName} hero={<HeadPanel schoolId={session.schoolId} money={money} part="figures" view={Hero} />} links={quick(session)} actions={notice("primary")}>
       <Part h={200}><Waits session={session} more={() => headAttentionLines(session.schoolId, money)} /></Part>
-      <Part h={210}><HeadPanel schoolId={session.schoolId} money={money} part="figures" /></Part>
       {extra}
       <Part h={180}><News /></Part>
       <Fold title="Departments and exams"><HeadPanel schoolId={session.schoolId} money={money} part="lists" /></Fold>
@@ -69,12 +68,11 @@ export async function OfficePhoneHome({ session, extra }: { session: Session; ex
   const he = !!session.school.higherEd, { t } = await getT(session.school.edition);
   const year = await getCurrentYear();
   return (
-    <Home name={session.fullName} links={quick(session)} actions={<>
+    <Home name={session.fullName} hero={he ? <RecordNumbers view={Hero} /> : <Today yearId={year?.id ?? null} higherEd={false} fees={!staffIn(session, "finance", "fees")} t={t} view={Hero} />} links={quick(session)} actions={<>
       {notice("secondary")}
       {he ? <Btn kind="primary" href={`${D}/students`}>Student records</Btn> : <Btn kind="primary" icon="fees" href={financeHref(session, "fees", "/fees/collect", `${D}/fees`)}>Collect fees</Btn>}
     </>}>
       <Part h={200}><Waits session={session} more={async () => []} /></Part>
-      <Part h={210}>{he ? <RecordNumbers /> : <Today yearId={year?.id ?? null} higherEd={false} fees={!staffIn(session, "finance", "fees")} t={t} />}</Part>
       {!he && <Part h={150}><Front /></Part>}
       {extra}
       <Part h={180}><News /></Part>
@@ -89,7 +87,7 @@ async function Front() {
 export function PositionPhoneHome({ session, extra }: { session: Session; extra?: React.ReactNode }) {
   const lead = isScopedLead(session);
   return (
-    <Home name={session.fullName}>
+    <Home name={session.fullName} hero={lead ? <DepartmentDetail part="figures" view={Hero} /> : undefined}>
       {lead && <Part h={150}><DepartmentWaits session={session} /></Part>}
       {lead && <DepartmentParts session={session} />}
       {extra}

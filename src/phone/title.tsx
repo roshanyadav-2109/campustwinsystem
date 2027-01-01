@@ -15,7 +15,7 @@ export function PhoneTitle({ trail, name, top }: { trail: CrumbLink[]; name: str
   const tail = useCrumbTail();
   const inside = tail.length > 0; // something opened below the menu page has its own name on the page
   const parent = (inside ? trail : trail.slice(0, -1)).at(-1);
-  const words = inside ? parent?.label : name ?? parent?.label;
+  const words = (inside ? parent?.label : name ?? parent?.label)?.replace(/ and topics$/, ""); // "Attendance and topics": the tabs say the rest
   if (!words) return null;
   return parent && !(top && !inside)
     ? <Link prefetch={false} href={parent.href} aria-label={`Back to ${parent.label}`} className="ph-title lg:hidden"><Icon name="chevron-left" size={24} /><b>{words}</b></Link>

@@ -15,6 +15,7 @@ import { LeaveSteps } from "@/components/dashboards/leave-steps";
 import { CiaSignoff } from "@/components/dashboards/cia-signoff";
 import { Home, Needs, News, Numbers, Part, lineRows, type Row } from "./parts";
 import { Fold } from "./fold";
+import { Hero } from "./hero";
 import { NowCard, type Slot } from "./now-card";
 
 const D = "/dashboard";
@@ -32,13 +33,13 @@ export async function TeacherPhoneHome({ session, extra }: { session: Session; e
     [he ? "Assignments" : "Homework", "assignments", `${D}/homework`], ["Schedule", "exam-timetable", `${D}/schedule`], ["Online tests", "test", `${D}/tests`],
   ] as [string, string, string][]).filter(([, , href]) => can(href));
   return (
-    <Home name={session.fullName} links={links} actions={<>
+    <Home name={session.fullName} hero={lead ? <DepartmentDetail part="figures" view={Hero} /> : mine ? <MyClass id={mine.id} label={mine.label} yearId={scope.currentYearId} view={Hero} /> : <DayCount he={he} />} links={links} actions={<>
       {can(`${D}/announcements`) && <Btn href={`${D}/announcements#new-notice`}>Post a notice</Btn>}
       {take ? <Btn kind="primary" icon="attendance" href={take}>Take attendance</Btn> : <Btn kind="primary" icon="exams" href={`${D}/marks`}>Enter marks</Btn>}
     </>}>
       <Part h={176}><Now scope={scope} he={he} take={!!take} /></Part>
       <Part h={150}><Waits session={session} scope={scope} he={he} lead={lead} /></Part>
-      {mine && <Part h={104}><MyClass id={mine.id} label={mine.label} yearId={scope.currentYearId} /></Part>}
+      {mine && lead && <Part h={104}><MyClass id={mine.id} label={mine.label} yearId={scope.currentYearId} /></Part>}
       {lead && <DepartmentParts session={session} />}
       {extra}
       <Part h={180}><News /></Part>
@@ -70,11 +71,16 @@ async function Waits({ session, scope, he, lead }: { session: Session; scope: Sc
   return <Needs rows={[...dept, ...own.map((i) => ({ key: i.key, label: i.label, value: i.word, bad: i.word === "Not marked" || i.word === "Returned", href: i.href }))]} />;
 }
 
-async function MyClass({ id, label, yearId }: { id: number; label: string; yearId: number | null }) {
+/** Nobody's class teacher: how much there is to teach today. */
+async function DayCount({ he }: { he: boolean }) {
+  const n = (await dayLines(he))?.length;
+  return n ? <Hero items={[{ title: he ? "Lectures today" : "Classes today", value: String(n), href: `${D}/schedule` }]} /> : null;
+}
+async function MyClass({ id, label, yearId, view: View = Numbers }: { view?: typeof Numbers; id: number; label: string; yearId: number | null }) {
   const [days, low] = await Promise.all([classDaily(id), yearId ? below75(id, yearId) : null]);
   const ok = days.reduce((a, d) => a + d.present, 0), n = days.reduce((a, d) => a + d.total, 0), href = `${D}/attendance?section=${id}`;
   return (
-    <Numbers items={[
+    <View items={[
       n > 0 && { title: `${label} attendance`, value: `${Math.round((ok / n) * 100)}%`, bad: ok / n < 0.75, href },
       low != null && { title: "Below 75%", value: String(low), bad: low > 0, href },
     ]} />
@@ -97,7 +103,6 @@ export async function departmentRows(session: Session): Promise<Row[]> {
 export function DepartmentParts({ session }: { session: Session }) {
   return (
     <>
-      <Part h={104}><DepartmentDetail part="figures" /></Part>
       <Suspense fallback={null}><DepartmentLists session={session} /></Suspense>
     </>
   );

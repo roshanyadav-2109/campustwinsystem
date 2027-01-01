@@ -86,7 +86,8 @@ function ErpHome({ name }: { name: string | null }) {
 
 // "Who to contact" lives on its own page (Campus > Who to contact), not on the home (owner, 5 Dec).
 // A new institution: the go-live checklist comes first for those who set it up (1005), above their usual home.
+// A phone home has it on its own sheet, under the blue top (src/phone/home/parts.tsx).
 export default async function DashboardPage() {
   const session = (await getSession())!;
-  return <><GoLiveHome session={session} />{await DashboardBody()}</>;
+  return <><div className="ph-above"><GoLiveHome session={session} /></div>{await DashboardBody()}</>;
 }

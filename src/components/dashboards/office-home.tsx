@@ -95,10 +95,10 @@ const sectionsMarked = cache(async () => {
   return { total, done, pct: total ? Math.round((done / total) * 100) : 0, sunday: new Date(`${today}T00:00:00Z`).getUTCDay() === 0 };
 });
 
-export async function Today({ yearId, higherEd, fees, t }: { yearId: number | null; higherEd: boolean; fees: boolean; t: Awaited<ReturnType<typeof getT>>["t"] }) {
+export async function Today({ yearId, higherEd, fees, t, view: View = Figures }: { view?: typeof Figures; yearId: number | null; higherEd: boolean; fees: boolean; t: Awaited<ReturnType<typeof getT>>["t"] }) {
   const [s, d, att] = await Promise.all([yearId ? getOfficeStats(yearId) : null, officeToday(), sectionsMarked()]);
   return (
-    <Figures items={[
+    <View items={[
       { title: t("common.students"), value: num(s?.students), href: `${D}/students` },
       !higherEd && { title: t("roles.staff"), value: num(s?.staff), href: `${D}/settings/teachers` },
       { title: "Sections marked", value: att.sunday && !att.done ? "Sunday, no classes" : num(att.done), word: att.sunday && !att.done ? undefined : `/${num(att.total)}`, href: `${D}/attendance`, graph: att.total > 0 && !(att.sunday && !att.done) && <Bar pct={att.pct} label={`${att.done} of ${att.total} sections marked`} /> },

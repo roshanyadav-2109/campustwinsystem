@@ -5,7 +5,8 @@ import { EmptyState } from "@/components/ui/empty";
 import { holidayToday, minutesIST, readAttendance, readFees, readSchoolYear, readSgpa, readToday, readWork, todayIST } from "@/components/dashboards/student/home-data";
 import { QuickLinks, type Ctx } from "@/components/dashboards/student/student-home";
 import { Bus } from "@/components/dashboards/parent/parent-home";
-import { Home, News, Numbers, Part, TopPages } from "./parts";
+import { Hero } from "./hero";
+import { Home, News, Part, TopPages } from "./parts";
 import { Sign, Waiting, type Job } from "./waiting";
 import { SubjectMark } from "../subject";
 import { dueIn } from "../due";
@@ -20,10 +21,9 @@ export function StudentPhoneHome({ session }: { session: Session }) {
   const can = (href: string) => roleCanOpen(session.navRole, href, session.school.modules, session.school.edition, session.accessTypes);
   const c: Ctx = { id: session.studentId!, schoolId: session.schoolId, he, can, feesOn: !!session.school.modules?.fees && can(`${D}/fees`), attendance: he ? `${D}/lectures` : `${D}/attendance` };
   return (
-    <Home name={session.fullName} top={<Part h={92}><QuickLinks session={session} c={c} order={ORDER} view={TopPages} /></Part>}>
+    <Home name={session.fullName} hero={<Standing c={c} results={he ? `${D}/results` : `${D}/progress`} />} top={<Part h={92}><QuickLinks session={session} c={c} order={ORDER} view={TopPages} /></Part>}>
       <Part h={176}><Now /></Part>
       <Part><Waits c={c} /></Part>
-      <Part h={104}><Standing c={c} results={he ? `${D}/results` : `${D}/progress`} /></Part>
       <Part><Bus id={c.id} /></Part>
       <Part h={180}><News /></Part>
     </Home>
@@ -50,13 +50,13 @@ async function Waits({ c }: { c: Ctx }) {
 }
 
 /** Attendance and the latest result, for a student or a parent's child. */
-export async function Standing({ c, results }: { c: Ctx; results: string }) {
+export async function Standing({ c, results, who }: { c: Ctx; results: string; /** a parent: the child's first name */ who?: string }) {
   const [att, year, sems] = await Promise.all([readAttendance(c.id, c.schoolId, c.he).catch(() => null), c.he ? null : readSchoolYear(c.id).catch(() => null), c.he ? readSgpa(c.id).catch(() => null) : null]);
   const last = sems?.at(-1), was = sems?.at(-2), whole = att?.pct == null ? 0 : Math.round(att.pct);
   const moved = (by: number, unit = "") => (by ? { by: `${Math.abs(by)}${unit}`, up: by > 0 } : undefined);
   return (
-    <Numbers items={[
-      att?.pct != null && { title: "Attendance", value: `${att.pct < att.minimum && whole >= att.minimum ? att.pct.toFixed(1) : whole}%`, bad: att.pct < att.minimum, href: c.attendance },
+    <Hero items={[
+      att?.pct != null && { title: who ? `${who}'s attendance` : "Attendance", value: `${att.pct < att.minimum && whole >= att.minimum ? att.pct.toFixed(1) : whole}%`, bad: att.pct < att.minimum, href: c.attendance },
       last && { title: `SGPA, ${last.name}`, value: last.sgpa.toFixed(1), change: was && moved(Math.round((last.sgpa - was.sgpa) * 10) / 10), href: results },
       !!year && year.avg != null && year.marks.length > 0 && { title: "Latest exam", value: `${year.avg}%`, change: year.prevAvg != null ? moved(Math.round(year.avg - year.prevAvg), " points") : undefined, href: results },
     ]} />

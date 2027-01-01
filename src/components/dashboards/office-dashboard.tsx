@@ -30,13 +30,13 @@ export async function OfficeDashboard({ session, lead }: { session: Session; lea
   );
 }
 
-export async function Numbers() {
+export async function Numbers({ view: View = Figures }: { view?: typeof Figures }) {
   const { t } = await getT();
   const year = await getCurrentYear();
   const s = year ? await getOfficeStats(year.id) : null;
   if (!s) return null;
   return (
-    <Figures items={[
+    <View items={[
       { title: t("common.students"), value: num(s.students), href: `${D}/students` },
       { title: t("nav.allotments"), value: num(s.allotments), href: `${D}/allotments` },
       { title: t("marks.released"), value: num(s.released), word: s.draft > 0 ? `${num(s.draft)} ${t("marks.draft").toLowerCase()}` : undefined },

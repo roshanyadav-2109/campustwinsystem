@@ -15,6 +15,7 @@ import { intlTag } from "@/i18n";
 import { requestCorrection } from "@/app/dashboard/lectures/actions";
 import type { AttClass, AttSubject, OwnAttendance } from "./attendance-data";
 import { AttendanceMonth } from "./attendance-month";
+import { ClassRows, PhoneAttendance } from "@/phone/attendance";
 import { day, Line, Notice, Records, State, useAct, type StateKind } from "./records";
 
 const DAY = 86_400_000;
@@ -46,7 +47,8 @@ type Item = { key: string; date: string; period: number | null; subjectId: numbe
 const same = (a: { date: string; period: number | null; subjectId: number | null }) => `${a.date}|${a.period ?? ""}|${a.subjectId ?? ""}`;
 const CORRECTION: Record<string, [StateKind, string]> = { pending: ["word", "Waiting"], accepted: ["ok", "Accepted"], declined: ["no", "Declined"] };
 
-export function StudentAttendance({ title, data, parent, family = [], higherEd, topics, leaveHref }: {
+export function StudentAttendance({ title, data, parent, family = [], higherEd, topics, leaveHref, phone }: {
+  /** a phone has its own view of the same figures (src/phone/attendance.tsx) */ phone?: boolean;
   title: string; data: OwnAttendance; parent: boolean; /** a parent's children, when there are several */ family?: { id: number; name: string }[]; higherEd: boolean;
   /** Topics and materials stand beside attendance (college and university students). */
   topics?: boolean; leaveHref?: string | null;
@@ -96,6 +98,7 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
   // ---- signs: a tick, a cross, a calendar. Holidays are no attendance, so they are a word.
   const mark = (s: string, full?: boolean) => (s === "present" || s === "absent" || s === "leave" ? <AttendanceMark status={s} word={full} /> : <State kind={s === "late" ? "ok" : "word"} word={t(`attendance.${s}`)} full={full} />);
   const time = (c?: AttClass) => (!c ? "" : c.start ? clock(c.start) : c.period ? `Period ${c.period}` : "");
+  const line = (i: Item) => ({ key: i.key, date: i.date, what: i.what, status: i.status, time: time(i.c) });
   const was = parent ? "Was present" : "I was present";
 
   // ---- what is open at the side
@@ -139,12 +142,14 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
         <FactsTable facts={[["Attendance", <b key="p" className={subject.short ? "text-down" : undefined}>{share(subject.pct, subject.minimum)}%</b>], ["Present", `${subject.attended}/${subject.held} classes`], ["Minimum", subject.minimum != null && `${subject.minimum}%`],
           ["Needed", subject.short && missing(subject) > 0 && more(missing(subject))], ["Class average", subject.classPct != null && `${Math.round(subject.classPct)}% of ${subject.classN} students`],
           ["Relaxation", subject.relaxed ? <State key="r" kind="ok" word="Allowed" full /> : subject.short && subject.waiting && "Being considered"]]} />
-        {subject.parts.length > 0 && (
+        {phone && subject.parts.length > 1 && <FactsTable facts={subject.parts.map((p) => [p.name, `${p.attended}/${p.held}, ${share(p.pct, p.minimum)}%`])} />}
+        {!phone && subject.parts.length > 0 && (
           <table className="kc-table mt-6 w-full text-left">
             <thead><tr><th>Part</th><th>Present</th><th className="text-right">Minimum</th><th className="text-right">Attendance</th></tr></thead>
             <tbody>{subject.parts.map((p) => <tr key={p.name}><td>{p.name}</td><td className="tabular">{p.attended}/{p.held}</td><td className="text-right tabular">{p.minimum}%</td><td className={`text-right tabular ${p.short ? "font-semibold text-down" : ""}`}>{share(p.pct, p.minimum)}%</td></tr>)}</tbody>
           </table>
         )}
+        {phone && <ClassRows dated rows={classes.filter((i) => i.subjectId === subject.id).map((i) => ({ ...line(i), at: d(i.date) }))} mark={mark} onOpen={show} />}
         {subject.short && !subject.waiting && <p className="kc-warn mt-6"><Icon name="warning-circle" size={18} /><span>{subject.why ? `Short: ${subject.why}. ` : ""}The hall ticket is held. Speak to the class teacher.</span></p>}
       </>
     ),
@@ -210,8 +215,15 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
       {topics && <AttendanceTabs tab="attendance" />}
       {family.length > 1 && <FilterBar label="Child"><Filter label={t("common.student")} items={family.map((k) => ({ href: `?child=${k.id}`, label: k.name, active: k.id === data.studentId }))} /></FilterBar>}
       {data.noSemester && !days.length && <Line>Your semester hasn&apos;t started yet. Check with your office.</Line>}
+      {phone && pct != null && !empty ? (
+        <PhoneAttendance value={share(pct, minimum)} low={low} minimum={minimum} present={present} held={held} unit={unit} need={low ? needed(present, held, minimum) : 0} subjects={ranked} classes={classes.map(line)} days={days} mark={mark}
+          share={(x) => share(x.pct, x.minimum)} lacking={missing} longDay={d} open={open} onOpen={show} month={{ name: monthName, word: (s) => t(`attendance.${s}`) }}
+          graph={weeks.length > 1 && <AreaTrend limit={minimum} says="Minimum" label="Attendance by week" height={110} min={Math.min(minimum, ...weeks.map((w) => (w.ok / w.n) * 100)) > 50 ? 50 : 0} max={100} format={(n) => `${Math.round(n)}%`}
+            points={weeks.map((w) => ({ label: short(w.key), value: (w.ok / w.n) * 100, tip: `Week of ${short(w.key)}: ${w.ok}/${w.n} ${unit}` }))} />} />
+      ) : <>
       {insights.length > 1 && held > 1 ? <InsightRow>{insights}</InsightRow> : pct != null && <FactsRow facts={[["Attendance", `${share(pct, minimum)}%`], [t("attendance.present"), `${present}/${held} ${unit}`]]} />}
       {empty ? !data.noSemester && <p>No attendance yet</p> : byClass ? <>{classes.length > 0 && classTable(false)}{both && dayTable(true)}</> : <>{days.length > 0 && <><AttendanceMonth rows={days} signs={signs} open={open} onOpen={show} name={monthName} word={(s) => t(`attendance.${s}`)} /></>}{classes.length > 0 && classTable(both)}</>}
+      </>}
       {sent.length > 0 && (
         <Records title="Corrections" named rows={sent} rowKey={(c) => `f${c.id}`} name={(c) => `${fixWhat(c)}, ${d(c.on_date)}`} none="" open={open} onOpen={show}
           cols={[

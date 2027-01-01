@@ -16,14 +16,13 @@ export async function ParentPhoneHome({ session }: { session: Session }) {
   const { child, c, can, to, due, online, he } = p, first = child.name.split(/\s+/)[0];
   const today = child.attendance === "present" ? "Present" : child.attendance === "absent" ? "Absent" : child.attendance === "late" ? "Late" : "Not marked yet";
   return (
-    <Home name={session.fullName} links={p.links} actions={<>
+    <Home name={session.fullName} hero={<Standing key={child.id} c={c} who={first} results={to(he ? "results" : "progress")} />} links={p.links} actions={<>
       {can(`${D}/new-request`) && <Btn href={`${D}/new-request`}>New request</Btn>}
       {due > 0 && online ? <Btn kind="primary" icon="receipt" href={to("fees")}>Pay fees</Btn> : !he && can(`${D}/leave`) && <Btn kind="primary" icon="calendar-minus" href={`${D}/leave`}>Apply leave</Btn>}
     </>}>
       <ChildSwitch kids={p.kids} shown={child.id} />
       <div className="ph-now" key={`n${child.id}`}><small>Attendance today</small><b data-at={child.attendance ?? undefined}>{today}</b>{p.kids.length === 1 && <span>{[child.name, child.section].filter(Boolean).join(", ")}</span>}</div>
       <Part key={`w${child.id}`}><ChildNeeds p={p} /></Part>
-      <Part h={104} key={`s${child.id}`}><Standing c={c} results={to(he ? "results" : "progress")} /></Part>
       <Part key={`b${child.id}`}><Bus id={child.id} /></Part>
       <Part h={180}><News /></Part>
       <Fold title={`About ${first}`}>

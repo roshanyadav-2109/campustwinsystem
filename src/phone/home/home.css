@@ -160,3 +160,47 @@
 .ph.ph.ph .ph-rows small { font-size: 13px; line-height: 18px; }
 :root:root .ct .ph.ph.ph .ph-sec li :is(a, button) > span:nth-child(2) { font-size: 14px; line-height: 19px; }
 :root:root .ct .ph.ph.ph .ph-sec li > [data-read="no"] > span:nth-child(2) { font-weight: 600; }
+
+/* ---------- owner, 1 Jan 2027: "looks good razorpay style". A deep blue ground with one large figure in the middle, the home as a white sheet over it,
+   the pages used most as blue tiles, one blue for everything one presses. The bar above has the same blue on every page (src/phone/white.css). */
+.ph.ph.ph { gap: 0; }
+/* one glow from the very top of the screen, behind the bar too; colours as measured on their picture */
+.ph.ph.ph > .ph-sky { margin-top: -84px; padding: 78px var(--ph-side, 16px) 54px; color: #fff;
+  background: radial-gradient(70% 46% at 0% 22%, rgb(140 172 245 / .75), rgb(140 172 245 / 0)), radial-gradient(95% 62% at 68% 44%, #2020c0 0, #2529c6 42%, rgb(40 70 222 / 0) 100%), linear-gradient(#3a63e0, #3560e4 55%, #5c8cf0 82%, #7ba6f6); }
+:root:root:root:root .ct main .ph.ph.ph .ph-sky h1 { color: #fff; font-size: 16px; font-weight: 500; line-height: 24px; letter-spacing: 0; }
+.ph.ph.ph > .ph-sheet { display: flex; flex-direction: column; gap: 30px; margin: -24px calc(var(--ph-side, 16px) * -1) 0; padding: 24px var(--ph-side, 16px) 0; border-radius: 22px 22px 0 0; background: #fff; }
+.ph .ph-sheet > * { margin: 0; min-width: 0; }
+.ph .ph-sheet > .ph-sec:has(> .ph-jobs) { margin-bottom: -22px; }
+.ph .ph-sheet > .ph-fold + .ph-fold { margin-top: -14px; }
+
+.ph .ph-hero { display: grid; gap: 20px; min-height: 206px; align-content: center; padding-top: 18px; text-align: center; color: #fff; }
+.ph .ph-hero :is(a, span) { color: #fff; }
+.ph .ph-hero > a, .ph .ph-hero > span, .ph .ph-hero li > * { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 6px; }
+.ph .ph-hero small { flex: 1 0 100%; color: #fff; font-size: 13px; line-height: 18px; opacity: .88; }
+.ph .ph-hero b { font-size: 46px; font-weight: 600; line-height: 54px; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+.ph .ph-hero b i { font-style: normal; opacity: .62; }
+.ph .ph-hero b[data-bad] { color: #ffc9c4; }
+.ph .ph-hero em { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-style: normal; line-height: 18px; color: #ffc9c4; }
+.ph .ph-hero em[data-up] { color: #b6f5cc; }
+.ph .ph-hero ul { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; padding-top: 16px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .45), transparent) top / 78% 1px no-repeat; }
+.ph .ph-hero li b { font-size: 20px; line-height: 28px; letter-spacing: -.01em; }
+
+/* big squares, corners as PhonePe (owner, the same day): four whole, half of the fifth */
+.ph.ph.ph .ph-top { margin-top: 0; }
+.ph.ph.ph .ph-top a { gap: 9px; }
+.ph.ph.ph .ph-top i { width: 72px; height: 72px; border-radius: 12px; background: #eaf2ff; box-shadow: none; }
+.ph.ph.ph .ph-top img { width: 46px; height: 46px; }
+.ph.ph.ph .ph-top span { font-size: 13px; color: #17181b; }
+.ph.ph.ph .ph-sign { border-radius: 12px; background: #eaf2ff; }
+
+.ph.ph.ph .ph-now { background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .08); }
+.ph.ph.ph .ph-now-top em:not([data-on]) { background: #e8f0ff; }
+.ph.ph.ph .ph-sec > header a { color: #0f62fe; }
+/* what one presses: the brand's own red for the one main thing, a white button beside it, blue inside the cards */
+:root:root:root:root:root .ct main .ph.ph.ph .ph-btn { border: 0; background: #0f62fe; box-shadow: none; color: #fff; }
+:root:root:root:root:root .ct main .ph.ph.ph .ph-acts > .ct-btn-primary { border: 0; background: #e01020; box-shadow: none; color: #fff; }
+:root:root:root:root:root .ct main .ph.ph.ph .ph-acts > .ct-btn:not(.ct-btn-primary) { border: 0; background: #fff; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .16); color: #17181b; }
+/* what stands above a home on a computer is on the sheet here */
+.ph-above:has(+ .ph) { display: none; }
+.ph .ph-sheet > a[href$="/settings"] { margin: 0; border-radius: 12px; background: #eaf2ff; }
