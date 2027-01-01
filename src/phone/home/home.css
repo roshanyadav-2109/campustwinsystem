@@ -207,7 +207,7 @@
 /* room to breathe (owner, 1 Jan 2027: "overlapping", "congested"): a square follows its column, so two can never touch, and three and a half stand across */
 .ph.ph.ph .ph-top ul { gap: clamp(14px, 5.6vw, 26px); }
 .ph.ph.ph .ph-top ul[data-more] { grid-auto-columns: calc((100vw - var(--ph-side, 16px) - 3 * clamp(14px, 5.6vw, 26px)) / 3.45); padding-inline: var(--ph-side, 16px); scroll-padding-inline: var(--ph-side, 16px); }
-.ph.ph.ph .ph-top a { gap: 10px; }
+.ph.ph.ph .ph-top a { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .ph.ph.ph .ph-top i { width: 100%; max-width: 86px; height: auto; aspect-ratio: 1; border-radius: 14px; }
 .ph.ph.ph .ph-top img { width: 62%; height: 62%; }
 .ph.ph.ph .ph-top :is(li, a) { min-width: 0; }
