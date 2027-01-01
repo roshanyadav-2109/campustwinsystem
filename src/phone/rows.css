@@ -120,3 +120,8 @@
   /* ---- a detail nobody can change here is not a field: its name and its value */
   :root:root:root:root:root:root:root:root:root:root:root:root .ct main :is(.kc-in, .ct-input, input, textarea, select):is([readonly], :disabled):not(td *, [type="checkbox"], [type="radio"]) { height: auto; min-height: 24px; padding: 0; border: 0; background: none; box-shadow: none; color: #17181b; -webkit-text-fill-color: #17181b; opacity: 1; font-size: 15px; line-height: 22px; }
 }
+
+/* a small phone: words in the place of a figure stay on one line, level with the figures beside them */
+@media screen and (max-width: 385px) {
+  :root:root:root:root:root:root:root:root:root:root:root:root .ct main .ct-rs-big[data-word] { font-size: 14px; white-space: nowrap; letter-spacing: -.02em; }
+}

@@ -334,6 +334,13 @@
   :root:root .twd-btns.top > [aria-label^="Twin AI"] > :is(.twd-t, .twd-beta) { display: none; }
   .ctdemo { bottom: calc(90px + env(safe-area-inset-bottom)) !important; }
 }
-@media (max-width: 345px) { :root:root .sh-quick :is(a, button) { font-size: 10px; letter-spacing: -.01em; } }
+/* a small phone: each name takes the room it needs, and a word is never broken */
+@media (max-width: 359px) {
+  :root:root .sh-quick ul { grid-auto-columns: auto; }
+  :root:root .sh-quick :is(a, button) { padding: 6px 0; letter-spacing: -.01em; }
+  :root:root .sh-quick :is(a, button) > span { font-size: 10px; white-space: nowrap; overflow-wrap: normal; }
+  :root:root:has(.twd-btns.top > [aria-label^="Twin AI"]) .sh-quick { left: 8px; right: 72px; }
+  :root:root .twd-btns.top > [aria-label^="Twin AI"] { right: 8px; width: 56px; height: 56px; margin-bottom: 4px; }
+}
 @keyframes ph-orb { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .twd-btns.top > [aria-label^="Twin AI"]::before { animation: none !important; } }
