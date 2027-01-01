@@ -109,6 +109,8 @@ export function StudentMarks({ title, data, standing, year, years, family, stude
           </div></div>
         ) : <FactsRow facts={[[t("progress.average"), pct(data.currentAvg)], ...facts]} />}
 
+        {/* a phone: the list needs its name, or it hangs under the graph */}
+        {tables.length === 1 && <h2 className="ct-h2 mb-2 lg:hidden">Subjects</h2>}
         {tables.map((y) => (
           <Records key={y.id} title={tables.length > 1 ? y.name : t("report.marks")} named={tables.length > 1} rows={y.rows.filter((r) => listed(r.code))} rowKey={(r) => r.key} name={(r) => r.name} none="" page={30} open={open} onOpen={press}
             phone={(r) => { const by = r.last.delta == null || r.last.prev == null ? 0 : one(Number(r.last.delta)); return { title: r.name, pic: <SubjectMark name={r.name} />, mark: { text: `${r.last.percent}%`, tone: r.last.percent < LOW ? "bad" : "good" },

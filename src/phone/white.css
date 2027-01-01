@@ -309,7 +309,7 @@
   /* attendance: the same light behind its figure, pale on the white page */
   .ph-att-head { --m: 238 244 255; margin: 0; padding: 22px 16px 24px; border-radius: 16px; box-shadow: 0 0 0 1px #e6eaf0; background: radial-gradient(70% 90% at 12% 110%, rgb(var(--m)), transparent), radial-gradient(70% 90% at 88% 110%, rgb(226 236 255), transparent), #fff; }
   .ph-att-head + * { margin-top: 8px; }
-  :root:root:root:root:root:root:root:root:root:root:root .ct main :is(.ct-rs > section, .kc-ins > *, .kc-facts > div) { background: none; }
+  :root:root:root:root:root:root:root:root:root:root:root .ct main :is(.ct-rs > section, .kc-ins > *, .kc-facts > div, .kc-ft :is(th, td)) { background: none; }
   .ph-att-head[data-mood="good"] { --m: 205 246 230; }
   .ph-att-head[data-mood="near"] { --m: 255 232 190; }
   .ph-att-head[data-mood="low"] { --m: 255 214 200; }
