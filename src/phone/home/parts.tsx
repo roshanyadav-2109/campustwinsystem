@@ -31,9 +31,12 @@ export type Row = { key: string; label: string; value?: React.ReactNode; bad?: b
 export const RowBtn = ({ children }: { children: React.ReactNode }) => <span className={btnClass(28, "secondary", "ph-btn")}>{children}</span>;
 /** The lines a wide home shows, as rows: zero is not a row. */
 export const lineRows = (lines: Line[]): Row[] => lines.filter((l) => l.n != null && l.n !== 0 && l.n !== "").map((l) => ({ key: l.key, label: l.label, value: typeof l.n === "number" ? num(l.n) : l.n, bad: l.bad, href: l.href ?? D }));
-/** What waits for this person: the first as the banner of the page, the others as cards. */
+/** What waits for this person, a card each. */
 export function Needs({ rows }: { rows: Row[] }) {
-  return <Waiting title="Needs you" jobs={rows.map((r) => { const w = words(r.key, r.value); return { key: r.key + r.label, lead: <Sign pic={picFor(r.key, r.href)} />, title: r.label, when: w.line ? { text: w.line, tone: r.bad ? "bad" as const : undefined } : null, act: w.act, say: sayFor(r.key, w.act), href: r.href }; })} />;
+  return <Waiting title="Needs you" jobs={rows.map((r) => {
+    const w = words(r.key, r.value), [title, line] = sayFor(r.key, r.label), state = w.line ?? (r.value === "Not marked" ? "Not marked today" : null);
+    return { key: r.key + r.label, lead: <Sign pic={picFor(r.key, r.href)} />, title, line, when: state ? { text: state, tone: r.bad ? "bad" as const : undefined } : null, act: w.act, href: r.href };
+  })} />;
 }
 /** What waits for this person; nothing at all when nothing does. */
 export function Rows({ title, rows }: { title: string; rows: Row[] }) {

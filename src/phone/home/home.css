@@ -72,7 +72,7 @@
 .ct .ph.ph.ph .ph-btn { min-width: 74px; height: 36px; }
 
 /* ---------- owner, 1 Jan 2027, after PhonePe Invest and PolicyBazaar: a soft blue sky at the top with the four pages used most, work as cards that
-   slide sideways, each with its button, light blue cards and pills for the other pages */
+   slide sideways, each with its button */
 .ph.ph.ph > .ph-sky { margin: -24px calc(var(--ph-side, 16px) * -1) 0; padding: 22px var(--ph-side, 16px) 4px; background: linear-gradient(#dcebff, #eef5ff 55%, #fff); }
 .ph.ph.ph .ph-sky h1 { font-size: 23px; line-height: 30px; }
 .ph.ph.ph .ph-sky .ph-acts { margin: 18px 0 6px; }
@@ -88,21 +88,7 @@
 .ph .ph-top img { width: 38px; height: 38px; object-fit: contain; }
 .ph .ph-top span { font-size: 13px; font-weight: 600; line-height: 16px; text-align: center; text-wrap: balance; }
 
-/* the one banner of a page: a deep night blue, its light falling in upright folds; words and a white button, nothing else */
-.ph .ph-hero { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; gap: 30px; min-height: 196px; margin-top: 12px; padding: 22px 20px 20px; border-radius: 12px; overflow: hidden; background: #050b1f; color: #fff; box-shadow: 0 14px 30px -14px rgb(18 40 110 / .55); }
-.ph .ph-hero::before, .ph .ph-hero::after { content: ""; position: absolute; inset: 0; z-index: -1; }
-.ph .ph-hero::before { background: radial-gradient(58% 92% at 84% 104%, #59e0d0, rgb(38 150 200 / .7) 38%, transparent 74%), radial-gradient(72% 110% at 38% 118%, #3f6bff, rgb(63 70 230 / .6) 42%, transparent 76%), radial-gradient(60% 70% at 100% 0, rgb(92 72 220 / .55), transparent 70%), #050b1f; }
-.ph .ph-hero::after { background: repeating-linear-gradient(90deg, rgb(3 7 22 / .62) 0, rgb(3 7 22 / .18) 12px, rgb(255 255 255 / .1) 30px, rgb(3 7 22 / .62) 31px); -webkit-mask: linear-gradient(#000 20%, rgb(0 0 0 / .55)); mask: linear-gradient(#000 20%, rgb(0 0 0 / .55)); }
-.ph .ph-hero b { display: block; max-width: 92%; font-size: 24px; font-weight: 700; line-height: 30px; letter-spacing: -.025em; text-wrap: balance; }
-.ph .ph-hero small { display: block; margin-top: 6px; font-size: 15px; line-height: 21px; color: rgb(255 255 255 / .84); }
-.ph .ph-hero small.is-when { margin-top: 2px; color: #fff; font-weight: 600; }
-.ct .ph.ph.ph .ph-hero .ph-btn { width: 100%; height: 46px; border: 0 !important; border-radius: 8px; background: #fff !important; color: #0b1230 !important; box-shadow: none !important; font-size: 16px; }
-.ct .ph.ph.ph .ph-hero .ph-btn::before { content: none; }
-.ph .ph-hero:active .ph-btn { transform: scale(.98); }
-@media (prefers-reduced-motion: no-preference) { .ph .ph-hero::before { background-size: 130% 130%; animation: ph-hero 1.6s cubic-bezier(.2, .7, .2, 1) both; } }
-@keyframes ph-hero { from { background-position: 100% 0; opacity: .4; } to { background-position: 0 100%; opacity: 1; } }
-
-/* the others: white cards, a round sign at the head */
+/* what waits: white cards, a round sign at the head */
 .ph .ph-sign { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #eaf2ff; }
 .ph .ph-sign img { width: 30px; height: 30px; object-fit: contain; }
 .ph .ph-jobs { display: flex; gap: 12px; margin: 10px calc(var(--ph-side, 16px) * -1) 0; padding: 2px var(--ph-side, 16px) 22px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: var(--ph-side, 16px); overscroll-behavior-x: contain; scrollbar-width: none; }
@@ -127,9 +113,22 @@
 .ph .ph-steps i { flex: 1 1 0; max-width: 30px; height: 6px; border-radius: 3px; background: #c6dbfb; }
 .ph .ph-steps [data-at="done"] { background: #0f62fe; }
 .ph .ph-steps [data-at="on"] { background: linear-gradient(90deg, #0f62fe 50%, #c6dbfb 50%); }
-/* a card with no day to say is one row: sign, name, button */
-.ph .ph-jobs > li:has(.ph-job-end > .ph-btn:only-child) { flex-basis: 86%; max-width: 340px; }
+/* when no card has a day to say, each is one row: sign, words, button */
+.ph .ph-jobs:not(:has(em)) > li { flex-basis: 84%; max-width: 340px; }
 .ph .ph-jobs[data-one] > li { flex-basis: 100% !important; max-width: none !important; }
-.ph .ph-jobs a:has(.ph-job-end > .ph-btn:only-child) { flex-direction: row; align-items: center; }
+.ph .ph-jobs:not(:has(em)) a { flex-direction: row; align-items: center; }
 /* every card of the home has the same tight corner */
 .ph.ph.ph :is(.ph-now, .ph-jobs a, .ph-nums, .ph-wait) { border-radius: 12px; }
+
+/* the sizes inside a card, the same in every one: small grey says what, large says the answer, colour says whether it is good (owner, 1 Jan 2027) */
+.ph.ph.ph :is(.ph-now small, .ph-nums a > span) { display: block; margin: 0; font-size: 13.5px; font-weight: 400; line-height: 18px; color: #5b616a; }
+.ph.ph.ph .ph-now b { margin-top: 2px; font-size: 20px; font-weight: 600; line-height: 26px; }
+.ph.ph.ph .ph-now b[data-at="present"] { color: #0d6a30; }
+.ph.ph.ph .ph-now b:is([data-at="absent"], [data-at="late"]) { color: #c2161c; }
+.ph.ph.ph .ph-nums b { margin-top: 2px; font-size: 28px; font-weight: 700; line-height: 34px; }
+.ph.ph.ph .ph-job-top b { font-size: 17px; font-weight: 600; line-height: 22px; letter-spacing: -.012em; }
+.ph.ph.ph .ph-job-top small { margin-top: 1px; font-size: 14px; line-height: 19px; color: #5b616a; }
+.ph.ph.ph .ph-job-end em { font-size: 14px; font-weight: 600; }
+/* the head's two figures, drawn by the wide home's own block */
+:root:root:root:root:root .ct main .ph.ph.ph .kc-ins :is(h2, h2 a) { font-size: 13.5px; font-weight: 400; line-height: 18px; color: #5b616a; }
+:root:root:root:root:root .ct main .ph.ph.ph .kc-ins-f > b { font-size: 28px; font-weight: 700; line-height: 34px; }

@@ -43,9 +43,9 @@ async function Waits({ c }: { c: Ctx }) {
   const [work, fees, att] = await Promise.all([c.can(`${D}/homework`) ? readWork(c.id).catch(() => null) : null, c.feesOn ? readFees(c.id) : null, readAttendance(c.id, c.schoolId, c.he).catch(() => null)]);
   const open = (work ?? []).filter((w) => !w.submittedAt), late = open.filter((w) => w.due < today), due = open.filter((w) => w.due >= today).sort((a, b) => a.due.localeCompare(b.due));
   const jobs: Job[] = [];
-  if (fees && fees.due > 0) jobs.push({ key: "pay", lead: <Sign pic="pay-fees" />, title: `Fees due, ${inr(fees.due)}`, when: fees.nextDue ? dueIn(fees.nextDue, today) : null, act: "Pay", say: "Pay now", href: `${D}/fees` });
-  for (const w of [...due, ...late].slice(0, 6)) jobs.push({ key: `w${w.id}`, lead: <SubjectMark name={w.subject} />, title: w.subject, line: w.title, when: dueIn(w.due, today), act: "Submit", say: c.he ? "Submit assignment" : "Submit homework", href: `${D}/homework` });
-  for (const name of att?.short ?? []) jobs.push({ key: `a${name}`, lead: <Sign pic="attendance" />, title: name, when: { text: "Attendance short", tone: "bad" }, act: "View", href: c.attendance });
+  if (fees && fees.due > 0) jobs.push({ key: "pay", lead: <Sign pic="pay-fees" />, title: "Fees", line: `${inr(fees.due)} due`, when: fees.nextDue ? dueIn(fees.nextDue, today) : null, act: "Pay", href: `${D}/fees` });
+  for (const w of [...due, ...late].slice(0, 6)) jobs.push({ key: `w${w.id}`, lead: <SubjectMark name={w.subject} />, title: w.subject, line: w.title, when: dueIn(w.due, today), act: "Submit", href: `${D}/homework` });
+  for (const name of att?.short ?? []) jobs.push({ key: `a${name}`, lead: <Sign pic="attendance" />, title: "Attendance", line: name, when: { text: "Short", tone: "bad" }, act: "View", href: c.attendance });
   return <Waiting title="To do" href={open.length > 0 ? `${D}/homework` : undefined} jobs={jobs} />;
 }
 

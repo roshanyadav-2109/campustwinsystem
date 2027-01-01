@@ -21,7 +21,7 @@ export function NowCard({ slots, now: start, href, what }: { slots: Slot[]; now:
   // one step for each class of the day: done, on, still to come
   const steps = slots.length <= 12 && <span className="ph-steps" aria-hidden>{(timed.length ? timed : slots).map((p) => <i key={p.key} data-at={!p.end ? undefined : toMin(p.end) <= now ? "done" : toMin(p.start!) <= now ? "on" : undefined} />)}</span>;
   if (!cur) return (
-    <Link prefetch={false} href={href} className="ph-now is-row"><span><b>{timed.length ? "Done for today" : `${all} today`}</b>{steps}</span><span className={btnClass(28, "secondary", "ph-btn")}>Schedule</span></Link>
+    <Link prefetch={false} href={href} className="ph-now is-row"><span><small>{timed.length ? "Classes" : "Today"}</small><b>{timed.length ? "Done for today" : all}</b>{steps}</span><span className={btnClass(28, "secondary", "ph-btn")}>Schedule</span></Link>
   );
   const gone = now - toMin(cur.start!);
   return (
