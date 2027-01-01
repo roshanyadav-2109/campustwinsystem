@@ -67,8 +67,9 @@
   :root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-sum .kc-ft th { font-size: 13px; font-weight: 400; line-height: 18px; color: #5d6876; }
   :root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-sum .kc-ft td { font-size: 17px; font-weight: 600; line-height: 24px; letter-spacing: -.015em; }
 
-  /* ---- buttons: red for the one main thing, blue in a row, white for the rest. Black is for computers */
-  :root:root:root:root:root:root:root:root:root:root:root:root .ct main :is(.kc-btn, .ct-btn):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-danger, .ct-btn-danger, .ph-btn, .ct-filter, [aria-pressed="true"], .kc-btn-good, .ph-list *) { border: 0; background: #fff; box-shadow: inset 0 0 0 1px #d5dae2; color: #17181b; }
+  /* ---- buttons: red for the one main thing, blue for a job in a row or a card, soft blue for the rest. Never white on a white page (owner, 1 Jan 2027:
+     "block and button all white"); black is for computers */
+  :root:root:root:root:root:root:root:root:root:root:root:root .ct main :is(.kc-btn, .ct-btn):not(.kc-btn-primary, .ct-btn-primary, .kc-btn-danger, .ct-btn-danger, .ph-btn, .ct-filter, [aria-pressed="true"], .kc-btn-good, .ph-list *) { border: 0; background: #e6eeff; box-shadow: none; color: #0b47c9; }
   :root:root:root:root:root:root:root:root:root:root:root:root .ct main :is(.kc-btn, .ct-btn) { border-radius: 10px; font-size: 14px; font-weight: 500; }
   /* one button beside the title stands on its line, and the title leaves it room */
   :root:root:root:root:root:root:root:root:root:root:root:root .ct main .ph-title ~ * .kc-head:has(> .sr-only:first-child) > .kc-head-end:has(> :is(.kc-btn, .ct-btn):only-child) > * { height: 36px; max-width: 46vw; padding: 0 12px; }
@@ -101,6 +102,8 @@
   :root:root:root:root:root:root:root:root:root:root:root:root .ct main .test-score :is(small, span, p, .kc-word):not(b *, strong *) { font-size: 13px; font-weight: 400; line-height: 18px; color: #5d6876; }
   :root:root:root:root:root:root:root:root:root:root:root:root .ct main .test-group > h2 { font-size: 17px; font-weight: 600; line-height: 24px; letter-spacing: -.02em; }
   :root:root:root:root:root:root:root:root:root:root:root:root .ct main :is(.live-card, .test-end, .exam-step-end) .kc-btn { height: 44px; font-size: 14px; font-weight: 500; }
+  :root:root:root:root:root:root:root:root:root:root:root:root .ct main .live-card .kc-btn:not(.kc-btn-go) { background: radial-gradient(70% 180% at 0 0, rgb(255 255 255 / .26), transparent), #1463f3; box-shadow: inset 0 1px 0 rgb(255 255 255 / .22); color: #fff; }
+  :root:root:root:root:root:root:root:root:root:root:root:root .ct main .test-card { background: linear-gradient(#fff 35%, #eef4ff); }
   /* the month of a calendar stands on the page's own edge, all its days in one size */
   :root:root:root:root:root:root:root:root:root:root:root:root .ct main section.bg-panel:has(> .grid-cols-7) { padding-inline: 0; }
   :root:root:root:root:root:root:root:root:root:root:root:root .ct main .grid-cols-7 > :is(span, button) { font-size: 15px; font-weight: 400; }

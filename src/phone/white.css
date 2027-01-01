@@ -302,8 +302,6 @@
   .ph-title b { font-size: 20px; line-height: 28px; letter-spacing: -.025em; }
   .ph-list small, .ph-list .ph-by, .ph-list .ph-chips > span:not([data-tone]), .ph-list .ph-on { color: #5d6876; }
   :root:root:root:root:root:root .ct main .ph-btn, :root:root:root:root:root:root .ct main .ph-list > .is-more > :is(.kc-btn, .ct-btn):not(.kc-btn-primary, .ct-btn-primary) { border: 0; background: radial-gradient(70% 180% at 0 0, rgb(255 255 255 / .26), transparent), #1463f3; box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), inset 0 -1px 0 rgb(0 20 90 / .22); color: #fff; }
-  /* beside the red main button, a white one */
-  :root:root:root:root:root:root .ct main .kc-head-end :is(.kc-btn, .ct-btn):not(.kc-btn-primary, .ct-btn-primary, .ct-filter) { border: 0; background: #fff; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .16); color: #17181b; }
   /* attendance: the same light behind its figure, pale on the white page */
   .ph-att-head { --m: 238 244 255; margin: 0; padding: 22px 16px 24px; border-radius: 16px; box-shadow: 0 0 0 1px #e6eaf0; background: radial-gradient(70% 90% at 12% 110%, rgb(var(--m)), transparent), radial-gradient(70% 90% at 88% 110%, rgb(226 236 255), transparent), #fff; }
   .ph-att-head + * { margin-top: 8px; }
