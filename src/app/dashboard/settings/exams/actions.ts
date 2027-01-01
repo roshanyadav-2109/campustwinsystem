@@ -69,7 +69,7 @@ export async function createExam(input: {
     const res = await createClassExam({ classId: input.classId, subjectId, name, term: input.term, max: input.max, date: input.date, yearId: year.id });
     if (!res.ok) {
       refresh();
-      return { ok: false, error: created ? `Some subjects were created, then this failed: ${res.error}` : `Could not create the exam: ${res.error}` };
+      return { ok: false, error: created ? `Some subjects were created, then this failed: ${res.error}` : `Couldn't create the exam: ${res.error}` };
     }
     if (res.created) created += res.created; else skipped += 1;
   }
@@ -95,14 +95,14 @@ export async function updateExam(input: {
   const supabase = await createClient();
 
   const found = await examRows(supabase, input.classId, input.oldName, year.id);
-  if ("error" in found) return { ok: false, error: `Could not find the exam: ${found.error}` };
+  if ("error" in found) return { ok: false, error: `Couldn't find the exam: ${found.error}` };
   if (!found.ids.length) return { ok: false, error: "This exam could not be found. Please reload the page." };
 
   // A new name must not clash with another exam in the same class, or the two
   // would merge into one.
   if (name !== input.oldName) {
     const clash = await examRows(supabase, input.classId, name, year.id);
-    if ("error" in clash) return { ok: false, error: `Could not check the name: ${clash.error}` };
+    if ("error" in clash) return { ok: false, error: `Couldn't check the name: ${clash.error}` };
     if (clash.ids.length) return { ok: false, error: `This class already has an exam called “${name}”. Please choose another name.` };
   }
 
@@ -113,7 +113,7 @@ export async function updateExam(input: {
       .select("id", { count: "exact", head: true })
       .in("assessment_id", found.ids)
       .gt("marks_obtained", input.max);
-    if (overErr) return { ok: false, error: `Could not check the marks: ${overErr.message}` };
+    if (overErr) return { ok: false, error: `Couldn't check the marks: ${overErr.message}` };
     if ((over ?? 0) > 0) {
       return { ok: false, error: `${over} ${over === 1 ? "student has" : "students have"} marks higher than ${input.max}. Correct those marks first, or keep the maximum higher.` };
     }
@@ -126,7 +126,7 @@ export async function updateExam(input: {
     .from("assessment")
     .update(patch)
     .in("id", found.ids);
-  if (error) return { ok: false, error: `Could not save: ${error.message}` };
+  if (error) return { ok: false, error: `Couldn't save: ${error.message}` };
   refresh();
   return { ok: true };
 }
@@ -139,20 +139,20 @@ export async function deleteExam(input: { classId: number; name: string }): Prom
   const supabase = await createClient();
 
   const found = await examRows(supabase, input.classId, input.name, year.id);
-  if ("error" in found) return { ok: false, error: `Could not find the exam: ${found.error}` };
+  if ("error" in found) return { ok: false, error: `Couldn't find the exam: ${found.error}` };
   if (!found.ids.length) return { ok: false, error: "This exam was already deleted. Please reload the page." };
 
   const { count, error: countErr } = await exam(createAdminClient())
     .from("mark")
     .select("id", { count: "exact", head: true })
     .in("assessment_id", found.ids);
-  if (countErr) return { ok: false, error: `Could not check the marks: ${countErr.message}` };
+  if (countErr) return { ok: false, error: `Couldn't check the marks: ${countErr.message}` };
   if ((count ?? 0) > 0) {
     return { ok: false, error: `Marks have already been entered for this exam (${count}), so it cannot be deleted. You can still rename it or change its date.` };
   }
 
   const { error } = await exam(supabase).from("assessment").delete().in("id", found.ids);
-  if (error) return { ok: false, error: `Could not delete: ${error.message}` };
+  if (error) return { ok: false, error: `Couldn't delete: ${error.message}` };
   refresh();
   return { ok: true };
 }

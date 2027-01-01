@@ -13,7 +13,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   const email = String((await req.formData().catch(() => null))?.get("email") ?? "").trim().toLowerCase().slice(0, 200);
   const { ip } = await requestInfo();
   const r = await B.qCode(token, email, ip);
-  if (r.error || !r.code) return back("e=" + encodeURIComponent(r.error ?? "Could not make a code."));
+  if (r.error || !r.code) return back("e=" + encodeURIComponent(r.error ?? "Couldn't make a code."));
   // the email stays out of the address bar: it (and the demo's code) go in a short cookie for this link
   const res = back("step=code");
   res.cookies.set(codeCookie(token, email, r.code));

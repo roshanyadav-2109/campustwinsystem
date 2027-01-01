@@ -132,7 +132,7 @@ export function DayView({ periods: all, t, dayName }: { periods: Period[]; t: st
 // item: date, title in bold, what it is in grey, and when it is due in plain text (crimson when it is tomorrow or today).
 export function ComingUpView({ items, today }: { items: ComingItem[]; today?: string }) {
   if (!items.length) {
-    return <Card title="Coming up" tab href="/dashboard/calendar" className="ct-tab-red w-full"><EmptyArt art="all-caught-up" title="You're all caught up" note="No homework, tests or events in the next few days." /></Card>;
+    return <Card title="Coming up" tab href="/dashboard/calendar" className="ct-tab-red w-full"><EmptyArt art="all-caught-up" title="You're all caught up" note="Nothing due in the next few days. Enjoy!" /></Card>;
   }
   const t0 = today ?? new Date().toISOString().slice(0, 10);
   const base = Date.parse(`${t0}T00:00:00Z`);

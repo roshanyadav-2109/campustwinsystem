@@ -36,12 +36,12 @@ export default async function PaymentResultPage({ params }: { params: Promise<{ 
   if (valid && rows[0] && ["created", "pending", "failed", "expired"].includes(rows[0].status)) { await recheck(id); rows = await read(); }
   const o = rows[0] ?? null;
   const money = (v: number | null) => `₹${Number(v ?? 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
-  const view = !o ? { title: "Payment not found", text: "We could not find this payment.", tone: "plain" }
+  const view = !o ? { title: "Payment not found", text: "We couldn't find this payment.", tone: "plain" }
     : o.status === "paid" ? { title: "Payment received", text: `${money(o.credited_amount)} was paid${o.receipt_no ? `. Receipt ${o.receipt_no}` : ""}.${Number(o.refund_due) > 0 ? ` ${money(o.refund_due)} more than the bill arrived; it will be refunded.` : ""}${o.mode === "test" ? " (Test payment: no money moved.)" : ""}`, tone: "ok" }
-    : o.status === "pending" ? { title: "Payment being processed", text: "Your bank has not confirmed it yet. Do not pay again. This page updates when it does.", tone: "wait" }
-    : o.status === "review" ? { title: "Payment received, being checked", text: "We will check this payment and contact you if needed. Do not pay again.", tone: "wait" }
-    : o.status === "created" ? { title: "Payment not finished", text: "The payment was not completed. You can try again from Fees.", tone: "plain" }
-    : { title: "Payment not completed", text: `${o.failure_reason ?? "The payment did not go through."} If money was taken from your account, it shows here once the bank confirms it, or the bank returns it in a few days. You can try again from Fees.`, tone: "bad" };
+    : o.status === "pending" ? { title: "Payment processing", text: "We're waiting for your bank to confirm. Please don't pay again.", tone: "wait" }
+    : o.status === "review" ? { title: "We're checking your payment", text: "This can take a little time. Please don't pay again.", tone: "wait" }
+    : o.status === "created" ? { title: "Payment not finished", text: "Your payment didn't go through. You can try again from Fees.", tone: "plain" }
+    : { title: "Payment failed", text: `${o.failure_reason ?? "Your payment didn't go through."} If money was taken from your account, it shows here once the bank confirms it, or the bank returns it in a few days. You can try again from Fees.`, tone: "bad" };
   return (
     <div>
       <PageHeader title="Online payment" />

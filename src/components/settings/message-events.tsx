@@ -50,7 +50,7 @@ function Where({ act, events, templates, live, parents }: { act: Act; events: Ev
       {parents !== null && (
         <SettingRows label="Students and parents">
           <SettingRow label="Keep parents informed too" help="Notices, results and decisions always go to the students themselves.">
-            <LiveSwitch checked={parents} label="Keep parents informed too" save={async (on) => { const r = await setNotifyGuardians(on); return r.startsWith("Could not save") ? { ok: false, error: r } : { ok: true }; }}
+            <LiveSwitch checked={parents} label="Keep parents informed too" save={async (on) => { const r = await setNotifyGuardians(on); return r.startsWith("Couldn't save") ? { ok: false, error: r } : { ok: true }; }}
               askOff={{ title: "Stop telling parents?", text: "Parents no longer get notices, results and decisions. Students still do.", confirm: "Turn off" }} />
           </SettingRow>
         </SettingRows>

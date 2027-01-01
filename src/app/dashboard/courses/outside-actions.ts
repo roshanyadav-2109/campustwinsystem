@@ -25,7 +25,7 @@ export type OutsideRule = "report" | "list" | "all" | "free";
 export async function saveOutsideRule(rule: OutsideRule | "", programmeId: number | null): Promise<R> {
   if (!(await higherEd())) return { ok: false, error: "Outside courses are for colleges and universities." };
   const { error } = await rpc("set_outside_rule", { p_rule: rule || null, p_programme: programmeId });
-  if (error) return { ok: false, error: clean(error, "Could not save the rule.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save the rule.") };
   revalidatePath(PATH);
   return { ok: true, message: "Rule saved." };
 }
@@ -37,13 +37,13 @@ export async function saveOutsideCourse(id: number | null, f: OutsideCourseInput
   if (credits != null && !Number.isFinite(credits)) return { ok: false, error: "Check the credits." };
   const { error } = await rpc("save_outside_course", { p_id: id, p_programme: f.programmeId, p_semester_no: sem, p_platform: f.platform, p_course_name: f.courseName,
     p_provider: f.provider, p_course_code: f.courseCode, p_link: f.link, p_credits: credits });
-  if (error) return { ok: false, error: clean(error, "Could not save the course.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save the course.") };
   revalidatePath(PATH);
   return { ok: true, message: id ? "Course saved." : "Added to the list." };
 }
 export async function removeOutsideCourse(id: number): Promise<R> {
   const { error } = await rpc("remove_outside_course", { p_id: id });
-  if (error) return { ok: false, error: clean(error, "Could not remove the course.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't remove the course.") };
   revalidatePath(PATH);
   return { ok: true, message: "Removed from the list. Students already registered keep it." };
 }
@@ -55,13 +55,13 @@ export async function registerOutsideCourse(semesterId: number, studentId: numbe
   if (credits != null && !Number.isFinite(credits)) return { ok: false, error: "Check the credits." };
   const { error } = await rpc("register_outside_course", { p_semester: semesterId, p_student: studentId, p_course: courseId,
     p_platform: f?.platform ?? null, p_course_name: f?.courseName ?? null, p_provider: f?.provider ?? null, p_course_code: f?.courseCode ?? null, p_link: f?.link ?? null, p_credits: credits });
-  if (error) return { ok: false, error: clean(error, "Could not register the course.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't register the course.") };
   revalidatePath(PATH);
   return { ok: true, message: "Registered. Report it under Outside credits when you finish." };
 }
 export async function dropOutsideCourse(id: number): Promise<R> {
   const { error } = await rpc("drop_outside_course", { p_id: id });
-  if (error) return { ok: false, error: clean(error, "Could not drop the course.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't drop the course.") };
   revalidatePath(PATH);
   return { ok: true, message: "Dropped." };
 }

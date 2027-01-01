@@ -63,17 +63,17 @@ export function AskPanel({ types, first, action, grievance, kids, onLink }: {
   const [typeId, setTypeId] = useState<number | null>(types.find((t) => t.id === first)?.id ?? (types.length === 1 ? types[0].id : null));
   const type = types.find((t) => t.id === typeId) ?? null;
   const options = types.map((t) => ({ value: String(t.id), label: t.name }));
-  if (!types.length) return <p className="text-[14px] text-ink-900">The office has not set this up yet.</p>;
+  if (!types.length) return <p className="text-[14px] text-ink-900">This isn&apos;t available yet. Your office will switch it on.</p>;
   return (
     <div className="space-y-5">
       {types.length > 1 && (
-        <Field label="What is it about?" htmlFor={types.length > 5 ? "ask-type" : undefined}>
+        <Field label="What do you need help with?" htmlFor={types.length > 5 ? "ask-type" : undefined}>
           {types.length > 5 ? (
             <Select id="ask-type" value={typeId ?? ""} onChange={(e) => setTypeId(Number(e.target.value) || null)}>
               <option value="">Choose</option>
               {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </Select>
-          ) : <Choices label="What is it about?" options={options} value={typeId ? String(typeId) : ""} onChange={(v) => setTypeId(Number(v[0]))} />}
+          ) : <Choices label="What do you need help with?" options={options} value={typeId ? String(typeId) : ""} onChange={(v) => setTypeId(Number(v[0]))} />}
         </Field>
       )}
       {type && <AskForm key={type.id} type={type} action={action} grievance={grievance} kids={kids ?? null} onLink={onLink} />}
@@ -90,7 +90,7 @@ function AskForm({ type, action, grievance, kids, onLink }: { type: AskType; act
       <input type="hidden" name="type_id" value={type.id} />
       <input type="hidden" name="idem" value={key} />
       {type.description && <p className="text-[14px] text-ink-900 lg:text-[13.5px]">{type.description}</p>}
-      {type.confidential && <p className="flex items-start gap-2 text-[14px] text-ink-900 lg:text-[13.5px]"><Icon name="lock" size={18} />Only the committee that handles this can see it.</p>}
+      {type.confidential && <p className="flex items-start gap-2 text-[14px] text-ink-900 lg:text-[13.5px]"><Icon name="lock" size={18} />Only the committee will see this.</p>}
       {kids && !anon && (kids.length > 1 ? (
         <Field label="Child" htmlFor="ask-child">
           <Select id="ask-child" name="student_id" required defaultValue="">
@@ -101,11 +101,11 @@ function AskForm({ type, action, grievance, kids, onLink }: { type: AskType; act
       ) : kids.length === 1 && <p className="text-[14px] text-ink-900">About {kids[0].name}<input type="hidden" name="student_id" value={kids[0].id} /></p>)}
       <Field label="Subject" htmlFor="ask-subject"><Input id="ask-subject" name="subject" required maxLength={200} /></Field>
       {fields.map((f) => <Question key={f.key} f={f} />)}
-      <Field label={grievance ? "What happened" : "Details"} htmlFor="ask-desc" hint={grievance ? "Photos and documents can be added after sending." : undefined}>
+      <Field label={grievance ? "What happened" : "Details"} htmlFor="ask-desc" hint={grievance ? "You can add photos and documents after you send this." : undefined}>
         <Textarea id="ask-desc" name="description" required={grievance} rows={5} maxLength={8000} />
       </Field>
       {type.anonymous_allowed && (
-        <Checkbox name="anonymous" checked={anon} onChange={(e) => setAnon(e.target.checked)} label="Send without my name" help="Your name, class and login are not sent. You get a private link to follow it." />
+        <Checkbox name="anonymous" checked={anon} onChange={(e) => setAnon(e.target.checked)} label="Send anonymously" help="We won't share your name or class. You'll get a private link to track it." />
       )}
       {grievance && !!type.stage_days && <p className="text-[14px] text-ink-900 lg:text-[13.5px]">If it is not sorted in {type.stage_days} days, it moves up automatically.</p>}
       <StateButton type="submit" state={busy ? "working" : state?.ok ? "done" : state?.error ? "failed" : "ready"} ready={grievance ? "Send grievance" : "Send request"} working="Sending" done="Sent" disabled={!key} />

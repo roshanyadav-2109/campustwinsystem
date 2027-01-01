@@ -74,7 +74,7 @@ export async function saveScheme(p: SchemeInput): Promise<Result> {
     const m = error.message;
     if (m.includes("unique") || m.includes("duplicate")) return { ok: false, error: "A scheme with this name already exists." };
     if (m.includes("numeric exam type")) return { ok: false, error: "Choose exam types that have marks (not grade-only ones)." };
-    return { ok: false, error: m.length < 160 ? m : "Could not save the scheme." };
+    return { ok: false, error: m.length < 160 ? m : "Couldn't save the scheme." };
   }
   revalidatePath("/dashboard/settings/report-cards");
   return { ok: true, id: data as unknown as number, message: "Saved." };
@@ -86,7 +86,7 @@ export async function deleteScheme(id: number): Promise<Result> {
   const { count } = await exam(supabase).from("report_card" as never).select("id", { count: "exact", head: true }).eq("scheme_id", id);
   if (count) return { ok: false, error: "Report cards were published with this scheme, so it is kept. Choose another scheme for its classes instead." };
   const { error } = await exam(supabase).from("report_scheme" as never).delete().eq("id", id);
-  if (error) return { ok: false, error: error.message.includes("violates") ? "A class still uses this scheme. Choose another scheme for it first." : "Could not delete." };
+  if (error) return { ok: false, error: error.message.includes("violates") ? "A class still uses this scheme. Choose another scheme for it first." : "Couldn't delete." };
   revalidatePath("/dashboard/settings/report-cards");
   return { ok: true, message: "Deleted." };
 }
@@ -99,7 +99,7 @@ export async function setAssignment(input: { classId: number; sectionId: number 
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_report_assignment" as never,
     { p_year: year.id, p_class: input.classId, p_section: input.sectionId, p_scheme: input.schemeId } as never);
-  if (error) return { ok: false, error: error.message.includes("another institution") ? "That section is not in this class." : "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
+  if (error) return { ok: false, error: error.message.includes("another institution") ? "That section is not in this class." : "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard/settings/report-cards");
   return { ok: true, message: "Saved." };
 }

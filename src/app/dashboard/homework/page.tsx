@@ -30,7 +30,7 @@ type SP = Promise<Record<string, string | string[] | undefined>>;
 const BASE = "/dashboard/homework";
 const TITLE_SCHOOL = "Homework";
 
-const notSetUp = <div><PageHead title={TITLE_SCHOOL} /><Empty art="not-set-up" icon="calendar" title="Homework is not set up yet" line="The office is still setting this up." /></div>;
+const notSetUp = <div><PageHead title={TITLE_SCHOOL} /><Empty art="not-set-up" icon="calendar" title="Homework is not set up yet" line="Your office is setting this up. Check back soon." /></div>;
 
 export default async function HomeworkPage({ searchParams }: { searchParams: SP }) {
   const denied = await guardTab(BASE);
@@ -96,7 +96,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
   const yearId = scope.currentYearId ?? year?.id ?? null;
   const isAdmin = scope.isAdmin; // principal / office: read only
   if (!yearId || !scope.sections.length) {
-    return <div><PageHead title={TITLE} /><Empty art="no-students" icon="classes" title={session.school.higherEd ? "No class sections to show" : "No classes to show"} line={isAdmin ? (session.school.higherEd ? "No programmes or sections set up this year." : "No classes or sections set up this year.") : "No class or subject allotted to you. Ask the office."} /></div>;
+    return <div><PageHead title={TITLE} /><Empty art="no-students" icon="classes" title={session.school.higherEd ? "No class sections to show" : "No classes to show"} line={isAdmin ? (session.school.higherEd ? "No programmes or sections set up this year." : "No classes or sections set up this year.") : "You don't have a class yet. Ask your office to add one."} /></div>;
   }
 
   const sectionLabel = new Map(scope.sectionMeta.map((m) => [m.id, m.label]));
@@ -128,7 +128,7 @@ export default async function HomeworkPage({ searchParams }: { searchParams: SP 
   if (openId) {
     const hw = await getHomework(openId);
     if (!hw) {
-      return <div><PageHead title={TITLE} back={{ href: listHref, label: TITLE }} /><Empty art="no-homework" icon="search" title="This homework is not available" line="It was deleted, or it is for a class you don't teach." /></div>;
+      return <div><PageHead title={TITLE} back={{ href: listHref, label: TITLE }} /><Empty art="no-homework" icon="search" title="Homework not found" line="It may have been deleted, or it's for another class." /></div>;
     }
     const [roster, subs, names, files, policy] = await Promise.all([
       getSectionStudents(hw.section_id, hw.academic_year_id),

@@ -36,7 +36,7 @@ export async function askExamAbsence(input: { studentId: number; sessionId: numb
   const supabase = await createClient();
   const { error } = await supabase.rpc("ask_exam_absence" as never, { p_student: input.studentId, p_session: input.sessionId, p_date: input.examDate, p_start: input.startsAt,
     p_kind: input.kind, p_reason: input.reason.trim().slice(0, 500), p_file_key: input.fileKey } as never);
-  if (error) return { ok: false, error: clean(error, "Could not send.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't send.") };
   revalidatePath("/dashboard/exam-timetable"); revalidatePath("/dashboard/exam-cell");
   return { ok: true, message: "Sent. The exam cell decides; you will be told." };
 }
@@ -55,7 +55,7 @@ export async function decideExamAbsence(id: number, decision: "re_exam" | "free_
   const supabase = await createClient();
   const { error } = await supabase.rpc("decide_exam_absence" as never, { p_id: id, p_decision: decision, p_note: note.trim() || null,
     p_on: on || null, p_at: at || null, p_place: place?.trim() || null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save.") };
   revalidatePath("/dashboard/exam-cell");
   return { ok: true, message: decision === "reject" ? "Declined. The family is told." : "Accepted. The family is told." };
 }
@@ -66,7 +66,7 @@ export async function saveAbsenceSettings(v: { enabled: boolean; proofDays: numb
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_exam_absence_settings" as never, { p_enabled: v.enabled, p_proof_days: v.proofDays, p_reexam: v.reexam,
     p_free_supp: v.freeSupp, p_duty: v.duty, p_max: v.max } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save.") };
   revalidatePath("/dashboard/exam-cell");
   return { ok: true, message: "Saved." };
 }

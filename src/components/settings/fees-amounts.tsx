@@ -94,7 +94,7 @@ function Amounts({ classes, heads, saved, yearName }: { classes: { id: number; n
   });
   const save = () => {
     const entries = changed.map((k) => { const [classId, headId] = k.split(":").map(Number); return { classId, headId, amount: Number(values[k].trim() || "0") }; });
-    if (entries.some((e) => !Number.isFinite(e.amount) || e.amount < 0)) { act.setProblem("Enter each amount as a number, zero or more."); return; }
+    if (entries.some((e) => !Number.isFinite(e.amount) || e.amount < 0)) { act.setProblem("Enter a valid amount."); return; }
     act.run(() => saveFeeStructure(entries), () => setValues({}), "Saved");
   };
   if (!heads.length || !classes.length) return <None art="no-students">{classes.length ? "Add a fee first. The amount for each class goes here." : "No classes yet. Add them under Classes and subjects."}</None>;

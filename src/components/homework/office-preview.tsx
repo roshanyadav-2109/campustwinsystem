@@ -36,7 +36,7 @@ export function OfficePreview({ id, kind, name }: { id: number; kind: Kind; name
     (async () => {
       if (!supported) return setSt({ s: "error", msg: DOWNLOAD });
       const res = await fetch(`/api/files/preview/${id}`, { cache: "no-store" }).catch(() => null);
-      if (!res) return setSt({ s: "error", msg: "Could not load the file. Check the connection and try again." });
+      if (!res) return setSt({ s: "error", msg: "Couldn't load the file. Check the connection and try again." });
       if (res.status === 413) return setSt({ s: "error", msg: "Too big to preview — download it to open it." });
       if (!res.ok) return setSt({ s: "error", msg: res.status === 404 ? "This file is not available." : "This file can't be opened now." });
       const buf = await res.arrayBuffer();

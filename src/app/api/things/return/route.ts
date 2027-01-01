@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
   if (!origin || new URL(origin).host !== request.headers.get("host")) return fail("Not allowed.", 403);
   const session = await getSession();
-  if (!session) return fail("Please sign in again.", 401);
+  if (!session) return fail("You've been signed out. Please sign in again.", 401);
   const form = await request.formData().catch(() => null);
   const asset = Number(form?.get("asset"));
   const note = String(form?.get("note") ?? "").trim().slice(0, 500);

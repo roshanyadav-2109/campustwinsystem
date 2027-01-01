@@ -11,19 +11,19 @@ export async function makeQuiz(p: { subjectId: number; sections: number[]; title
   if (!p.sections.length) return { ok: false, error: "Choose a class." };
   if (p.sections.length > 20) return { ok: false, error: "Choose up to 20 classes." };
   const { data, error } = await (await createClient()).rpc("live_quiz_make" as never, { p_subject: p.subjectId, p_sections: p.sections, p_title: p.title, p_seconds: p.seconds, p_questions: p.questions } as never);
-  if (error) return { ok: false, error: clean(error, "Could not make the quiz. Try again.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't make the quiz. Try again.") };
   revalidatePath("/dashboard/tests");
   return { ok: true, id: Number(data) };
 }
 export async function removeQuiz(id: number): Promise<R> {
   const { error } = await (await createClient()).rpc("live_quiz_remove" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: clean(error, "Could not remove the quiz. Try again.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't remove the quiz. Try again.") };
   revalidatePath("/dashboard/tests");
   return { ok: true, message: "Quiz removed." };
 }
 export async function moveQuiz(id: number, to: "next" | "show" | "end"): Promise<R> {
   const { error } = await (await createClient()).rpc("live_quiz_move" as never, { p_id: id, p_to: to } as never);
-  return error ? { ok: false, error: clean(error, "Could not move on. Try again.") } : { ok: true };
+  return error ? { ok: false, error: clean(error, "Couldn't move on. Try again.") } : { ok: true };
 }
 /** The teacher's screen; null when they may not run it. undefined: could not be read just now. */
 export async function hostView(id: number): Promise<HostView | null | undefined> {

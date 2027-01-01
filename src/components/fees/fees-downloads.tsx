@@ -20,7 +20,7 @@ export function ReceiptButton({ receipt, label = "Receipt", big = false }: { rec
   return (
     <span className="inline-flex flex-col items-start gap-1">
       <Btn kind={big ? "primary" : "secondary"} size={big ? 32 : 28} icon="printer" onClick={save} disabled={busy} aria-busy={busy} aria-label={`${label}, receipt ${receipt.receiptNo}`}>{busy ? "Making PDF" : label}</Btn>
-      {failed && <Note ok={false}>Could not make the PDF. Try again.</Note>}
+      {failed && <Note ok={false}>Couldn&apos;t make the PDF. Try again.</Note>}
     </span>
   );
 }
@@ -45,7 +45,7 @@ export function CopyNumbersButton({ rows }: { rows: DueRow[] }) {
   if (!numbers.length) return null;
   return (
     <Btn icon="copy" onClick={() => { void navigator.clipboard?.writeText(numbers.join("\n")).then(() => setCopied(numbers.length)).catch(() => setCopied(-1)); }}>
-      {copied === null ? `Copy ${numbers.length} phone ${numbers.length === 1 ? "number" : "numbers"}` : copied < 0 ? "Could not copy" : `Copied ${copied}`}
+      {copied === null ? `Copy ${numbers.length} phone ${numbers.length === 1 ? "number" : "numbers"}` : copied < 0 ? "Couldn't copy" : `Copied ${copied}`}
     </Btn>
   );
 }
@@ -112,7 +112,7 @@ export function TuitionCertificateForm({ studentId }: { studentId: number }) {
     setBusy(true); setError(null);
     try {
       setError(await tuitionCertificate(studentId, fy));
-    } catch (e) { console.error(e); setError("Could not make the PDF. Please try again."); }
+    } catch (e) { console.error(e); setError("Couldn't make the PDF. Please try again."); }
     finally { setBusy(false); }
   }
   return (

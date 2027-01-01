@@ -60,7 +60,7 @@ export async function loadNepRules(programmeId: number): Promise<({ ok: true } &
     supabase.from("class").select("id, name, year_no" as "id").eq("programme_id" as never, programmeId as never).order("name"),
   ]);
   const err = s.error ?? l.error ?? m.error ?? mc.error ?? d.error ?? cl.error;
-  if (err) return { ok: false, error: clean(err, "Could not load the NEP options.") };
+  if (err) return { ok: false, error: clean(err, "Couldn't load the NEP options.") };
   const classes = (cl.data ?? []) as unknown as { id: number; name: string; year_no: number | null }[];
   const { data: secs } = classes.length ? await supabase.from("section").select("id, name, class_id").in("class_id", classes.map((c) => c.id)) : { data: [] };
   const byClass = new Map(classes.map((c) => [c.id, c]));
@@ -80,7 +80,7 @@ export async function saveNepSetting(programmeId: number, patch: Partial<NepSett
   if (!(await heSession())) return NOT_HE;
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_nep_setting" as never, { p_programme: programmeId, p: patch } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save.") };
   return done("Saved.");
 }
 export async function saveExitLevel(programmeId: number, input: { year: number; title: string; minCredits: string; courseId: number | null }): Promise<Done> {
@@ -89,26 +89,26 @@ export async function saveExitLevel(programmeId: number, input: { year: number; 
   if (!input.minCredits.trim() || !Number.isFinite(credits) || credits < 0) return { ok: false, error: "Give the credits needed as a number." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_nep_exit_level" as never, { p_programme: programmeId, p_year: input.year, p_title: input.title.trim(), p_min_credits: credits, p_exit_course: input.courseId } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save the exit.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save the exit.") };
   return done("Saved.");
 }
 export async function removeExitLevel(id: number): Promise<Done> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("remove_nep_exit_level" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: clean(error, "Could not remove it.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't remove it.") };
   return done();
 }
 export async function saveMinor(input: { id: number | null; name: string; departmentId: number | null; active: boolean }): Promise<Done> {
   if (!input.name.trim()) return { ok: false, error: "Name the minor, for example Economics." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_nep_minor" as never, { p_id: input.id, p_name: input.name.trim(), p_department: input.departmentId, p_active: input.active } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save the minor.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save the minor.") };
   return done("Saved.");
 }
 export async function setMinorCourse(minorId: number, courseId: number, on: boolean): Promise<Done> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_nep_minor_course" as never, { p_minor: minorId, p_course: courseId, p_on: on } as never);
-  if (error) return { ok: false, error: clean(error, "Could not change the minor.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't change the minor.") };
   return done();
 }
 
@@ -120,28 +120,28 @@ export async function loadNepDesk(status: "pending" | "all"): Promise<{ ok: true
     supabase.rpc("nep_requests" as never, { p_status: status === "all" ? null : "pending" } as never),
     supabase.rpc("nep_awards" as never),
   ]);
-  if (r.error) return { ok: false, error: clean(r.error, "Could not load the requests.") };
+  if (r.error) return { ok: false, error: clean(r.error, "Couldn't load the requests.") };
   return { ok: true, requests: (r.data ?? []) as unknown as NepRequest[], awards: (a.data ?? []) as unknown as NepAward[] };
 }
 export async function decideNep(id: number, approve: boolean, note: string, confirmDues = false): Promise<Done> {
   if (!approve && !note.trim()) return { ok: false, error: "Give the student a reason." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("decide_nep_request" as never, { p_id: id, p_approve: approve, p_note: note.trim() || null, p_confirm_dues: confirmDues } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save the decision.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save the decision.") };
   return done(approve ? "Approved." : "Rejected.");
 }
 export async function recordExit(input: { admissionNo: string; year: number; note: string; confirmDues: boolean }): Promise<Done> {
   if (!input.admissionNo.trim()) return { ok: false, error: "Give the admission no." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("nep_record_exit" as never, { p_admission_no: input.admissionNo.trim(), p_year: input.year, p_note: input.note.trim() || null, p_confirm_dues: input.confirmDues } as never);
-  if (error) return { ok: false, error: clean(error, "Could not record the exit.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't record the exit.") };
   return done("Exit recorded and the award written.");
 }
 export async function reenter(awardId: number, sectionId: number, yearId: number, note: string): Promise<Done> {
   if (!sectionId || !yearId) return { ok: false, error: "Choose the section and the year." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("nep_reenter" as never, { p_award: awardId, p_section: sectionId, p_year: yearId, p_note: note.trim() || null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not re-admit the student.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't re-admit the student.") };
   return done("Re-admitted. Their earlier results still count.");
 }
 
@@ -151,12 +151,12 @@ export async function nepApply(kind: NepRequest["kind"], input: { minorId?: numb
   if (!s || s.role !== "student") return { ok: false, error: "Only the student applies, from their own login." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("nep_apply" as never, { p_kind: kind, p_minor: input.minorId ?? null, p_exit_year: input.exitYear ?? null, p_note: input.note?.trim() || null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not send the request.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't send the request.") };
   return done("Sent. You will see the decision here.");
 }
 export async function nepWithdraw(id: number): Promise<Done> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("nep_withdraw" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: clean(error, "Could not withdraw it.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't withdraw it.") };
   return done("Withdrawn.");
 }

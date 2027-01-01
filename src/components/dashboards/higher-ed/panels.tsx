@@ -34,8 +34,8 @@ export async function headAttentionLines(schoolId: number, money: boolean): Prom
 }
 export async function HeadAttention({ schoolId, money }: { schoolId: number; money: boolean }) {
   const items = await headAttentionLines(schoolId, money);
-  if (!items) return <Plain>This could not be loaded. Reload the page to try again.</Plain>;
-  return <Lines none="Nothing needs attention" items={items} />;
+  if (!items) return <Plain>Couldn&apos;t load this. Refresh to try again.</Plain>;
+  return <Lines none="You're all caught up" items={items} />;
 }
 // all departments together, each counted by its students
 const headAttendance = (ds: { students: number; attendance: number | null }[]) => {
@@ -167,7 +167,7 @@ export async function departmentAttentionLines(): Promise<Line[]> {
   ];
 }
 export async function DepartmentAttention() {
-  return <Lines none="Nothing needs attention" items={await departmentAttentionLines()} />;
+  return <Lines none="You're all caught up" items={await departmentAttentionLines()} />;
 }
 
 // How the area is doing, and who is below the attendance minimum (1012).
@@ -181,7 +181,7 @@ export async function DepartmentDetail({ part }: { part?: "figures" | "lists" })
       {part !== "lists" && <Figures items={[
         { title: "Average attendance", value: pct(d.average) ?? "Not marked yet", bad: d.average != null && d.average < d.minimum, word: d.average != null ? `${num(d.students)} students` : undefined, href: `${D}/lectures`,
           graph: d.average != null && <Bar pct={d.average} mark={d.minimum} bad={d.average < d.minimum} label={`${pct(d.average)}, minimum ${d.minimum}%`} /> },
-        { title: "Passed, latest results", value: pct(res?.pass_pct) ?? "No results yet", word: res ? `${of(res.passed, res.appeared)} papers` : undefined, href: `${D}/results`, graph: res?.pass_pct != null && <Bar pct={res.pass_pct} label={`${pct(res.pass_pct)} passed`} /> },
+        { title: "Passed, latest results", value: pct(res?.pass_pct) ?? "Results aren't out yet", word: res ? `${of(res.passed, res.appeared)} papers` : undefined, href: `${D}/results`, graph: res?.pass_pct != null && <Bar pct={res.pass_pct} label={`${pct(res.pass_pct)} passed`} /> },
         weak && { title: "Lowest pass rate", value: pct(weak.pass_pct) ?? "", word: weak.label, href: `${D}/results`, graph: res!.weakest.length > 1 && <ul className="text-[12px] leading-4">{res!.weakest.slice(1).map((w) => <li key={w.label} className="flex justify-between gap-3"><span className="truncate" title={w.label}>{w.label}</span><span className="tabular-nums">{pct(w.pass_pct)}</span></li>)}</ul> },
       ]} />}
       {part !== "figures" && d.short.length > 0 && (

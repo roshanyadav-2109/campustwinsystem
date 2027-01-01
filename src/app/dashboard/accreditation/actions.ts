@@ -28,7 +28,7 @@ export async function loadProgramme(programmeId: number): Promise<{ ok: true; po
   if (!(await higherEd())) return { ok: false, error: "Accreditation is for colleges and universities." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("programme_po_attainment" as never, { p_programme: programmeId } as never);
-  if (error) return { ok: false, error: clean(error, "Could not load the programme outcomes.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't load the programme outcomes.") };
   return { ok: true, pos: ((data ?? []) as unknown as { po_id: number; kind: "po" | "pso"; code: string; statement: string; mapped_cos: number; measured_cos: number; attainment: number | null }[])
     .map((p) => ({ id: p.po_id, kind: p.kind, code: p.code, statement: p.statement, mapped_cos: p.mapped_cos, measured_cos: p.measured_cos, attainment: p.attainment })) };
 }
@@ -39,7 +39,7 @@ export async function loadCourse(courseId: number): Promise<({ ok: true } & Cour
   const supabase = await createClient();
   // 0491: direct (tags, question marks, rubrics), indirect (course-exit survey), final and target
   const { data: cos, error } = await supabase.rpc("obe_course_attainment" as never, { p_course: courseId } as never);
-  if (error) return { ok: false, error: clean(error, "Could not load the course outcomes.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't load the course outcomes.") };
   const coList = ((cos ?? []) as unknown as (Omit<Co, "tests" | "level"> & { measures: number; direct: number | null })[])
     .map(({ measures, direct, ...c }) => ({ ...c, tests: measures, level: direct }));
   const [{ data: pcs }, { data: year }, { data: sch }] = await Promise.all([
@@ -82,14 +82,14 @@ export async function savePo(programmeId: number, kind: "po" | "pso", code: stri
   if (!code.trim() || statement.trim().length < 3) return { ok: false, error: "Give a code (PO1) and the outcome statement." };
   const supabase = await createClient();
   const { error } = await supabase.schema("acad" as never).from("programme_outcome" as never).insert({ programme_id: programmeId, kind, code: code.trim().toUpperCase(), statement: statement.trim() } as never);
-  return error ? { ok: false, error: clean(error, "Could not save the outcome.") } : { ok: true, message: "Outcome added." };
+  return error ? { ok: false, error: clean(error, "Couldn't save the outcome.") } : { ok: true, message: "Outcome added." };
 }
 
 export async function deletePo(id: number): Promise<R> {
   if (!(await higherEd())) return { ok: false, error: "Accreditation is for colleges and universities." };
   const supabase = await createClient();
   const { error, count } = await supabase.schema("acad" as never).from("programme_outcome" as never).delete({ count: "exact" }).eq("id", id);
-  if (error) return { ok: false, error: clean(error, "Could not remove the outcome.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't remove the outcome.") };
   return count ? { ok: true, message: "Outcome removed." } : { ok: false, error: "Only the IQAC, the head, the HoD or the programme coordinator can remove programme outcomes." };
 }
 
@@ -98,14 +98,14 @@ export async function saveCo(courseId: number, code: string, statement: string, 
   if (!code.trim() || statement.trim().length < 3) return { ok: false, error: "Give a code (CO1) and the outcome statement." };
   const supabase = await createClient();
   const { error } = await supabase.schema("acad" as never).from("course_outcome" as never).insert({ course_id: courseId, code: code.trim().toUpperCase(), statement: statement.trim(), bloom: bloom || null } as never);
-  return error ? { ok: false, error: clean(error, "Could not save the outcome.") } : { ok: true, message: "Course outcome added." };
+  return error ? { ok: false, error: clean(error, "Couldn't save the outcome.") } : { ok: true, message: "Course outcome added." };
 }
 
 export async function deleteCo(id: number): Promise<R> {
   if (!(await higherEd())) return { ok: false, error: "Accreditation is for colleges and universities." };
   const supabase = await createClient();
   const { error, count } = await supabase.schema("acad" as never).from("course_outcome" as never).delete({ count: "exact" }).eq("id", id);
-  if (error) return { ok: false, error: clean(error, "Could not remove the outcome.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't remove the outcome.") };
   return count ? { ok: true, message: "Course outcome removed." } : { ok: false, error: "Only the IQAC, the head, or this course's teachers can remove its outcomes." };
 }
 
@@ -116,7 +116,7 @@ export async function setMapping(coId: number, poId: number, level: number): Pro
   const { error } = level === 0
     ? await supabase.schema("acad" as never).from("co_po_map" as never).delete().eq("co_id", coId).eq("po_id", poId)
     : await supabase.schema("acad" as never).from("co_po_map" as never).upsert({ co_id: coId, po_id: poId, level } as never, { onConflict: "co_id,po_id" });
-  return error ? { ok: false, error: clean(error, "Could not save the mapping.") } : { ok: true };
+  return error ? { ok: false, error: clean(error, "Couldn't save the mapping.") } : { ok: true };
 }
 
 export async function setTag(assessmentId: number, coId: number, on: boolean): Promise<R> {
@@ -125,14 +125,14 @@ export async function setTag(assessmentId: number, coId: number, on: boolean): P
   const { error } = on
     ? await exam(supabase).from("assessment_co" as never).upsert({ assessment_id: assessmentId, co_id: coId } as never, { onConflict: "assessment_id,co_id" })
     : await exam(supabase).from("assessment_co" as never).delete().eq("assessment_id", assessmentId).eq("co_id", coId);
-  return error ? { ok: false, error: clean(error, "Could not tag the test.") } : { ok: true };
+  return error ? { ok: false, error: clean(error, "Couldn't tag the test.") } : { ok: true };
 }
 
 export async function saveAccreditationSettings(registrar: boolean, target: number): Promise<R> {
   if (!(await higherEd())) return { ok: false, error: "Accreditation is for colleges and universities." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_accreditation_settings" as never, { p_registrar: registrar, p_target: target } as never);
-  return error ? { ok: false, error: clean(error, "Could not save the settings.") } : { ok: true, message: "Saved. A Registrar sees the change at their next page load." };
+  return error ? { ok: false, error: clean(error, "Couldn't save the settings.") } : { ok: true, message: "Saved. A Registrar sees the change at their next page load." };
 }
 
 // vision and mission of the institution and its departments (1105): everyone may read; the database decides who writes
@@ -152,7 +152,7 @@ export async function visions(): Promise<VisionRow[]> {
 }
 export async function saveVision(departmentId: number | null, vision: string, mission: string): Promise<{ ok: true; message?: string } | { ok: false; error: string }> {
   const { error } = await (await createClient()).rpc("save_vision" as never, { p_department: departmentId, p_vision: vision, p_mission: mission } as never);
-  if (error) return { ok: false, error: error.message.length < 140 ? error.message : "Could not save. Try again." };
+  if (error) return { ok: false, error: error.message.length < 140 ? error.message : "Couldn't save. Try again." };
   revalidatePath("/dashboard/accreditation"); revalidatePath("/dashboard/outcomes");
   return { ok: true, message: "Saved." };
 }

@@ -43,7 +43,7 @@ function plainError(error: { code?: string; message: string }, duplicate: string
   if (error.code === "42501") return "You are not allowed to make this change.";
   // the database's own plain messages (e.g. only the head of the institution changes the Management role, 0253)
   if (error.code === "P0001") return error.message;
-  return `Could not save: ${error.message}`;
+  return `Couldn't save: ${error.message}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -159,7 +159,7 @@ export async function removeAssignment(id: number): Promise<ActionResult> {
   const { error } = row.is_class_teacher && row.subject_id !== null
     ? await supabase.from("teacher_allotment").update({ subject_id: null }).eq("id", id)
     : await supabase.from("teacher_allotment").delete().eq("id", id);
-  if (error) return { ok: false, error: plainError(error, "Could not remove this assignment.") };
+  if (error) return { ok: false, error: plainError(error, "Couldn't remove this assignment.") };
   refresh();
   return { ok: true };
 }
@@ -292,7 +292,7 @@ export async function removeStaffPhoto(staffId: number): Promise<ActionResult> {
 export async function setTransportHead(staffId: number, on: boolean): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_transport_head" as never, { p_staff: staffId, p_on: on } as never);
-  if (error) return { ok: false, error: plainError(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
+  if (error) return { ok: false, error: plainError(error, "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/settings/teachers");
   return { ok: true };
 }
@@ -301,7 +301,7 @@ export async function setTransportHead(staffId: number, on: boolean): Promise<Ac
 export async function setErpCoordinator(staffId: number, on: boolean): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_erp_coordinator" as never, { p_staff: staffId, p_on: on } as never);
-  if (error) return { ok: false, error: plainError(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
+  if (error) return { ok: false, error: plainError(error, "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/settings/teachers");
   return { ok: true };
 }
@@ -310,7 +310,7 @@ export async function setErpCoordinator(staffId: number, on: boolean): Promise<A
 export async function setMedicalOfficer(staffId: number, on: boolean): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_medical_officer" as never, { p_staff: staffId, p_on: on } as never);
-  if (error) return { ok: false, error: plainError(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
+  if (error) return { ok: false, error: plainError(error, "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/settings/teachers");
   return { ok: true };
 }

@@ -16,7 +16,7 @@ export async function signProofUpload(studentId: number, contentType: string, si
   if (!(size > 0) || size > MAX) return { ok: false, error: "The file must be under 10 MB." };
   const supabase = await createClient();
   const { data: school } = await supabase.rpc("fee_proof_upload_ok" as never, { p_student: studentId } as never);
-  if (!school) return { ok: false, error: "Payment proof cannot be uploaded here. Ask the accounts office." };
+  if (!school) return { ok: false, error: "You can't upload proof here. Please contact the accounts office." };
   const { presignPrivatePut, tenantPrefixForSchool } = await import("@/lib/r2");
   const key = `${await tenantPrefixForSchool(Number(school))}/students/${studentId}/fee-proof/${crypto.randomUUID()}.${ext}`;
   return { ok: true, key, uploadUrl: await presignPrivatePut(key, 300, { maxBytes: MAX, type: contentType }) };
@@ -25,10 +25,10 @@ export async function signProofUpload(studentId: number, contentType: string, si
 export async function sendProof(input: {
   studentId: number; bills: number[]; amount: number; paidOn: string; method: string; reference: string; bank: string; key: string; token: string;
 }): Promise<{ ok: true; message: string } | Fail> {
-  if (!isId(input.studentId) || !Array.isArray(input.bills) || !input.bills.length || !input.bills.every(isId)) return { ok: false, error: "Choose the dues you paid." };
+  if (!isId(input.studentId) || !Array.isArray(input.bills) || !input.bills.length || !input.bills.every(isId)) return { ok: false, error: "Select what you paid for." };
   const { headPrivate } = await import("@/lib/r2");
   const file = await headPrivate(input.key);
-  if (!file || file.size > MAX || !PROOF[file.contentType]) return { ok: false, error: "The file did not upload. Attach it again." };
+  if (!file || file.size > MAX || !PROOF[file.contentType]) return { ok: false, error: "Upload failed. Please attach the file again." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("submit_fee_proof" as never, {
     p_student: input.studentId, p_bills: input.bills, p_amount: input.amount, p_paid_on: input.paidOn, p_method: input.method,
@@ -36,7 +36,7 @@ export async function sendProof(input: {
   } as never);
   if (error) return { ok: false, error: short(error.message) };
   revalidatePath("/dashboard/fees");
-  return { ok: true, message: "Sent to the accounts office." };
+  return { ok: true, message: "Proof sent! The accounts office will check it." };
 }
 
 export async function withdrawProof(id: number): Promise<{ ok: true; message: string } | Fail> {
@@ -50,7 +50,7 @@ export async function withdrawProof(id: number): Promise<{ ok: true; message: st
 export async function proofFileLink(id: number): Promise<{ ok: true; url: string } | Fail> {
   const supabase = await createClient();
   const { data } = await supabase.rpc("my_fee_proof_file" as never, { p_id: id } as never);
-  if (!data) return { ok: false, error: "The file is not available." };
+  if (!data) return { ok: false, error: "This file isn't available." };
   const { presignGet } = await import("@/lib/r2");
   return { ok: true, url: await presignGet(String(data)) };
 }

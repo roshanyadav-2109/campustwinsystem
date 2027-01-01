@@ -8,11 +8,11 @@
   :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr:not([data-tt-off]) { position: relative; display: grid; gap: 8px; padding: 16px; border-radius: 10px; background: #f4f5f6; }
   :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr[data-under]::before { content: attr(data-under); font-size: 13.5px; line-height: 19px; color: #4d5158; }
   :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > :is(td, th) { display: none; }
-  :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-l] { position: relative; display: flow-root; width: auto; min-width: 0; height: auto; min-height: 21px; padding: 0 0 0 118px; border: 0; background: none; box-shadow: none; text-align: left; font-size: 15px; font-weight: 500; line-height: 21px; white-space: normal; overflow-wrap: anywhere; }
+  :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-l] { position: relative; display: flow-root; width: auto; min-width: 0; height: auto; min-height: 21px; padding: 0 0 0 118px; border: 0; background: none; box-shadow: none; text-align: left; font-size: 15px; font-weight: 400; line-height: 21px; white-space: normal; overflow-wrap: anywhere; }
   :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-l]::before { content: attr(data-l); position: static; float: left; width: 106px; margin-left: -118px; font-size: 13.5px; font-weight: 400; line-height: 21px; color: #4d5158; }
   :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > :is([data-lead], [data-l=""]) { padding-left: 0; }
   :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > :is([data-lead], [data-l=""])::before { content: none; }
-  :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-lead] { order: -1; margin-bottom: 2px; padding-right: 36px; font-size: 16px; font-weight: 600; line-height: 22px; }
+  :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-lead] { order: -1; margin-bottom: 2px; padding-right: 36px; font-size: 16px; font-weight: 400; line-height: 22px; }
   /* a value written once for several rows is shown in each block */
   :root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr > [data-l] > .sr-only:only-child { position: static; width: auto; height: auto; margin: 0; clip-path: none; clip: auto; overflow: visible; white-space: normal; }
   :root:root:root:root:root:root .ct main table[data-phone="stack"] [data-l] .tabular-nums { flex: none; white-space: nowrap; }
@@ -74,9 +74,9 @@
   :root:root:root:root:root:root .ct main .care-plans tr { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding: 10px 0; background: none; }
   :root:root:root:root:root:root .ct main .care-plans tr > * { display: block; width: auto; height: auto; padding: 0; border: 0; background: none; font-size: 13.5px; line-height: 20px; }
   :root:root:root:root:root:root .ct main .care-plans tr > :empty { display: none; }
-  :root:root:root:root:root:root .ct main .care-plans tr > th { flex: 1 1 60%; min-width: 0; font-size: 15px; font-weight: 500; }
+  :root:root:root:root:root:root .ct main .care-plans tr > th { flex: 1 1 60%; min-width: 0; font-size: 15px; font-weight: 400; }
   :root:root:root:root:root:root .ct main .care-plans tr > :nth-child(2) { order: 3; flex: 1 1 100%; padding-left: 40px; }
-  :root:root:root:root:root:root .ct main .care-plans tr > :nth-child(3) { order: 4; padding-left: 40px; color: #c2161c; font-weight: 500; }
+  :root:root:root:root:root:root .ct main .care-plans tr > :nth-child(3) { order: 4; padding-left: 40px; color: #c2161c; font-weight: 400; }
   :root:root:root:root:root:root .ct main .care-plans tr > :nth-child(4) { order: 5; }
   :root:root:root:root:root:root .ct main .care-plans tr > :nth-child(5) { order: 2; }
 

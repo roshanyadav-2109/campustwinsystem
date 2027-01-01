@@ -27,7 +27,7 @@ export async function saveOfficialDomains(_: { error?: string; ok?: string } | n
   if (!org) return { error: "This institution has no organisation record yet." };
   const list = String(f.get("domains") ?? "").split(/[\r\n,;\s]+/).map((d) => d.trim()).filter(Boolean);
   const { data, error } = await (await createClient()).rpc("official_domains_set" as never, { p_org: org, p_domains: list } as never);
-  if (error) return { error: "Could not save. Try again." };
+  if (error) return { error: "Couldn't save. Try again." };
   if (data) return { error: String(data) };
   revalidatePath("/dashboard/settings/official-email");
   return { ok: "Saved." };

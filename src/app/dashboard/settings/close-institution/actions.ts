@@ -25,7 +25,7 @@ export async function getExportTables(closure: number): Promise<ExportTable[]> {
 export async function closeMine(kind: "campus" | "account", school: number, reason: string, confirm: string): Promise<Result> {
   const { data, error } = await (await createClient()).rpc("closure_close" as never, { p_kind: kind, p_school: school, p_reason: reason, p_confirm: confirm } as never);
   const r = data as { ok?: boolean; error?: string } | null;
-  if (error || !r) return { ok: false, error: "Could not close it. Try again." };
+  if (error || !r) return { ok: false, error: "Couldn't close it. Try again." };
   if (r.error) return { ok: false, error: r.error };
   refreshBrand();
   revalidatePath("/dashboard", "layout");
@@ -35,7 +35,7 @@ export async function closeMine(kind: "campus" | "account", school: number, reas
 export async function restoreMine(closure: number): Promise<Result> {
   const { data, error } = await (await createClient()).rpc("closure_restore" as never, { p_closure: closure } as never);
   const r = data as { ok?: boolean; error?: string } | null;
-  if (error || !r) return { ok: false, error: "Could not restore it. Try again." };
+  if (error || !r) return { ok: false, error: "Couldn't restore it. Try again." };
   if (r.error) return { ok: false, error: r.error };
   refreshBrand();
   revalidatePath("/dashboard", "layout");

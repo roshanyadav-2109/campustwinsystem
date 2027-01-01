@@ -52,7 +52,7 @@ export async function attentionLines(school: boolean): Promise<Line[]> {
   ];
 }
 export async function Attention({ school }: { school: boolean }) {
-  return <Lines none="Nothing needs attention" items={await attentionLines(school)} />;
+  return <Lines none="You're all caught up" items={await attentionLines(school)} />;
 }
 
 export async function Numbers() {

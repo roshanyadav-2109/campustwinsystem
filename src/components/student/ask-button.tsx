@@ -20,7 +20,7 @@ export function AskButton({ label, ask, confirm, keep = "Keep it", icon, kind = 
   const run = () => start(async () => {
     setErr(null);
     const r = await act();
-    if (r && !r.ok) { setErr(r.error ?? "Not done. Try again."); return; }
+    if (r && !r.ok) { setErr(r.error ?? "Something went wrong. Please try again."); return; }
     setOpen(false); router.refresh(); after?.(r);
   });
   return (

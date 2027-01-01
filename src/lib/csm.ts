@@ -42,12 +42,12 @@ export async function csmTicket(email: string, id: number): Promise<TicketFull> 
 
 export async function csmReply(email: string, id: number, body: string, status: string | null): Promise<{ ok?: boolean; error?: string }> {
   const { data, error } = await consoleRpc("csm_ticket_reply", { p_email: email, p_id: id, p_body: body, p_status: status });
-  return error ? { error: "Could not send. Try again." } : ((data ?? { error: "Could not send." }) as { ok?: boolean; error?: string });
+  return error ? { error: "Couldn't send. Try again." } : ((data ?? { error: "Couldn't send." }) as { ok?: boolean; error?: string });
 }
 
 export async function csmSetStatus(email: string, id: number, status: string): Promise<{ ok?: boolean; error?: string }> {
   const { data, error } = await consoleRpc("csm_ticket_set_status", { p_email: email, p_id: id, p_status: status });
-  return error ? { error: "Could not change it. Try again." } : ((data ?? { error: "Could not change it." }) as { ok?: boolean; error?: string });
+  return error ? { error: "Couldn't change it. Try again." } : ((data ?? { error: "Couldn't change it." }) as { ok?: boolean; error?: string });
 }
 
 export const PRODUCT_NAME: Record<string, string> = {
@@ -68,5 +68,5 @@ export async function csmDomains(account: string): Promise<string[]> {
 }
 export async function csmSetDomains(email: string, account: string, domains: string[]): Promise<{ error?: string }> {
   const { data, error } = await core().rpc("official_domains_console_set", { p_account: account, p_domains: domains, p_actor_email: email });
-  return error ? { error: "Could not save. Try again." } : data ? { error: String(data) } : {};
+  return error ? { error: "Couldn't save. Try again." } : data ? { error: String(data) } : {};
 }

@@ -39,7 +39,7 @@ export function ApplyLeaveForm({ types }: { types: LeaveTypeOption[] }) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5">
-      <Fld label="Kind of leave" htmlFor={`${id}-type`} hint={type ? (type.isPaid ? `${type.remaining} ${type.remaining === 1 ? "day" : "days"} left this year` : "Unpaid. Pay is reduced for these days.") : undefined}>
+      <Fld label="Type of leave" htmlFor={`${id}-type`} hint={type ? (type.isPaid ? `${type.remaining} ${type.remaining === 1 ? "day" : "days"} left this year` : "Unpaid. Pay is reduced for these days.") : undefined}>
         <Select required id={`${id}-type`} value={typeId} onChange={(e) => setTypeId(Number(e.target.value))}>{types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
       </Fld>
       <div className="grid grid-cols-2 gap-3">

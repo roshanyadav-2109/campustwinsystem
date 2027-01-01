@@ -20,7 +20,7 @@ export async function addMedicine(input: { studentId: number | null; admissionNo
   }
   const { error } = await supabase.rpc("add_medicine" as never, { p_student: studentId, p_medicine: input.medicine, p_dose: input.dose, p_times: times, p_from: input.from, p_to: input.to,
     p_instructions: input.instructions || null, p_doctor: input.doctor || null, p_consent: input.consent } as never);
-  if (error) return { ok: false, error: clean(error, "Could not add the medicine.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't add the medicine.") };
   revalidatePath(PATH);
   return { ok: true, message: "Added to the school's dose list." };
 }
@@ -28,7 +28,7 @@ export async function addMedicine(input: { studentId: number | null; admissionNo
 export async function stopMedicine(id: number): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("stop_medicine" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: clean(error, "Could not stop it.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't stop it.") };
   revalidatePath(PATH);
   return { ok: true, message: "Stopped." };
 }
@@ -36,7 +36,7 @@ export async function stopMedicine(id: number): Promise<R> {
 export async function recordDose(medicineId: number, at: string, status: "given" | "refused" | "missed", note: string): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("record_dose" as never, { p_medicine: medicineId, p_at: at, p_status: status, p_note: note || null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not record the dose.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't record the dose.") };
   revalidatePath(PATH);
   return { ok: true, message: "Recorded; the family is told." };
 }

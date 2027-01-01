@@ -66,7 +66,7 @@ export async function beginHomeworkUpload(homeworkId: number, studentId: number 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("homework_file_begin" as never,
     { p_homework: homeworkId, p_student: studentId, p_name: name, p_mime: type, p_size: size } as never);
-  if (error || !data) return { ok: false, error: plain(error, "Could not start the upload. Please try again.") };
+  if (error || !data) return { ok: false, error: plain(error, "Couldn't start the upload. Please try again.") };
   const b = data as Begun;
   const admin = createAdminClient();
   const abandon = () => admin.rpc("homework_file_abandon" as never, { p_id: b.id } as never);
@@ -74,7 +74,7 @@ export async function beginHomeworkUpload(homeworkId: number, studentId: number 
   // the key a file has in CampusTwin storage, following the same tree as the folders
   const key = [await tenantPrefixForSchool(Number(b.school_id)), ...b.path.map((p) => keySegment(p.key) || "x"), `${crypto.randomUUID()}.${EXT[type] ?? "bin"}`].join("/");
   const { error: e2 } = await admin.rpc("homework_file_target" as never, { p_id: b.id, p_ref: key, p_folder: null } as never);
-  if (e2) { await abandon(); return { ok: false, error: "Could not start the upload. Please try again." }; }
+  if (e2) { await abandon(); return { ok: false, error: "Couldn't start the upload. Please try again." }; }
   try {
     return { ok: true, id: b.id, provider: "r2", uploadUrl: await presignPrivatePut(key, 3600, { maxBytes: size, type: type || undefined }) };
   } catch {
@@ -88,7 +88,7 @@ export async function confirmHomeworkUpload(id: number): Promise<Done> {
   const supabase = await createClient();
   const { data } = await supabase.rpc("homework_file_pending" as never, { p_id: id } as never);
   const row = ((data ?? []) as { provider: Provider; ref: string | null; school_id: number }[])[0];
-  if (!row) return { ok: false, error: "This upload has expired. Please try again." };
+  if (!row) return { ok: false, error: "This took too long. Please upload again." };
   const admin = createAdminClient();
   const abandon = () => admin.rpc("homework_file_abandon" as never, { p_id: id } as never);
   const { headPrivate, deletePrivate } = await import("@/lib/r2");
@@ -120,7 +120,7 @@ export async function removeHomeworkFile(id: number): Promise<Done> {
   const { data: before } = await createAdminClient().schema("acad" as never).from("homework_file" as never).select(STORED_COLUMNS).eq("id", id).maybeSingle();
   const supabase = await createClient();
   const { error } = await supabase.rpc("homework_file_remove" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: plain(error, "Could not remove the file.") };
+  if (error) return { ok: false, error: plain(error, "Couldn't remove the file.") };
   if (before) await deleteHomeworkFileObject(before as StoredFile);
   return { ok: true };
 }

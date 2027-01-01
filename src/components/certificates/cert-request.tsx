@@ -43,7 +43,7 @@ export function CertRequestForm({ kinds, students, parent }: { kinds: { key: str
           <Choices label="Certificate" name="kind" required options={kinds.map((k) => ({ value: k.key, label: k.label }))} value={kind} onChange={(v) => setKind(v[0])} />
         </Field>
       )}
-      <Field label="What it is for" htmlFor="ce-purpose">
+      <Field label="What do you need it for?" htmlFor="ce-purpose">
         <Textarea id="ce-purpose" name="purpose" rows={2} maxLength={300} placeholder="Bank loan, passport, scholarship" />
       </Field>
       <Field label="Copies" htmlFor="ce-copies"><Input id="ce-copies" name="copies" type="number" min={1} max={5} defaultValue={1} required className="w-24" /></Field>

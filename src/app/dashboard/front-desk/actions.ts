@@ -19,7 +19,7 @@ export async function addVisitor(input: { name: string; phone: string; purpose: 
   const supabase = await createClient();
   const { error } = await supabase.schema("ops").from("visitor" as never).insert({ name: t(input.name, 80), phone: savedPhone(t(input.phone, 20)), purpose: t(input.purpose, 120) || null,
     meeting: t(input.meeting, 80) || null, id_proof: t(input.idProof, 60) || null, vehicle: t(input.vehicle, 20) || null, badge_no: t(input.badge, 20) || null, created_by: s.staffId } as never);
-  if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
+  if (error) return { ok: false, error: "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath(PATH);
   return { ok: true, message: "Signed in." };
 }
@@ -41,7 +41,7 @@ export async function requestGatePass(input: { studentId: number; reason: string
   const supabase = await createClient();
   const { error } = await supabase.schema("ops").from("gate_pass" as never).insert({ student_id: input.studentId, reason: t(input.reason, 200), pickup_name: t(input.pickupName, 80),
     pickup_relation: t(input.relation, 40) || null, pickup_phone: savedPhone(t(input.phone, 20)), leave_at: `${input.leaveAt}:00+05:30` } as never);
-  if (error) return { ok: false, error: "Could not send the request." };
+  if (error) return { ok: false, error: "Couldn't send the request." };
   revalidatePath(PATH);
   return { ok: true, message: higherWords("Sent to the school office.", s.school.edition) };
 }
@@ -71,7 +71,7 @@ export async function addHealthVisit(input: { studentId: number; complaint: stri
   const supabase = await createClient();
   const { error } = await supabase.from("health_visit" as never).insert({ student_id: input.studentId, complaint: t(input.complaint, 200), action_taken: t(input.action, 300) || null,
     sent_home: input.sentHome, tell_parent: input.tellParent, recorded_by: s.staffId } as never);
-  if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
+  if (error) return { ok: false, error: "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   // sent home: a gate pass is raised and approved, so the gate knows the child may leave
   if (input.sentHome) {
     const { data: gp } = await supabase.schema("ops").from("gate_pass" as never).insert({ student_id: input.studentId, reason: `Sent home from the health room: ${t(input.complaint, 150)}`,
@@ -100,7 +100,7 @@ export async function findStudents(q: string): Promise<{ id: number; name: strin
 }
 
 // 0652: the pick-up list (a parent for their own child, or the office). The database checks who may.
-const pickupFail = "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).";
+const pickupFail = "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).";
 const known = (e: { message: string; code?: string } | null) => (e && e.code === "P0001" ? e.message : pickupFail);
 export async function savePickup(studentId: number, name: string, relation: string, phone: string): Promise<R> {
   if (name.trim().length < 2) return { ok: false, error: "Write the person's full name." };

@@ -46,7 +46,7 @@ export async function createAcademicYear(input: { name: string; startDate: strin
 export async function recommendPromotion(input: { fromYear: number; toYear: number; rows: { student_id: number; outcome: PromotionDecision["outcome"]; remark?: string }[] }) {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("recommend_promotion" as never, { p_from_year: input.fromYear, p_to_year: input.toYear, p_rows: input.rows } as never);
-  if (error) return { ok: false as const, error: error.code === "P0001" ? error.message : "Could not save the recommendations. Try again." };
+  if (error) return { ok: false as const, error: error.code === "P0001" ? error.message : "Couldn't save the recommendations. Try again." };
   revalidatePath("/dashboard/promotion");
   return { ok: true as const, count: Number(data ?? 0) };
 }
@@ -55,7 +55,7 @@ export async function recommendPromotion(input: { fromYear: number; toYear: numb
 export async function decidePromotion(ids: number[], approve: boolean, note?: string) {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("decide_promotion" as never, { p_ids: ids, p_approve: approve, p_note: note ?? null } as never);
-  if (error) return { ok: false as const, error: error.code === "P0001" ? error.message : "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
+  if (error) return { ok: false as const, error: error.code === "P0001" ? error.message : "Couldn't save. Try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard/promotion");
   return { ok: true as const, count: Number(data ?? 0) };
 }
@@ -65,7 +65,7 @@ export async function decidePromotion(ids: number[], approve: boolean, note?: st
 export async function startNewYear(input: { fromYear: number; toYear: number; force: boolean }) {
   const supabase = await createClient();
   const { error } = await supabase.rpc("year_switch_start" as never, { p_from: input.fromYear, p_to: input.toYear, p_force: !!input.force } as never);
-  if (error) return { ok: false as const, error: error.code === "P0001" ? error.message : "Could not start the new year. Try again; nothing was changed." };
+  if (error) return { ok: false as const, error: error.code === "P0001" ? error.message : "Couldn't start the new year. Try again; nothing was changed." };
   refreshReference(); // every page reads the current year from the shared reference copy
   revalidatePath("/dashboard", "layout");
   return { ok: true as const };
@@ -75,7 +75,7 @@ export async function startNewYear(input: { fromYear: number; toYear: number; fo
 export async function undoYearSwitch(input: { switchId: number; reason: string }) {
   const supabase = await createClient();
   const { error } = await supabase.rpc("year_switch_undo" as never, { p_switch: input.switchId, p_reason: input.reason.trim().slice(0, 300) } as never);
-  if (error) return { ok: false as const, error: error.code === "P0001" ? error.message : "Could not undo. Try again." };
+  if (error) return { ok: false as const, error: error.code === "P0001" ? error.message : "Couldn't undo. Try again." };
   refreshReference();
   revalidatePath("/dashboard", "layout");
   return { ok: true as const };
@@ -102,14 +102,14 @@ export async function savePromotionRule(input: { programmeId: number; yearNo: nu
   if ([min, max, clear].some((v) => v !== null && (!Number.isFinite(v) || v < 0))) return { ok: false, error: "Use numbers, or leave a box blank." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_promotion_rule" as never, { p_programme: input.programmeId, p_year_no: input.yearNo, p_min_credits: min, p_max_backlogs: max, p_must_clear_year: clear } as never);
-  if (error) return { ok: false, error: plainErr(error, "Could not save the rule.") };
+  if (error) return { ok: false, error: plainErr(error, "Couldn't save the rule.") };
   revalidatePath(PROM);
   return { ok: true, message: "Rule saved." };
 }
 export async function removePromotionRule(id: number): Promise<Res> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("remove_promotion_rule" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: plainErr(error, "Could not remove the rule.") };
+  if (error) return { ok: false, error: plainErr(error, "Couldn't remove the rule.") };
   revalidatePath(PROM);
   return { ok: true };
 }
@@ -119,7 +119,7 @@ export async function saveTimeLimit(programmeId: number, maxYears: string, warnM
   if ((years !== null && !Number.isFinite(years)) || !Number.isFinite(warn)) return { ok: false, error: "Use numbers." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_time_limit" as never, { p_programme: programmeId, p_max_years: years, p_warn_months: warn } as never);
-  if (error) return { ok: false, error: plainErr(error, "Could not save the time limit.") };
+  if (error) return { ok: false, error: plainErr(error, "Couldn't save the time limit.") };
   revalidatePath(PROM);
   return { ok: true, message: "Time limit saved." };
 }
@@ -127,27 +127,27 @@ export async function saveTimeLimit(programmeId: number, maxYears: string, warnM
 export async function proposePromotion(classId: number, fromYear: number, toYear: number): Promise<{ ok: true; runId: number } | { ok: false; error: string }> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("propose_promotion" as never, { p_class: classId, p_from_year: fromYear, p_to_year: toYear } as never);
-  if (error) return { ok: false, error: plainErr(error, "Could not propose outcomes.") };
+  if (error) return { ok: false, error: plainErr(error, "Couldn't propose outcomes.") };
   revalidatePath(PROM);
   return { ok: true, runId: Number(data) };
 }
 export async function loadRun(runId: number): Promise<{ ok: true; rows: RunRow[] } | { ok: false; error: string }> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("promotion_run_rows" as never, { p_run: runId } as never);
-  if (error) return { ok: false, error: plainErr(error, "Could not load the proposal.") };
+  if (error) return { ok: false, error: plainErr(error, "Couldn't load the proposal.") };
   return { ok: true, rows: (data ?? []) as unknown as RunRow[] };
 }
 export async function setRunOutcome(runId: number, studentIds: number[], outcome: Outcome, note: string): Promise<Res> {
   if (!studentIds.length) return { ok: false, error: "Tick the students first." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_promotion_outcome" as never, { p_run: runId, p_students: studentIds, p_outcome: outcome, p_note: note.trim() || null } as never);
-  if (error) return { ok: false, error: plainErr(error, "Could not change the outcome.") };
+  if (error) return { ok: false, error: plainErr(error, "Couldn't change the outcome.") };
   return { ok: true, message: "Changed." };
 }
 export async function confirmRun(runId: number, studentIds?: number[]): Promise<Res> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("confirm_promotion" as never, { p_run: runId, p_students: studentIds?.length ? studentIds : null } as never);
-  if (error) return { ok: false, error: plainErr(error, "Could not confirm.") };
+  if (error) return { ok: false, error: plainErr(error, "Couldn't confirm.") };
   refreshReference();
   revalidatePath(PROM);
   revalidatePath("/dashboard/students");
@@ -156,6 +156,6 @@ export async function confirmRun(runId: number, studentIds?: number[]): Promise<
 export async function recheckRun(runId: number): Promise<Res> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("recheck_promotion" as never, { p_run: runId } as never);
-  if (error) return { ok: false, error: plainErr(error, "Could not check again.") };
+  if (error) return { ok: false, error: plainErr(error, "Couldn't check again.") };
   return { ok: true, message: `${Number(data ?? 0)} provisional students checked again.` };
 }

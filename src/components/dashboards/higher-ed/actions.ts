@@ -10,6 +10,6 @@ export async function addMenteeNote(studentId: number, note: string): Promise<R>
   if (!text || text.length > 1000) return { ok: false, error: "Write a note of up to 1000 characters." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("add_mentee_note" as never, { p_student: studentId, p_note: text } as never);
-  if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Could not save the note." };
+  if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Couldn't save the note." };
   return { ok: true };
 }

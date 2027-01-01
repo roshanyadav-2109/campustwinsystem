@@ -16,7 +16,7 @@ export async function applyScholarship(input: { schemeId: number; studentId: num
   if (!isId(input.schemeId) || !isId(input.studentId)) return { ok: false, error: "Choose a scholarship." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("scholarship_apply" as never, { p_scheme: input.schemeId, p_student: input.studentId, p_statement: input.statement.trim().slice(0, 1000) || null, p_docs_note: input.docsNote.trim().slice(0, 500) || null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not send the application.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't send the application.") };
   revalidatePath(PATH);
   return { ok: true, message: "Applied. The office will look at it and the answer appears here." };
 }
@@ -26,7 +26,7 @@ export async function withdrawApplication(id: number): Promise<R> {
   if (!s || !isId(id)) return { ok: false, error: "Sign in again." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("scholarship_withdraw" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: clean(error, "Could not withdraw.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't withdraw.") };
   revalidatePath(PATH);
   return { ok: true, message: "Withdrawn." };
 }
@@ -40,7 +40,7 @@ export async function reportPortalId(input: { windowId: number; studentId: numbe
   if (!/^[A-Z0-9/_-]{4,60}$/.test(id)) return { ok: false, error: "Enter the application id as the portal shows it." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("scholarship_portal_report" as never, { p_window: input.windowId, p_student: input.studentId, p_app_id: id } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save the application id.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save the application id.") };
   revalidatePath(PATH);
   return { ok: true, message: "Saved. The scholarship office will verify it on the portal." };
 }

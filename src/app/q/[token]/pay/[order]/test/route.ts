@@ -15,6 +15,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     const r = await B.onlineComplete(order, `test_${order}`, Number(o.amount));
     return back(r.error ? "e=" + encodeURIComponent(r.error) : "m=paid");
   }
-  await B.onlineFail(order, "Cancelled on the test gateway");
+  await B.onlineFail(order, "Payment cancelled");
   return back("m=cancelled");
 }

@@ -9,7 +9,7 @@ type R = { ok: true; message?: string } | { ok: false; error: string };
 const PATH = "/dashboard/course-feedback";
 const isId = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n > 0;
 const clean = (e: { message?: string; code?: string } | null) =>
-  e?.message && e.code === "P0001" && e.message.length < 300 ? e.message : "Could not do that just now. Try again in a little while.";
+  e?.message && e.code === "P0001" && e.message.length < 300 ? e.message : "Couldn't do that just now. Try again in a little while.";
 
 async function rpc(fn: string, args: Record<string, unknown>, ok: string | ((d: unknown) => string)): Promise<R> {
   const s = await getSession();

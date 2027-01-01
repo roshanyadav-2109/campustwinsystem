@@ -45,7 +45,7 @@ export async function savePortfolioItem(input: ItemInput): Promise<{ ok: true; i
     p_started_on: input.startedOn || null, p_ended_on: input.endedOn || null, p_description: input.description || null, p_link_url: input.linkUrl || null,
     p_file_key: input.fileKey, p_file_name: input.fileName, p_visibility: input.visibility,
   } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save the item.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save the item.") };
   if (oldKey && oldKey !== input.fileKey) { const { deletePrivate } = await import("@/lib/r2"); await deletePrivate(oldKey); }
   revalidatePath("/dashboard/portfolio");
   return { ok: true, id: Number(data) };
@@ -54,7 +54,7 @@ export async function savePortfolioItem(input: ItemInput): Promise<{ ok: true; i
 export async function deletePortfolioItem(id: number): Promise<Done> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("delete_portfolio_item" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: clean(error, "Could not remove the item.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't remove the item.") };
   if (data) { const { deletePrivate } = await import("@/lib/r2"); await deletePrivate(String(data)); }
   revalidatePath("/dashboard/portfolio");
   return { ok: true, message: "Removed." };
@@ -63,7 +63,7 @@ export async function deletePortfolioItem(id: number): Promise<Done> {
 export async function setVisibility(ids: number[], visibility: "private" | "institution" | "shared"): Promise<Done> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_portfolio_visibility" as never, { p_ids: ids, p_visibility: visibility } as never);
-  if (error) return { ok: false, error: clean(error, "Could not change who sees it.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't change who sees it.") };
   revalidatePath("/dashboard/portfolio");
   return { ok: true };
 }
@@ -71,7 +71,7 @@ export async function setVisibility(ids: number[], visibility: "private" | "inst
 export async function verifyItem(id: number, verified: boolean, note: string): Promise<Done> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("verify_portfolio_item" as never, { p_id: id, p_verified: verified, p_note: note || null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not record the verification.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't record the verification.") };
   revalidatePath("/dashboard/portfolio");
   return { ok: true, message: verified ? "Verified." : "Verification removed." };
 }
@@ -79,7 +79,7 @@ export async function verifyItem(id: number, verified: boolean, note: string): P
 export async function createShare(studentId: number, days: number, label: string): Promise<{ ok: true; token: string } | Err> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_portfolio_share" as never, { p_student: studentId, p_days: days, p_label: label || null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not make the link.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't make the link.") };
   revalidatePath("/dashboard/portfolio");
   return { ok: true, token: String(data) };
 }
@@ -87,7 +87,7 @@ export async function createShare(studentId: number, days: number, label: string
 export async function revokeShare(id: number): Promise<Done> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("revoke_portfolio_share" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: clean(error, "Could not withdraw the link.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't withdraw the link.") };
   revalidatePath("/dashboard/portfolio");
   return { ok: true, message: "Link withdrawn." };
 }

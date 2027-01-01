@@ -12,7 +12,7 @@ export async function grantSupport(officerId: number, hours: number, canWrite: b
   if (![2, 24, 168].includes(hours)) return { ok: false, error: "Choose 2 hours, 24 hours or 7 days." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("support_grant_access" as never, { p_officer: officerId, p_hours: hours, p_write: canWrite } as never);
-  if (error) return { ok: false, error: plain(error, "Could not give access. Please try again.") };
+  if (error) return { ok: false, error: plain(error, "Couldn't give access. Please try again.") };
   revalidatePath(PATH);
   return { ok: true, message: `CampusTwin support can now ${canWrite ? "see and change" : "see"} your institution's data for ${hours === 168 ? "7 days" : `${hours} hours`}.` };
 }
@@ -20,7 +20,7 @@ export async function grantSupport(officerId: number, hours: number, canWrite: b
 export async function revokeSupport(grantId: number): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("support_revoke" as never, { p_grant: grantId } as never);
-  if (error) return { ok: false, error: plain(error, "Could not end access. Please try again.") };
+  if (error) return { ok: false, error: plain(error, "Couldn't end access. Please try again.") };
   revalidatePath(PATH);
   return { ok: true, message: "Support access ended." };
 }

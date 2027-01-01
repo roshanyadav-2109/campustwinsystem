@@ -1,13 +1,13 @@
 /* Phones and tablets, as the computer pages (owner, 31 Dec 2026): all white, no grey, no line one sees; a block is lifted by a soft
    shadow. Buttons and names as phone apps have them: the page's name at the top, its buttons a full row, big enough to press. */
 @media screen and (max-width: 1023px) {
-  :root:root:root:root .ct main { --k-th: #fff; --k-hair: #e9ecf1; --k-tint: #f3f7ff; --k-lift: 0 0 1px rgb(23 24 27 / .2), 0 2px 12px rgb(23 24 27 / .07); }
+  :root:root:root:root .ct main { --k-th: #fff; --k-hair: #e9ecf1; --k-tint: #f3f7ff; --k-lift: 0 0 0 1px rgb(0 0 0 / .07); }
   :root:root:root:root:root .ct main .home { --in: #fff; }
 
   /* ---------- the page's name, and its buttons */
   .ph-title { display: flex; width: fit-content; max-width: 100%; align-items: center; gap: 6px; min-height: 40px; margin: -8px 0 12px -5px; color: #17181b; }
   p.ph-title { margin-left: 0; }
-  .ph-title b { min-width: 0; font-size: 22px; font-weight: 600; line-height: 28px; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  .ph-title b { min-width: 0; font-size: 22px; font-weight: 500; line-height: 28px; letter-spacing: -.02em; overflow-wrap: anywhere; }
   .ph-title svg { flex: none; }
   :root:root:root:root:root .ct main .kc-head:not(.kc-head-none) { min-height: 0; margin-bottom: 14px; }
   :root:root:root:root:root .ct main .kc-head-end { width: 100%; margin: 0; }
@@ -23,14 +23,14 @@
   /* ---------- the blocks */
   :root:root:root:root:root .ct main :is(.kc-card, .ct-card:not(.ct-card-bare), .kc-sec, .kc-facts > div, .kc-ins > *, .ct-rs > section, .ct-form > section, .st-top, .st-family li, .ct-care > li, .ct-white, .test-card, .live-card),
   :root:root:root:root:root .ct main .bg-panel:not(.kc-card *, .ct-card *, .kc-sec *, .kc-ins *, .ph-sec *, .kc-panel *, .kc-dialog *, table *, [aria-pressed="true"]) {
-    border: 0; border-radius: 14px; background: #fff; box-shadow: var(--k-lift); }
+    border: 0; border-radius: 8px; background: #fff; box-shadow: var(--k-lift); }
   :root:root:root:root:root .ct main :is(.kc-card, .ct-card:not(.ct-card-bare), .kc-sec, .kc-facts > div, .kc-ins > *) { --k-in: #fff; --k-in2: var(--k-tint); --k-rd: #fff; --k-lab: #fff; --color-panel: #fff; --ct-paper: #fff; --ct-sunk: #fff; }
   :root:root:root:root:root .ct main :is(.kc-card, .ct-card, .kc-sec, .kc-panel, .kc-dialog) :is(.kc-card, .ct-card:not(.ct-card-bare), .kc-sec) { border: 1px solid var(--k-hair); box-shadow: none; }
   :root:root:root:root:root:root .ct main :is(.ct-classcards, .care-plans table) { background: none; padding-inline: 0; }
-  :root:root:root:root .ct main .ct-chips > span:not(.is-now) { background: #eaf2ff; }
+  :root:root:root:root .ct main .ct-chips > span:not(.is-now) { background: #e4f2ff; }
 
   /* ---------- lists */
-  :root:root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr:not([data-tt-off]) { border-radius: 14px; background: #fff; box-shadow: var(--k-lift); }
+  :root:root:root:root:root:root:root .ct main table[data-phone="stack"] > * > tr:not([data-tt-off]) { border-radius: 8px; background: #fff; box-shadow: var(--k-lift); }
   :root:root:root:root:root:root .ct main table:not(.print-area *, [data-phone="stack"]) > thead > tr > th { background: #fff; box-shadow: inset 0 -1px 0 var(--k-hair); }
   :root:root:root:root:root:root .ct main table:not(.print-area *, .kc-tt, [data-phone="stack"]) > tbody > tr:not([aria-selected="true"]) > * { background: #fff; }
   :root:root:root:root .ct main :is(.kc-rd, .kc-go a, .kc-go button) { background: #eef5ff; }
@@ -42,7 +42,7 @@
   :root:root:root:root:root:root .ct main .ct-filterbar > :is(:last-child:nth-child(odd), .ml-auto, form, .kc-clear, :has(form[role="search"])) { grid-column: 1 / -1; width: 100%; margin: 0; }
   :root:root:root:root:root:root:root .ct main .ct-filterbar .ct-filter { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; width: 100%; min-height: 54px; padding: 7px 12px; border-radius: 10px; font-size: 15px; line-height: 20px; }
   :root:root:root:root:root:root:root .ct main .ct-filterbar .ct-filter > .ct-filter-k { grid-column: 1; font-size: 13px; line-height: 17px; }
-  :root:root:root:root:root:root:root .ct main .ct-filterbar .ct-filter > :is(span:not(.ct-filter-k)) { grid-column: 1; font-weight: 500; }
+  :root:root:root:root:root:root:root .ct main .ct-filterbar .ct-filter > :is(span:not(.ct-filter-k)) { grid-column: 1; font-weight: 400; }
   :root:root:root:root:root:root:root .ct main .ct-filterbar .ct-filter > svg { grid-column: 2; grid-row: 1 / span 2; }
   /* what acts on the whole list: one row of equal buttons */
   :root:root:root:root:root .ct main .ph-all { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; }
@@ -57,8 +57,8 @@
   :root:root:root:root:root .ct main .kc-ins > [data-wide] { display: none; }
   :root:root:root:root:root .ct main .kc-ins > [data-wide] + * { grid-column: 1 / -1; }
   :root:root:root:root:root .ct main .kc-ins h2 { font-size: 15px; line-height: 21px; }
-  :root:root:root:root:root .ct main .kc-ins > :has(.ct-chart) h2 { font-size: 17px; font-weight: 600; line-height: 24px; }
-  :root:root:root:root:root .ct main .kc-ins-f:not(.is-word) > b { font-weight: 600; }
+  :root:root:root:root:root .ct main .kc-ins > :has(.ct-chart) h2 { font-size: 17px; font-weight: 500; line-height: 24px; }
+  :root:root:root:root:root .ct main .kc-ins-f:not(.is-word) > b { font-weight: 500; }
   :root:root:root:root:root .ct main .kc-ins-b:has(> .ct-chart .ct-plot) { padding-top: 20px; }
   :root:root:root:root:root .ct main .kc-ins-b .ct-plot { min-height: 150px !important; }
   :root:root:root:root:root .ct main .ct-bl-row { min-height: 34px; }
@@ -66,7 +66,7 @@
   /* ---------- the month of attendance */
   :root:root:root:root:root .ct main .kc-sec.ct-att { margin-bottom: 16px; padding: 18px 12px 20px; }
   :root:root:root:root:root .ct main .ct-att-top { justify-content: space-between; margin-bottom: 10px; }
-  :root:root:root:root:root .ct main .ct-att-top > h2 { min-width: 0; font-size: 17px; font-weight: 600; }
+  :root:root:root:root:root .ct main .ct-att-top > h2 { min-width: 0; font-size: 17px; font-weight: 500; }
   :root:root:root:root:root .ct main .ct-month { row-gap: 6px; }
   :root:root:root:root:root .ct main .ct-month > small { font-size: 13px; }
   :root:root:root:root:root .ct main .ct-month b { width: 40px; height: 40px; font-size: 15px; }
@@ -74,11 +74,11 @@
 
   /* ---------- a list drawn for phones: name, line, chips and its button */
   .ph-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-  .ph-list li > :is(a, button:not(.ph-in)) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 14px; width: 100%; padding: 16px; border-radius: 14px; background: #fff; box-shadow: var(--k-lift); text-align: left; }
-  .ph-list b { display: block; font-size: 17px; font-weight: 600; line-height: 23px; letter-spacing: -.012em; }
+  .ph-list li > :is(a, button:not(.ph-in)) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 14px; width: 100%; padding: 16px; border-radius: 8px; background: #fff; box-shadow: var(--k-lift); text-align: left; }
+  .ph-list b { display: block; font-size: 17px; font-weight: 400; line-height: 23px; letter-spacing: -.012em; }
   .ph-list small { display: block; margin-top: 2px; font-size: 14px; line-height: 20px; color: #4a4f57; }
   .ph-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
-  .ph-chips > span { padding: 3px 10px; border-radius: 6px; background: #eaf2ff; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
+  .ph-chips > span { padding: 3px 10px; border-radius: 6px; background: #e4f2ff; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; }
   .ph-chips > [data-tone="good"] { background: #dcf5e4; color: #0b5c2b; }
   .ph-chips > [data-tone="bad"] { background: #ffe5e3; color: #b30000; }
   .ph-list :is(a, button):active .ph-btn { transform: scale(.96); }
@@ -93,14 +93,14 @@
   :root:root:root:root:root:root .ct main .ph-reg .gap-3 { gap: 8px; }
   :root:root:root:root:root:root .ct main .ph-reg .ct-seg > button { height: 40px; padding: 0 10px; font-size: 14px; }
 
-  :root:root:root:root:root .ct main .ph-btn { flex: none; justify-content: center; min-width: 82px; height: 38px; padding: 0 14px; border-radius: 8px; font-size: 14px; font-weight: 600; }
+  :root:root:root:root:root .ct main .ph-btn { flex: none; justify-content: center; min-width: 82px; height: 38px; padding: 0 14px; border-radius: 8px; font-size: 14px; font-weight: 500; }
 
   /* ---------- the class list: three figures in a row, then the names */
   :root:root:root:root:root .ct main .ct-rs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 14px; }
   :root:root:root:root:root .ct main .ct-rs > section { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-height: 0; padding: 14px 12px; }
   :root:root:root:root:root .ct main .ct-rs > section > :not(h2, .ct-rs-big) { display: none; }
   :root:root:root:root:root .ct main .ct-rs h2 { font-size: 14px; line-height: 19px; }
-  :root:root:root:root:root .ct main .ct-rs .ct-rs-big { margin: 0; font-size: 26px; font-weight: 600; line-height: 32px; }
+  :root:root:root:root:root .ct main .ct-rs .ct-rs-big { margin: 0; font-size: 26px; font-weight: 500; line-height: 32px; }
   :root:root:root:root:root .ct main .ct-rs .ct-rs-big[data-word] { font-size: 16px; }
 
   /* the button of a panel from below: the full width of the panel, in reach of the thumb */
@@ -108,7 +108,7 @@
   :root:root:root:root:root .ct main .kc-panel > footer :is(.kc-btn, .ct-btn) { flex: 1 1 0; justify-content: center; min-width: max-content; height: 50px; font-size: 16px; }
 
   /* ---------- titles, fields and buttons of a form, big enough for a thumb */
-  :root:root:root:root:root .ct main :is(.kc-ch-t, .ct-card-head h2, .ct-h2, .t-h2, .t-h3) { font-size: 17px; font-weight: 600; line-height: 24px; }
+  :root:root:root:root:root .ct main :is(.kc-ch-t, .ct-card-head h2, .ct-h2, .t-h2, .t-h3) { font-size: 17px; font-weight: 500; line-height: 24px; }
   :root:root:root:root:root .ct main .kc-label { font-size: 14px; line-height: 20px; }
   :root:root:root:root:root .ct main :is(.kc-in, .ct-input, .ct-select):not(textarea, td *, .ct-filterbar *) { height: 48px; border-radius: 10px; font-size: 16px; }
   :root:root:root:root:root .ct main textarea.kc-in { min-height: 96px; padding: 11px 12px; border-radius: 10px; font-size: 16px; line-height: 23px; }
@@ -120,12 +120,12 @@
   :root:root:root:root:root .ct main .ph-tabs > a:not(.bg-ink-900) { background: #fff; box-shadow: inset 0 0 0 1px #dfe3ea; }
 
   /* a list block with a face, or with its own button or tick under it */
-  .ph-list .ph-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 14px; width: 100%; padding: 16px; border-radius: 14px; background: #fff; box-shadow: var(--k-lift); text-align: left; }
+  .ph-list .ph-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 14px; width: 100%; padding: 16px; border-radius: 8px; background: #fff; box-shadow: var(--k-lift); text-align: left; }
   .ph-list .ph-in > span:first-child:last-child { grid-column: 1 / -1; }
   .ph-list .ph-who { display: flex; min-width: 0; align-items: center; gap: 12px; }
   .ph-list .ph-who > :first-child { flex: none; }
   .ph-list .ph-who > span:last-child { min-width: 0; }
-  .ph-list > .is-more { border-radius: 14px; background: #fff; box-shadow: var(--k-lift); }
+  .ph-list > .is-more { border-radius: 8px; background: #fff; box-shadow: var(--k-lift); }
   .ph-list > .is-more > .ph-in { box-shadow: none; }
   .ph-list .ph-under { padding: 0 16px 16px; }
   :root:root:root:root:root .ct main .ph-list .ph-under > :is(.kc-btn, .ct-btn) { display: flex; width: 100%; justify-content: center; height: 44px; padding: 0 14px; font-size: 15px; }
@@ -135,11 +135,11 @@
   :root:root:root:root:root .ct main .kc-head-end:has(> :nth-child(3):last-child) > :is(.kc-btn, .ct-btn) { justify-content: center; height: 44px; font-size: 15px; }
   :root:root:root:root:root .ct main .kc-head-end:has(> :nth-child(3):last-child) > :last-child { grid-column: 1 / -1; }
   /* facts fill the block from side to side, and a bar takes the whole width under its name */
-  :root:root:root:root:root:root:root .ct main .ct-card .kc-ft > tbody > tr > td { padding-right: 0; text-align: right; font-weight: 600; }
+  :root:root:root:root:root:root:root .ct main .ct-card .kc-ft > tbody > tr > td { padding-right: 0; text-align: right; font-weight: 400; }
   :root:root:root:root:root .ct main .ct-bl-row { grid-template-columns: minmax(0, 1fr) auto !important; gap: 6px 12px; padding-block: 6px; }
   :root:root:root:root:root .ct main .ct-bl-label { white-space: normal; }
   :root:root:root:root:root .ct main .ct-bl-track { order: 3; grid-column: 1 / -1; }
-  :root:root:root:root:root .ct main .ct-figblock > b, :root:root:root:root:root .ct main .ct-figblock b { font-weight: 600; }
+  :root:root:root:root:root .ct main .ct-figblock > b, :root:root:root:root:root .ct main .ct-figblock b { font-weight: 500; }
   /* figures stand two and two; one that has no neighbour takes the whole row */
   :root:root:root:root:root .ct main .kc-ins { display: flex; flex-wrap: wrap; }
   :root:root:root:root:root .ct main .kc-ins > * { flex: 1 1 calc(50% - 6px); min-width: 0; }
@@ -158,7 +158,7 @@
   :root:root:root:root:root .ct main .kc-ins > * { flex-basis: calc(50% - 10px); }
   :root:root:root:root:root:root .ct main .kc-ins > * { padding-block: 0; }
   :root:root:root:root:root .ct main .kc-sec.ct-att { padding-block: 6px 12px; }
-  :root:root:root:root:root .ct main :is(.kc-ch-t, .ct-card-head h2, .ct-h2, .t-h2, .t-h3, .kc-ins > :has(.ct-chart, .ct-bl-row) h2) { font-size: 18px; font-weight: 600; line-height: 25px; }
+  :root:root:root:root:root .ct main :is(.kc-ch-t, .ct-card-head h2, .ct-h2, .t-h2, .t-h3, .kc-ins > :has(.ct-chart, .ct-bl-row) h2) { font-size: 18px; font-weight: 500; line-height: 25px; }
   .ph-list { gap: 0; }
   .ph-list li > :is(a, button:not(.ph-in)), .ph-list .ph-in { gap: 4px 14px; padding: 14px 0; border-radius: 0; background: none; box-shadow: none; }
   .ph-list > .is-more { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; border-radius: 0; background: none; box-shadow: none; }
@@ -167,24 +167,24 @@
   .ph-list .ph-btn { grid-column: 2; grid-row: 1 / span 2; }
   .ph-list .ph-chips { grid-column: 1; gap: 2px 14px; }
   .ph-list .ph-chips > span { padding: 0; border-radius: 0; background: none; color: #4a4f57; }
-  .ph-list .ph-chips > [data-tone="good"] { background: none; color: #0d6a30; font-weight: 500; }
-  .ph-list .ph-chips > [data-tone="bad"] { background: none; color: #d90000; font-weight: 500; }
+  .ph-list .ph-chips > [data-tone="good"] { background: none; color: #0d6a30; font-weight: 400; }
+  .ph-list .ph-chips > [data-tone="bad"] { background: none; color: #d90000; font-weight: 400; }
   /* what a phone does without: counts the list itself shows (hidden where they stand), and the emoji of a notice that is not open */
   .ct main :is(.reactable-n, .react-pop) { display: none !important; }
   :root:root:root:root:root:root:root:root .ct main ul > li.bg-panel, :root:root:root:root:root:root:root:root .ct main ul > li > button.bg-panel { padding-inline: 0; }
   :root:root:root:root:root .ct main .kc-ins-f + .kc-ins-b > p { font-size: 14px; }
 
   /* the summary at the top is the one block of a page (owner, 31 Dec 2026: "make sure summary one is sectioned"): its figures stand together inside it */
-  :root:root:root:root:root:root:root:root:root .ct main :is(.ct-rs, .kc-ins, .kc-facts):not(.ct-rs *, .kc-ins *, .kc-sec *, .kc-card *, .ct-card *, .ph-fold *, .kc-panel *, .kc-dialog *):has(> *) { margin-bottom: 24px; padding: 18px 16px; border-radius: 12px; background: #fff; box-shadow: 0 0 1px rgb(23 24 27 / .22), 0 4px 18px rgb(23 24 27 / .09); }
+  :root:root:root:root:root:root:root:root:root .ct main :is(.ct-rs, .kc-ins, .kc-facts):not(.ct-rs *, .kc-ins *, .kc-sec *, .kc-card *, .ct-card *, .ph-fold *, .kc-panel *, .kc-dialog *):has(> *) { margin-bottom: 24px; padding: 18px 16px; border-radius: 8px; background: #fff; box-shadow: var(--k-lift); }
   :root:root:root:root:root:root .ct main .ct-rs { gap: 16px; }
   :root:root:root:root:root:root:root:root:root .ct main .ct-rs > section { padding: 0; }
   :root:root:root:root:root:root .ct main .ct-rs .ct-rs-big { font-size: 30px; line-height: 36px; }
   :root:root:root:root:root:root .ct main .ct-rs .ct-rs-big[data-word] { font-size: 17px; line-height: 36px; }
   :root:root:root:root:root:root .ct main .kc-facts { gap: 16px; }
   :root:root:root:root:root:root:root:root:root .ct main .kc-facts > div { min-height: 0; padding: 0; }
-  :root:root:root:root:root:root:root:root:root .ct main .kc-facts :is(dd, dd *) { font-size: 16px; font-weight: 600; line-height: 23px; }
+  :root:root:root:root:root:root:root:root:root .ct main .kc-facts :is(dd, dd *) { font-size: 16px; font-weight: 400; line-height: 23px; }
   /* a row: its day as a small calendar leaf, its name, one line; a button only where there is something to do */
-  .ph-list .ph-day { display: grid; align-content: center; width: 46px; height: 48px; border-radius: 12px; background: #eaf2ff; color: #0b3f9e; font-size: 12px; font-weight: 500; line-height: 15px; text-align: center; }
+  .ph-list .ph-day { display: grid; align-content: center; width: 46px; height: 48px; border-radius: 12px; background: #e4f2ff; color: #0b3f9e; font-size: 12px; font-weight: 400; line-height: 15px; text-align: center; }
   .ph-list .ph-day b { font-size: 18px; line-height: 21px; letter-spacing: -.02em; }
   .ph-list .ph-go { grid-column: 2; grid-row: 1 / span 2; color: #6b7078; }
   .ph-list .ph-who { gap: 14px; }
@@ -205,13 +205,13 @@
   :root:root:root:root:root:root:root:root .ct main .ct-filter:hover { background-color: #e8eaed; }
   .ph-list .ph-chips { margin-top: 2px; }
   /* a row's own end: its result as a coloured pill, or its hour (owner, 1 Jan 2027: read the list down one edge) */
-  .ph-subject { display: grid; flex: none; place-items: center; border-radius: 50%; color: #fff; font-style: normal; font-weight: 700; letter-spacing: -.02em; }
-  .ph-mark { flex: none; min-width: 62px; padding: 5px 10px; border-radius: 8px; background: #eaf2ff; color: #0b3f9e; font-size: 15px; font-weight: 600; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+  .ph-subject { display: grid; flex: none; place-items: center; border-radius: 50%; color: #fff; font-style: normal; font-weight: 500; letter-spacing: -.02em; }
+  .ph-mark { flex: none; min-width: 62px; padding: 5px 10px; border-radius: 8px; background: #e4f2ff; color: #0b3f9e; font-size: 15px; font-weight: 400; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
   .ph-mark[data-tone="good"] { background: #ddf5e5; color: #0b5c2b; }
   .ph-mark[data-tone="bad"] { background: #ffe5e3; color: #b30000; }
   .ph-list .ph-mark { grid-column: 2; grid-row: 1 / span 2; }
   /* the summary of a page whose figures stand in a card: the one white block, its facts two and two */
-  :root:root:root:root:root:root:root:root:root .ct main .ct-card.ph-sum { padding: 18px 16px; border-radius: 12px; background: #fff; box-shadow: 0 0 1px rgb(23 24 27 / .22), 0 4px 18px rgb(23 24 27 / .09); }
+  :root:root:root:root:root:root:root:root:root .ct main .ct-card.ph-sum { padding: 18px 16px; border-radius: 8px; background: #fff; box-shadow: var(--k-lift); }
   :root:root:root:root:root:root:root .ct main .ph-sum .ct-card-head h2 { font-size: 15px; font-weight: 500; line-height: 20px; }
   :root:root:root:root:root:root:root:root:root .ct main .ct-card.ph-sum > * { margin: 0; padding: 0; }
   :root:root:root:root:root:root .ct main .ph-sum .ct-card-head { min-height: 0; }
@@ -221,7 +221,10 @@
   :root:root:root:root:root:root:root:root .ct main .ph-sum .kc-ft > tbody > tr { display: flex; flex-direction: column; }
   :root:root:root:root:root:root:root:root .ct main .ph-sum .kc-ft > tbody > tr > * { height: auto; padding: 0; border: 0; text-align: left; }
   :root:root:root:root:root:root:root:root .ct main .ph-sum .kc-ft td { font-size: 17px; line-height: 24px; }
-  .ph-at { flex: none; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .ph-list .ph-chips > [data-tone="soon"] { background: none; color: #b25000; font-weight: 500; }
+  .ph-list .ph-by { display: block; margin-top: 5px; font-size: 14px; line-height: 20px; color: #4a4f57; }
+  .ph-list .ph-by :has(> img, > svg) { gap: 7px; }
+  .ph-list .ph-when { display: grid; justify-items: end; gap: 5px; text-align: right; }
+  .ph-at { flex: none; font-size: 15px; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .ph-list .ph-chips > [data-tone="soon"] { background: none; color: #b25000; font-weight: 400; }
   :root:root:root:root:root:root:root:root .ct main .ph-days > button[aria-pressed="true"] { background: #0f62fe; color: #fff; }
 }

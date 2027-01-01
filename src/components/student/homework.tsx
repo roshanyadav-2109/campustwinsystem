@@ -65,7 +65,7 @@ export function StudentHomework({ title, higherEd, parent, studentId, family, no
     <div className="ph-work-first">
       <PageHeader title={title} />
       {family.length > 1 && <FilterBar label="Child"><Filter label="Student" items={family.map((k) => ({ href: `/dashboard/homework?child=${k.id}`, label: k.name, active: k.id === studentId }))} /></FilterBar>}
-      {noClass ? <Line>{higherEd ? "No class section this year yet." : "No class this year yet."}</Line> : (
+      {noClass ? <Line>{higherEd ? "Not added to a section yet" : "Not added to a class yet"}</Line> : (
         <>
           {items.length > 0 && (
             <InsightRow className="max-lg:hidden!">
@@ -136,10 +136,10 @@ function Work({ item, one, parent, higherEd, studentId, policy, status, act, onF
     const files = [...(list ?? [])];
     if (input.current) input.current.value = "";
     if (!files.length || !policy) return;
-    const no = mine + files.length > policy.max_files ? `You can attach up to ${policy.max_files} files here.` : files.map((f) => fileProblem(f, policy)).find(Boolean);
+    const no = mine + files.length > policy.max_files ? `You can add up to ${policy.max_files} files.` : files.map((f) => fileProblem(f, policy)).find(Boolean);
     if (no) { setFileBad(no); return; }
     setFileBad(null); setSending({ name: files[0].name, f: 0 });
-    const problem = await uploadFiles(item.id, studentId, files, (name, f) => setSending({ name, f })).catch(() => "The upload failed. Try again.");
+    const problem = await uploadFiles(item.id, studentId, files, (name, f) => setSending({ name, f })).catch(() => "Upload failed. Please try again.");
     setSending(null);
     if (problem) setFileBad(problem);
     router.refresh();
@@ -169,12 +169,12 @@ function Work({ item, one, parent, higherEd, studentId, policy, status, act, onF
           <StateButton state={act.pending ? "working" : act.problem ? "failed" : "ready"} ready={sub ? "Save changes" : words.ready} working={sub ? "Saving" : "Sending"} done={words.done} disabled={!!sending} onClick={() => send()} />
           {sub && <Button variant="subtle" disabled={act.pending} onClick={() => { setEdit(false); setNote(sub.note ?? ""); setLink(sub.link_url ?? ""); setBad(null); setFileBad(null); }}>Cancel</Button>}
         </div>
-      ) : <Button variant="subtle" onClick={() => setEdit(true)}>Change what was sent</Button>}>
+      ) : <Button variant="subtle" onClick={() => setEdit(true)}>Edit submission</Button>}>
         <FactsTable facts={[["Subject", item.subject], ["Due", day(item.dueDate)], [higherEd ? "Faculty" : "Teacher", item.teacher && <StaffName key="t" id={item.teacherId} name={item.teacher} />], ["Status", status], ["Submitted on", sub && `${day(sub.submitted_at)}${sub.is_late ? ", late" : ""}`],
           [checked ? "Marks" : "Maximum marks", checked ? sub!.marks != null && <b>{num(sub!.marks)}{item.maxMarks != null && ` of ${num(item.maxMarks)}`}</b> : num(item.maxMarks)], ["Remark", checked && sub!.remark && <span className="whitespace-pre-line">{sub!.remark}</span>],
           ["Worksheet", safe(item.linkUrl) && <Out href={safe(item.linkUrl)!}>Open worksheet</Out>]]} />
         {item.instructions && <p className="mt-6 whitespace-pre-line break-words">{item.instructions}</p>}
-        {item.teacherFiles.length > 0 && <div className="mt-5">{fileRows(item.teacherFiles, `Files with this ${one}`)}</div>}
+        {item.teacherFiles.length > 0 && <div className="mt-5">{fileRows(item.teacherFiles, `Attached files`)}</div>}
 
         {(writing || sub?.note || safe(sub?.link_url) || item.myFiles.length > 0) && <h3 className="mb-3 mt-8 text-[16px] font-semibold">{parent ? "The student's work" : "Your work"}</h3>}
         <div className="space-y-5">
@@ -189,9 +189,9 @@ function Work({ item, one, parent, higherEd, studentId, policy, status, act, onF
                   {fileBad && <p role="alert" className="kc-warn mt-3"><Icon name="warning-circle" size={18} />Not attached. {fileBad}</p>}
                 </div>
               )}
-              <Field label="Note for the teacher" htmlFor="hw-note"><Textarea id="hw-note" rows={2} value={note} maxLength={NOTE_MAX} onChange={(e) => setNote(e.target.value)} /></Field>
-              <Field label="Link to the work" hint="Starts with https://" htmlFor="hw-link"><Input id="hw-link" type="url" inputMode="url" value={link} maxLength={LINK_MAX} onChange={(e) => setLink(e.target.value)} /></Field>
-              {!sub && item.overdue && <Line bad>The last day has passed. It will count as late.</Line>}
+              <Field label="Add a note for your teacher" htmlFor="hw-note"><Textarea id="hw-note" rows={2} value={note} maxLength={NOTE_MAX} onChange={(e) => setNote(e.target.value)} /></Field>
+              <Field label="Add a link" hint="e.g. https://docs.google.com/..." htmlFor="hw-link"><Input id="hw-link" type="url" inputMode="url" value={link} maxLength={LINK_MAX} onChange={(e) => setLink(e.target.value)} /></Field>
+              {!sub && item.overdue && <Line bad>The due date is over. This will be marked late.</Line>}
             </>
           ) : (
             <>
@@ -202,7 +202,7 @@ function Work({ item, one, parent, higherEd, studentId, policy, status, act, onF
         </div>
         {problem && <p role="alert" className="kc-warn mt-5"><Icon name="warning-circle" size={18} />{problem}</p>}
       </SidePanel>
-      <ConfirmDialog open={without} title="Your file was not attached" confirm={`${words.ready} without it`} keep="Go back" onClose={() => setWithout(false)} onConfirm={() => { setWithout(false); send(true); }}>{fileBad}</ConfirmDialog>
+      <ConfirmDialog open={without} title="Couldn't attach your file" confirm={`${words.ready} without it`} keep="Go back" onClose={() => setWithout(false)} onConfirm={() => { setWithout(false); send(true); }}>{fileBad}</ConfirmDialog>
       <ConfirmDialog open={!!off} title={`Remove ${off?.name ?? ""}?`} confirm="Remove" onClose={() => setOff(null)} onConfirm={() => { const f = off!; setOff(null); act.run(() => deleteHomeworkFile(f.id), undefined, "File removed"); }} />
     </>
   );

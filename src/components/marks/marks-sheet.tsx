@@ -57,7 +57,7 @@ export function MarksSheet({ sections, sectionId: first, yearId, higherEd = fals
                 start(async () => {
                   setMsg(null); setProblems([]);
                   let rows: string[][];
-                  try { rows = await readSpreadsheet(f, parseCsv); } catch (err) { setMsg({ ok: false, text: err instanceof SpreadsheetError ? err.message : "Could not read the file." }); return; }
+                  try { rows = await readSpreadsheet(f, parseCsv); } catch (err) { setMsg({ ok: false, text: err instanceof SpreadsheetError ? err.message : "Couldn't read the file." }); return; }
                   const r = await importMarksSheet({ sectionId, yearId, term, rows });
                   if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
                   if (r.problems.length) { setProblems(r.problems); setMsg({ ok: false, text: `Nothing saved. Fix ${r.problems.length} cells.` }); return; }

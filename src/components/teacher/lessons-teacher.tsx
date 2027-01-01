@@ -62,7 +62,7 @@ export function LessonsTeacher({ classes, subjects, sectionId, subjectId, classI
     const s = await signLessonUpload(lessonId, f.type, f.size);
     if (!s.ok) { setMsg({ ok: false, text: s.error }); return; }
     const put = await fetch(s.uploadUrl, { method: "PUT", body: f, headers: { "Content-Type": f.type } });
-    if (!put.ok) { setMsg({ ok: false, text: "The upload failed. Try again." }); return; }
+    if (!put.ok) { setMsg({ ok: false, text: "Upload failed. Please try again." }); return; }
     const r = await addLessonFile(lessonId, f.name.replace(/\.[^.]+$/, "").slice(0, 160), s.key);
     setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error }); router.refresh();
   });

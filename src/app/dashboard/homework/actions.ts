@@ -15,7 +15,7 @@ const NOTE_MAX = 1000;
 const REMARK_MAX = 500;
 const LINK_MAX = 500;
 const MARKS_CEILING = 1000;
-const GENERIC = "Could not save. Try again; if it keeps failing, ask your office (see Who to contact).";
+const GENERIC = "Couldn't save. Try again; if it keeps failing, ask your office (see Who to contact).";
 
 const fail = (error: string): Result => ({ ok: false, error });
 const posInt = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n > 0;
@@ -70,7 +70,7 @@ function cleanFields(input: HomeworkFields):
   const title = text(input?.title);
   const instructions = text(input?.instructions);
   if (!title) return { ok: false, error: "Enter a title." };
-  if (title.length > TITLE_MAX) return { ok: false, error: `Keep the title under ${TITLE_MAX} characters.` };
+  if (title.length > TITLE_MAX) return { ok: false, error: `Title is too long. Keep it under ${TITLE_MAX} characters.` };
   if (instructions.length > INSTRUCTIONS_MAX) return { ok: false, error: `Keep the instructions under ${INSTRUCTIONS_MAX} characters.` };
   if (!validDate(input?.dueDate)) return { ok: false, error: "Choose a due date." };
   const link = cleanLink(input?.linkUrl);
@@ -91,9 +91,9 @@ export async function createHomework(input: HomeworkFields & { sectionId: number
   const session = await teacherSession();
   if (!session) return fail("Only a teacher can set homework.");
   const year = await getCurrentYear();
-  if (!year) return fail("No academic year is open.");
+  if (!year) return fail("The new academic year hasn't started yet.");
 
-  if (!posInt(input?.sectionId) || !posInt(input?.subjectId)) return fail("Choose a class and a subject.");
+  if (!posInt(input?.sectionId) || !posInt(input?.subjectId)) return fail("Select a class and subject.");
   const scope = await getStaffScope();
   const meta = scope.sectionMeta.find((m) => m.id === input.sectionId);
   if (!meta || !meta.subjects.some((s) => s.id === input.subjectId)) {
@@ -102,7 +102,7 @@ export async function createHomework(input: HomeworkFields & { sectionId: number
 
   const fields = cleanFields(input);
   if (!fields.ok) return fail(fields.error);
-  if (fields.value.due_date < schoolTodayISO()) return fail("The due date cannot be in the past.");
+  if (fields.value.due_date < schoolTodayISO()) return fail("Pick a due date that hasn't passed.");
 
   const db = await untyped();
   const { data: made, error } = await acad(db).from("homework").insert({
@@ -122,7 +122,7 @@ export async function createHomework(input: HomeworkFields & { sectionId: number
 export async function updateHomework(id: number, input: HomeworkFields): Promise<Result> {
   const session = await teacherSession();
   if (!session) return fail("Only a teacher can change homework.");
-  if (!posInt(id)) return fail("This homework no longer exists.");
+  if (!posInt(id)) return fail("This homework has been deleted.");
 
   const fields = cleanFields(input);
   if (!fields.ok) return fail(fields.error);
@@ -148,7 +148,7 @@ export async function updateHomework(id: number, input: HomeworkFields): Promise
 export async function deleteHomework(id: number): Promise<Result> {
   const session = await teacherSession();
   if (!session) return fail("Only a teacher can delete homework.");
-  if (!posInt(id)) return fail("This homework no longer exists.");
+  if (!posInt(id)) return fail("This homework has been deleted.");
 
   const db = await untyped();
   // its files are removed from storage once the homework itself is gone
@@ -156,7 +156,7 @@ export async function deleteHomework(id: number): Promise<Result> {
   const stored = await storedFilesOf(id);
   const { data, error } = await acad(db).from("homework").delete()
     .eq("id", id).eq("created_by", session.staffId).select("id");
-  if (error) return fail("Could not delete. Please try again.");
+  if (error) return fail("Couldn't delete. Please try again.");
   if (!data?.length) return fail("You can delete only the homework you set.");
   if (stored.length) await deleteStored(stored);
   revalidatePath("/dashboard/homework");
@@ -167,7 +167,7 @@ export async function deleteHomework(id: number): Promise<Result> {
 export async function submitHomework(input: { homeworkId: number; studentId: number; note?: string | null; linkUrl?: string | null }): Promise<Result> {
   const session = await getSession();
   if (!session || (session.role !== "student" && session.role !== "guardian")) return fail("Only a student or guardian can submit homework.");
-  if (!posInt(input?.homeworkId) || !posInt(input?.studentId)) return fail("This homework no longer exists.");
+  if (!posInt(input?.homeworkId) || !posInt(input?.studentId)) return fail("This homework has been deleted.");
 
   if (session.role === "student") {
     if (session.studentId !== input.studentId) return fail("You can submit only your own homework.");
@@ -177,7 +177,7 @@ export async function submitHomework(input: { homeworkId: number; studentId: num
   }
 
   const note = text(input.note);
-  if (note.length > NOTE_MAX) return fail(`Keep the note under ${NOTE_MAX} characters.`);
+  if (note.length > NOTE_MAX) return fail(`Note is too long. Keep it under ${NOTE_MAX} characters.`);
   const link = cleanLink(input.linkUrl);
   if (!link.ok) return fail(`The link must start with https:// and be under ${LINK_MAX} characters.`);
 
@@ -197,16 +197,16 @@ export async function submitHomework(input: { homeworkId: number; studentId: num
 export async function checkSubmission(input: { submissionId: number; marks?: number | string | null; remark?: string | null }): Promise<Result> {
   const session = await teacherSession();
   if (!session) return fail("Only a teacher can check homework.");
-  if (!posInt(input?.submissionId)) return fail("This submission no longer exists.");
+  if (!posInt(input?.submissionId)) return fail("This submission has been deleted.");
 
   const remark = text(input.remark);
   if (remark.length > REMARK_MAX) return fail(`Keep the remark under ${REMARK_MAX} characters.`);
 
   const db = await untyped();
   const { data: sub } = await acad(db).from("homework_submission").select("homework_id").eq("id", input.submissionId).maybeSingle();
-  if (!sub) return fail("This submission no longer exists.");
+  if (!sub) return fail("This submission has been deleted.");
   const { data: hw } = await acad(db).from("homework").select("section_id, subject_id, max_marks").eq("id", sub.homework_id).maybeSingle();
-  if (!hw) return fail("This homework no longer exists.");
+  if (!hw) return fail("This homework has been deleted.");
 
   const scope = await getStaffScope();
   const meta = scope.sectionMeta.find((m) => m.id === Number(hw.section_id));

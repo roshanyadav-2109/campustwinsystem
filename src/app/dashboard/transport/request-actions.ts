@@ -11,7 +11,7 @@ export async function askForBus(studentId: number, routeId: number, pickup: numb
   if (![studentId, routeId, pickup, drop].every(isId)) return { ok: false, error: "Choose the route and the stops." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("transport_request_send" as never, { p_student: studentId, p_route: routeId, p_pickup: pickup, p_drop: drop } as never);
-  if (error) return { ok: false, error: clean(error, "Could not send the request.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't send the request.") };
   revalidatePath("/dashboard/transport");
   return { ok: true, message: "Sent to the transport office." };
 }
@@ -20,7 +20,7 @@ export async function cancelBusRequest(id: number): Promise<R> {
   if (!isId(id)) return { ok: false, error: "Not found." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("transport_request_cancel" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: clean(error, "Could not cancel.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't cancel.") };
   revalidatePath("/dashboard/transport");
   return { ok: true, message: "Request cancelled." };
 }

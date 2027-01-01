@@ -17,7 +17,7 @@ export async function createStandardScheme(): Promise<R> {
   const t = (code: string) => (types ?? []).find((x) => x.code === code && x.is_numeric)?.id;
   if (!t("periodic_test") || !t("half_yearly") || !t("annual")) return { ok: false, error: "Exam types for internal tests, mid-semester and end-semester are needed first (Settings, Exams)." };
   const { data: sch, error } = await exam(supabase).from("eval_scheme" as never).insert({ name: "Standard (CIA 40 + ESE 60)", ese_min_percent: 40, pass_percent: 40 } as never).select("id").single();
-  if (error || !sch) return { ok: false, error: error?.message.includes("duplicate") ? "This scheme already exists." : "Could not create it." };
+  if (error || !sch) return { ok: false, error: error?.message.includes("duplicate") ? "This scheme already exists." : "Couldn't create it." };
   const id = (sch as { id: number }).id;
   await exam(supabase).from("eval_component" as never).insert([
     { scheme_id: id, part: "cia", name: "Internal tests", assessment_type_id: t("periodic_test"), rule: "average", weight: 20 },
@@ -43,7 +43,7 @@ export async function saveScheme(id: number, input: { passPercent: string; eseMi
   for (const v of [input.gracePer, input.graceTotal, input.suppCap]) if (v && v.trim() && !/^\d{1,3}(\.\d{1,2})?$/.test(v.trim())) return { ok: false, error: "Grace marks and the grade cap are numbers." };
   const { error } = await exam(supabase).from("eval_scheme" as never).update({ pass_percent: Number(input.passPercent), ese_min_percent: input.eseMin.trim() ? Number(input.eseMin) : null,
     grace_per_course: num(input.gracePer), grace_total: num(input.graceTotal), supp_max_point: num(input.suppCap) } as never).eq("id", id);
-  if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
+  if (error) return { ok: false, error: "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   for (const [cid, w] of Object.entries(input.weights)) {
     if (!/^\d{1,3}(\.\d{1,2})?$/.test(w) || Number(w) <= 0) return { ok: false, error: "Weights must be numbers above 0." };
     await exam(supabase).from("eval_component" as never).update({ weight: Number(w) } as never).eq("id", Number(cid)).eq("scheme_id", id);
@@ -58,7 +58,7 @@ export async function saveScheme(id: number, input: { passPercent: string; eseMi
 export async function setRelative(id: number, on: boolean): Promise<R> {
   if (!(await office())) return { ok: false, error: "Only the office can change evaluation." };
   const { error } = await (await createClient()).rpc("relative_set" as never, { p_scheme: id, p_on: on } as never);
-  if (error) return { ok: false, error: error.message.length < 140 ? error.message : "Could not save." };
+  if (error) return { ok: false, error: error.message.length < 140 ? error.message : "Couldn't save." };
   revalidatePath(PATH); revalidatePath("/dashboard/results");
   return { ok: true, message: "Saved." };
 }
@@ -67,7 +67,7 @@ export async function assignScheme(programmeId: number, schemeId: number | null)
   if (!(await office())) return { ok: false, error: "Only the office can change evaluation." };
   const supabase = await createClient();
   const { error } = await supabase.from("programme" as never).update({ eval_scheme_id: schemeId } as never).eq("id", programmeId);
-  if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
+  if (error) return { ok: false, error: "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };
 }
@@ -82,7 +82,7 @@ export async function saveExamRules(input: { revalFee: string; retotalFee: strin
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_exam_rules" as never, { p_reval_fee: num(input.revalFee), p_retotal_fee: num(input.retotalFee), p_window: Number(input.windowDays),
     p_mult: num(input.pctMultiplier), p_offset: num(input.pctOffset) ?? 0, p_school: s?.schoolId ?? 0 } as never);
-  if (error) return { ok: false, error: error.message.length < 140 ? error.message : "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
+  if (error) return { ok: false, error: error.message.length < 140 ? error.message : "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };
 }
@@ -92,14 +92,14 @@ export async function saveExamRules(input: { revalFee: string; retotalFee: strin
 export async function setExamMode(mode: "own" | "university" | "mixed"): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_exam_mode" as never, { p_mode: mode } as never);
-  if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Could not save. Try again." };
+  if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Couldn't save. Try again." };
   revalidatePath(PATH); revalidatePath("/dashboard", "layout");
   return { ok: true, message: "Saved. Menus follow within a minute." };
 }
 export async function setProgrammeExamsByUniversity(programmeId: number, university: boolean): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_programme_exams_by_university" as never, { p_programme: programmeId, p_university: university } as never);
-  if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Could not save. Try again." };
+  if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Couldn't save. Try again." };
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };
 }

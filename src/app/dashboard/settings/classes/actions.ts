@@ -37,7 +37,7 @@ function refresh() {
 function plainError(error: { code?: string; message: string }, duplicate: string): string {
   if (error.code === "23505") return duplicate;
   if (error.code === "42501") return "You are not allowed to make this change.";
-  return `Could not save: ${error.message}`;
+  return `Couldn't save: ${error.message}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -130,7 +130,7 @@ export async function deleteSection(id: number): Promise<ActionResult> {
     exam(supabase).from("assessment").select("id").eq("section_id", id),
   ]);
   if (thisYear.error || anyYear.error || attendance.error || exams.error) {
-    return { ok: false, error: "Could not check this section. Please try again." };
+    return { ok: false, error: "Couldn't check this section. Please try again." };
   }
   const nowCount = thisYear.count ?? 0;
   if (nowCount > 0) {
@@ -145,7 +145,7 @@ export async function deleteSection(id: number): Promise<ActionResult> {
   const examIds = (exams.data ?? []).map((a) => a.id);
   if (examIds.length) {
     const { count, error } = await exam(createAdminClient()).from("mark").select("id", { count: "exact", head: true }).in("assessment_id", examIds);
-    if (error) return { ok: false, error: "Could not check this section. Please try again." };
+    if (error) return { ok: false, error: "Couldn't check this section. Please try again." };
     if ((count ?? 0) > 0) return { ok: false, error: "Marks have been entered for this section, so it cannot be deleted." };
   }
 

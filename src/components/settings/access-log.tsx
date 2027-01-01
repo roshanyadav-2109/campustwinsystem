@@ -67,7 +67,7 @@ export function AccessLog({ me }: { me: AccessMe }) {
     setBusy(true); setErr(null);
     const { data, error } = await db.rpc("access_events" as never, args(before) as never);
     setBusy(false);
-    if (error) { setErr("Could not load the log. Try again."); return; }
+    if (error) { setErr("Couldn't load the log. Try again."); return; }
     const got = (data ?? []) as unknown as Row[];
     setRows((r) => (append ? [...r, ...got] : got));
     setMore(got.length === PAGE);

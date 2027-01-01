@@ -230,7 +230,7 @@ async function ClassAttendance({ section, yearId, span }: { section: SectionMeta
   const [all, low] = await Promise.all([classDaily(section.id, one ? 2 : span.days), yearId ? below75(section.id, yearId) : null]);
   const days = one ? all.filter((x) => x.date === span.from) : all;
   const present = days.reduce((a, x) => a + x.present, 0), total = days.reduce((a, x) => a + x.total, 0);
-  if (!total) return <Plain art="attendance-not-marked">{one ? `Not marked ${span.label.toLowerCase()}` : "No attendance marked yet"}</Plain>;
+  if (!total) return <Plain art="attendance-not-marked">{one ? `Not marked ${span.label.toLowerCase()}` : "No attendance yet"}</Plain>;
   if (one) return <FigBlocks><FigBlock label="Present" value={`${num(present)} /${num(total)}`} />{!!low && <FigBlock label="Below 75% this year" value={num(low)} bad><small>{low === 1 ? "student" : "students"}</small></FigBlock>}</FigBlocks>;
   return (
     <>
@@ -323,11 +323,11 @@ async function Leave() {
 }
 async function Notices() {
   const items = await readNotices();
-  return items.length ? <NoticesList items={items} alerts={[]} href={`${D}/announcements`} /> : <Plain art="no-notices">No notices yet</Plain>;
+  return items.length ? <NoticesList items={items} alerts={[]} href={`${D}/announcements`} /> : <Plain art="no-notices">No new notices</Plain>;
 }
 async function Events() {
   const today = todayIST(), rows = (await readEvents())?.filter((e) => e.to >= today).slice(0, 4);
-  if (!rows) return <Plain>This could not be loaded. Reload the page to try again.</Plain>;
-  if (!rows.length) return <Plain>Nothing coming up</Plain>;
+  if (!rows) return <Plain>Couldn&apos;t load this. Refresh to try again.</Plain>;
+  if (!rows.length) return <Plain>Nothing planned</Plain>;
   return <DateBlocks rows={rows} />;
 }

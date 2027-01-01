@@ -27,7 +27,7 @@ export function Doubts({ sp }: { sp: SpaceView }) {
   const [more, setMore] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const load = useCallback(async (offset: number) => {
-    const r = await rpc<ThreadRow[]>("course_threads", { p_semester: sp.semester_id, p_course: sp.course_id, p_filter: filter, p_week: null, p_tag: null, p_q: query || null, p_offset: offset }, "Could not load the doubts.");
+    const r = await rpc<ThreadRow[]>("course_threads", { p_semester: sp.semester_id, p_course: sp.course_id, p_filter: filter, p_week: null, p_tag: null, p_q: query || null, p_offset: offset }, "Couldn't load the doubts.");
     if (!r.ok) { setErr(r.error); return; }
     setErr(null); setMore(r.data.length === PAGE);
     setRows((old) => (offset ? [...(old ?? []), ...r.data] : r.data));
@@ -92,7 +92,7 @@ function AskDoubt({ sp }: { sp: SpaceView }) {
   }, [title, sp.semester_id, sp.course_id]);
   const send = async () => {
     setBusy(true); setErr(null);
-    const r = await rpc<number>("post_thread", { p_semester: sp.semester_id, p_course: sp.course_id, p_title: title, p_body: body, p_kind: "doubt", p_week: null, p_tags: [], p_anonymous: false, p_section_only: mine }, "Could not post it.");
+    const r = await rpc<number>("post_thread", { p_semester: sp.semester_id, p_course: sp.course_id, p_title: title, p_body: body, p_kind: "doubt", p_week: null, p_tags: [], p_anonymous: false, p_section_only: mine }, "Couldn't post it.");
     setBusy(false);
     if (r.ok) { layer.close(); go({ v: "doubt", id: Number(r.data) }); } else setErr(r.error);
   };
@@ -121,7 +121,7 @@ export function DoubtScreen({ id }: { id: number }) {
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const load = useCallback(async () => {
-    const r = await rpc<ThreadView>("thread_view", { p_thread: id }, "Could not open this doubt.");
+    const r = await rpc<ThreadView>("thread_view", { p_thread: id }, "Couldn't open this doubt.");
     if (!r.ok) { setErr(r.error); return; }
     setT(r.data);
     if (r.data.can_moderate) { const x = await rpc<{ student_id: number }[]>("course_tas", { p_semester: r.data.semester_id, p_course: r.data.course_id }, ""); setTas(x.ok ? (x.data ?? []).map((y) => y.student_id) : []); }

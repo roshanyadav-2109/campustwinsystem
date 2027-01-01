@@ -76,7 +76,7 @@ export default async function ReportCardsPage({ searchParams }: { searchParams: 
     exam(supabase).from("report_remark" as never).select("student_id, remark, result_text, updated_at").eq("academic_year_id", year.id).eq("term", t).in("student_id", inIds),
     exam(supabase).from("report_attendance" as never).select("student_id, present, working").eq("academic_year_id", year.id).eq("term", t).in("student_id", inIds),
   ]);
-  if (reportRes.error) return bare(<Empty art="error" title="Could not prepare report cards" line={reportRes.error.message} />);
+  if (reportRes.error) return bare(<Empty art="error" title="Couldn't prepare report cards" line={reportRes.error.message} />);
   const published = new Map(((cardsRes.data ?? []) as unknown as { id: number; student_id: number; published_at: string }[]).map((c) => [c.student_id, c]));
   const grades = (gradesRes.data ?? []) as unknown as { student_id: number; area_id: number; grade: string; updated_at: string }[];
   const remarks = new Map(((remarksRes.data ?? []) as unknown as { student_id: number; remark: string; result_text: string | null; updated_at: string }[]).map((r) => [r.student_id, r]));

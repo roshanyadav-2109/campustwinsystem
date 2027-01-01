@@ -10,14 +10,14 @@ export async function saveZone(id: number | null, name: string, lat: number, lng
   if (!Number.isFinite(lat) || !Number.isFinite(lng)) return { ok: false, error: "Give the centre: use your location here, or paste it from a map (like 28.6139, 77.2090)." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_geo_zone" as never, { p_id: id, p_name: name, p_lat: lat, p_lng: lng, p_radius: Math.round(radius) } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save the area.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save the area.") };
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };
 }
 export async function removeZone(id: number): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("remove_geo_zone" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: clean(error, "Could not remove it.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't remove it.") };
   revalidatePath(PATH);
   return { ok: true, message: "Removed. Tests that chose it now use the other areas." };
 }

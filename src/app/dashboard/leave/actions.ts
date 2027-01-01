@@ -78,7 +78,7 @@ export async function approveLeaves(ids: number[]): Promise<{ done: number; fail
   let done = 0;
   for (const id of list) {
     const { error } = await supabase.rpc("decide_student_leave" as never, { p_id: id, p_status: "approved", p_note: null } as never);
-    if (error) failed.push({ id, error: error.message.length < 160 ? error.message : "Could not be approved." }); else done++;
+    if (error) failed.push({ id, error: error.message.length < 160 ? error.message : "Couldn't be approved." }); else done++;
   }
   revalidatePath("/dashboard/leave");
   revalidatePath("/dashboard");
@@ -101,7 +101,7 @@ export async function signLeaveProof(studentId: number, contentType: string, siz
 export async function applyStudentLeave(input: { studentId: number; fromDate: string; toDate: string; reason: string; kind: "leave" | "medical" | "on_duty"; fileKey: string | null }) {
   const supabase = await createClient();
   const { error } = await supabase.rpc("apply_student_leave" as never, { p_student: input.studentId, p_from: input.fromDate, p_to: input.toDate, p_reason: input.reason, p_kind: input.kind, p_file_key: input.fileKey } as never);
-  if (error) return { ok: false as const, error: error.message.length < 160 ? error.message : "Could not send the request." };
+  if (error) return { ok: false as const, error: error.message.length < 160 ? error.message : "Couldn't send the request." };
   revalidatePath("/dashboard/leave");
   return { ok: true as const };
 }

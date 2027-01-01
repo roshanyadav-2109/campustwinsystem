@@ -35,7 +35,7 @@ export async function createSupplementary(input: { semesterId: number; name: str
     academic_year_id: year.id, paper_max: input.paperMax?.trim() ? Number(input.paperMax) : 100, name, term: semRow.kind === "summer" ? 1 : termNo(semRow.kind), assessment_type_id: t.id, kind: input.kind === "improvement" ? "improvement" : "supplementary",
     for_semester_id: allSems ? null : input.semesterId, fee_per_course: input.fee.trim() ? Number(input.fee) : null, registration_closes: input.closes || null,
   } as never).select("id").single();
-  if (error) return { ok: false, error: error.message.includes("duplicate") ? "An exam with this name already exists this year." : clean(error, "Could not create it.") };
+  if (error) return { ok: false, error: error.message.includes("duplicate") ? "An exam with this name already exists this year." : clean(error, "Couldn't create it.") };
   revalidatePath(PATH);
   return { ok: true, id: (data as unknown as { id: number }).id, message: allSems ? "Created. List its course papers (Exam timetable, or copy them from a regular exam), then register the backlogs." : "Created. Register the backlogs next." };
 }
@@ -44,7 +44,7 @@ export async function createSupplementary(input: { semesterId: number; name: str
 export async function copyBacklogPapers(suppId: number, regularId: number): Promise<R> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("copy_backlog_papers" as never, { p_supp: suppId, p_regular: regularId } as never);
-  if (error) return { ok: false, error: clean(error, "Could not copy the papers.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't copy the papers.") };
   revalidatePath(PATH); revalidatePath("/dashboard/exam-timetable");
   const n = Number(data ?? 0);
   return { ok: true, message: n ? `${n} papers added at the regular exam's dates and times.` : "No new papers: every course with a backlog already has one." };
@@ -53,7 +53,7 @@ export async function copyBacklogPapers(suppId: number, regularId: number): Prom
 export async function registerBacklogs(sessionId: number): Promise<R> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("register_backlogs" as never, { p_session: sessionId, p_student: null, p_course: null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not register.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't register.") };
   revalidatePath(PATH);
   const n = Number(data ?? 0);
   return { ok: true, message: n ? `${n} backlog courses registered.` : "No new backlogs to register." };
@@ -63,7 +63,7 @@ export async function registerBacklogs(sessionId: number): Promise<R> {
 export async function applySupplementary(sessionId: number, studentId: number, courseId: number): Promise<R> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("register_backlogs" as never, { p_session: sessionId, p_student: studentId, p_course: courseId } as never);
-  if (error) return { ok: false, error: clean(error, "Could not apply.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't apply.") };
   revalidatePath("/dashboard/results");
   return { ok: true, message: Number(data ?? 0) ? "Applied. Any exam fee appears under Fees." : "Already applied." };
 }
@@ -71,7 +71,7 @@ export async function applySupplementary(sessionId: number, studentId: number, c
 export async function withdrawSupp(id: number): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("withdraw_supp" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: clean(error, "Could not withdraw.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't withdraw.") };
   revalidatePath(PATH); revalidatePath("/dashboard/results");
   return { ok: true, message: "Withdrawn. The fee is reduced." };
 }
@@ -79,7 +79,7 @@ export async function withdrawSupp(id: number): Promise<R> {
 export async function closeSupplementary(sessionId: number): Promise<R> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("close_supplementary" as never, { p_session: sessionId } as never);
-  if (error) return { ok: false, error: clean(error, "Could not close.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't close.") };
   revalidatePath(PATH); revalidatePath("/dashboard/results");
   return { ok: true, message: `Closed: ${Number(data ?? 0)} results published (anyone without marks is absent).` };
 }
@@ -90,7 +90,7 @@ export async function saveSuppMarks(rows: { id: number; marks: string; absent: b
   const { data, error } = await supabase.rpc("save_supp_marks" as never, {
     p_ids: rows.map((r) => r.id), p_marks: rows.map((r) => (r.absent || !r.marks.trim() ? null : Number(r.marks))), p_absent: rows.map((r) => r.absent),
   } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save the marks.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save the marks.") };
   revalidatePath(PATH);
   const saved = Number(data ?? 0), skipped = rows.length - saved;
   return skipped > 0 ? { ok: false, error: `Saved ${saved}; ${skipped} not saved (marks above the paper maximum, or already published).` } : { ok: true, message: `Saved ${saved}.` };
@@ -99,7 +99,7 @@ export async function saveSuppMarks(rows: { id: number; marks: string; absent: b
 export async function publishSupplementary(sessionId: number): Promise<R> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("publish_supplementary" as never, { p_session: sessionId } as never);
-  if (error) return { ok: false, error: clean(error, "Could not publish.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't publish.") };
   revalidatePath(PATH); revalidatePath("/dashboard/results");
   const n = Number(data ?? 0);
   return { ok: true, message: n ? `Published ${n} results.` : "Nothing to publish: enter marks (or mark absent) first." };
@@ -109,7 +109,7 @@ export async function correctSupp(id: number, marks: string, absent: boolean, re
   if (!absent && !/^\d{1,3}(\.\d{1,2})?$/.test(marks.trim())) return { ok: false, error: "Marks are a number." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("correct_supp_result" as never, { p_reg: id, p_marks: absent ? null : Number(marks), p_absent: absent, p_reason: reason.trim() } as never);
-  if (error) return { ok: false, error: clean(error, "Could not correct.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't correct.") };
   revalidatePath(PATH); revalidatePath("/dashboard/results");
   return { ok: true, message: "Corrected. The earlier result is kept on record." };
 }

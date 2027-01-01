@@ -46,8 +46,8 @@ export function FeatureSwitchboard({ account, tree, startPlace, canChange }: { a
     setError(""); setAsking(null);
     setOrgs((all) => all.map((o) => (o.product === p && ids.includes(o.org) ? { ...o, off: on ? o.off.filter((k) => k !== key) : [...new Set([...o.off, key])] } : o)));
     start(async () => {
-      const r = await setFeature(account, ids, p, key, on).catch(() => ({ ok: false, message: "Could not save. Try again." }));
-      if (!r.ok) { setOrgs(before); setError(r.message ?? "Could not save. Try again."); }
+      const r = await setFeature(account, ids, p, key, on).catch(() => ({ ok: false, message: "Couldn't save. Try again." }));
+      if (!r.ok) { setOrgs(before); setError(r.message ?? "Couldn't save. Try again."); }
     });
   };
 

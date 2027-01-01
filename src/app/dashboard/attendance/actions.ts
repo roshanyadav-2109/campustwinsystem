@@ -23,7 +23,7 @@ export async function saveDailyAttendance(input: {
   if (marked && /^\d{4}-\d{2}-\d{2}$/.test(input.date)) {
     const off = await dayOffNote(input.sectionId, input.date);
     if (off?.holiday) return { ok: false, error: `${off.holiday} is a holiday in the calendar. Save the day as a holiday, or change the calendar first.` };
-    if (off?.sunday && !input.confirmDayOff) return { ok: false, error: "This is a Sunday. Save attendance only if it was a working day.", needConfirm: true };
+    if (off?.sunday && !input.confirmDayOff) return { ok: false, error: "It's a Sunday. Mark attendance only if school was open.", needConfirm: true };
   }
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_day_attendance" as never, {

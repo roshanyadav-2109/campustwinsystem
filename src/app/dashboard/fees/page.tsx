@@ -53,7 +53,7 @@ const VIEWS = [
 type ViewKey = (typeof VIEWS)[number]["key"];
 
 function Plain({ title, next }: { title: string; next?: string }) {
-  return <div><PageHead title="Fees" /><None art={next ? "not-set-up" : "no-access"} title={title}>{next ?? "Contact the office about fees."}</None></div>;
+  return <div><PageHead title="Fees" /><None art={next ? "not-set-up" : "no-access"} title={title}>{next ?? "Have a question about fees? Contact your office."}</None></div>;
 }
 
 // Fees taken each day over the last 30 days, net of refunds (the same read as Home's fee chart).
@@ -96,7 +96,7 @@ export default async function FeesPage({ searchParams }: { searchParams: Promise
     if ((session.seesAll || isFinance(session)) && seesMoney(session)) return withBeacon(await adminScreen(session, sp));
   } catch (e) {
     if (!(e instanceof FeesNotReady)) throw e;
-    return <Plain title="Fees are being set up" next="Check again later." />;
+    return <Plain title="Fees will show up here soon" next="Check again later." />;
   }
   return <Plain title="Fees are handled by the office" />;
 }
@@ -115,7 +115,7 @@ async function ownerScreen(session: Session, sp: SP) {
     studentId = children.find((c) => c.id === asked)?.id ?? children[0]?.id ?? null;
   }
   const student = studentId && year ? await getStudentBrief(studentId, year.id) : null;
-  if (!student) return <div><PageHead title="Fees" /><p>No bills yet. They come here when the office raises them.</p></div>;
+  if (!student) return <div><PageHead title="Fees" /><p>No dues right now. New bills will show up here.</p></div>;
 
   // the family functions (0865) read CampusTwin's own fees, or Finance once the school is cut over
   const [ledger, letters] = await Promise.all([
@@ -256,7 +256,7 @@ async function adminScreen(session: Session, sp: SP) {
               {q && matches.length > 0
                 ? <Records label="Students found" title="Students found" columns={[{ label: "Student", width: "40%" }, { label: "Class" }, { label: "Admission number" }]}
                     rows={matches.map((m) => ({ id: m.id, name: m.name, cells: [<span key="n" className="flex items-center gap-3"><Face name={m.name} photo={m.photo} gender={m.gender} size={28} />{m.name}</span>, m.classLabel, m.admissionNo], href: `${BASE}?view=collect&student=${m.id}` }))} />
-                : <None art="no-results">No student found. Try two letters of the name, or the admission number.</None>}
+                : <None art="no-results">No student found. Try another name or admission number.</None>}
             </div>
           )}
           {today.length > 0 && (
@@ -265,7 +265,7 @@ async function adminScreen(session: Session, sp: SP) {
               <Insight title="How it was paid"><ModeDonut label="Taken today by mode" modes={modes} center={net > 0 ? { value: shortMoney(net), label: "today" } : undefined} /></Insight>
             </InsightRow>
           )}
-          <ReceiptsList title="Today's receipts" payments={today} showStudent openStudent newestLast none="No fees taken today yet" />
+          <ReceiptsList title="Today's receipts" payments={today} showStudent openStudent newestLast none="No collections today" />
         </>,
       );
     }
@@ -351,7 +351,7 @@ async function adminScreen(session: Session, sp: SP) {
     return frame(
       <>
         <FilterBar label="Day"><DayFilter day={day} today={schoolTodayISO()} /></FilterBar>
-        {rows.length === 0 ? <div className="mb-9"><None art="no-payments">{isToday ? "No fees taken today yet" : `No fees taken on ${fmtDay(day)}`}</None></div> : (
+        {rows.length === 0 ? <div className="mb-9"><None art="no-payments">{isToday ? "No collections today" : `No fees taken on ${fmtDay(day)}`}</None></div> : (
           <>
             <InsightRow>
               <Insight title={isToday ? "Taken today" : `Taken on ${fmtDay(day)}`} figure={fmtMoney(net)} word={`${rows.length} ${rows.length === 1 ? "receipt" : "receipts"}${totalOut ? `, ${fmtMoney(totalOut)} refunded` : ""}`} />

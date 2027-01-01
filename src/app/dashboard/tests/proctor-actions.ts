@@ -19,7 +19,7 @@ export async function admitTest(testId: number): Promise<R<{ ip: string | null; 
   const net = await netWhere();
   const { createAdminClient } = await import("@/lib/supabase/admin");
   const { data, error } = await createAdminClient().rpc("test_admit" as never, { p_user: p.id, p_session: p.sessionId, p_test: testId, p_ip: net.ip, p_ua: h.get("user-agent"), p_loc: net.loc } as never);
-  if (error) return { ok: false, error: clean(error, "Could not check your network.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't check your network.") };
   const d = data as { error?: string; ip: string | null; allowed: boolean; device: string; registered: boolean };
   if (d.error) return { ok: false, error: d.error };
   return { ok: true, data: d };
@@ -51,7 +51,7 @@ export async function proctorEvents(attempt: number): Promise<ProctorEvent[]> {
 export async function proctorAction(attempt: number, action: "warn" | "add_time" | "end" | "review" | "allow_switch", minutes: number | null, text: string): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("proctor_action" as never, { p_attempt: attempt, p_action: action, p_minutes: minutes, p_text: text } as never);
-  if (error) return { ok: false, error: clean(error, "Could not do that.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't do that.") };
   return { ok: true, message: action === "warn" ? "Warning sent: the student sees it now." : action === "add_time" ? "Time added." : action === "end" ? "Attempt ended and submitted." : action === "allow_switch" ? "Switch allowed: the test goes on on the new device; the old one is locked out." : "Marked as reviewed." };
 }
 
@@ -59,21 +59,21 @@ export async function proctorAction(attempt: number, action: "warn" | "add_time"
 export async function grantRetake(testId: number, studentId: number, reason: string): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("grant_test_retake" as never, { p_test: testId, p_student: studentId, p_reason: reason, p_until: null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not allow the retake.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't allow the retake.") };
   return { ok: true, message: "Retake allowed: the student can start once more within 3 days." };
 }
 
 export async function releaseResults(testId: number, release: boolean): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("release_test_results" as never, { p_test: testId, p_release: release } as never);
-  if (error) return { ok: false, error: clean(error, "Could not change the release.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't change the release.") };
   revalidatePath(PATH);
   return { ok: true, message: release ? "Results released: students see their scores." : "Results held again." };
 }
 export async function sendMarks(testId: number, typeId: number | null, max: number | null, name: string): Promise<R> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("test_send_marks" as never, { p_test: testId, p_type: typeId, p_max: max, p_name: name || null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not send the marks.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't send the marks.") };
   revalidatePath(PATH);
   const d = data as { marks: number; assessments: number };
   return { ok: true, message: `${d.marks} marks written into ${d.assessments} marks list${d.assessments === 1 ? "" : "s"} (students who did not submit are marked absent).` };
@@ -90,19 +90,19 @@ export async function bankList(subjectId: number, archived = false): Promise<Ban
 export async function bankSave(id: number | null, q: Record<string, unknown>): Promise<R<number>> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("bank_save" as never, { p_id: id, p: q } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save the question.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save the question.") };
   return { ok: true, message: "Saved to the bank.", data: Number(data) };
 }
 export async function bankArchive(id: number, archived: boolean): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("bank_archive" as never, { p_id: id, p_archived: archived } as never);
-  if (error) return { ok: false, error: clean(error, "Could not change it.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't change it.") };
   return { ok: true, message: archived ? "Put away (kept for tests that used it)." : "Back in the bank." };
 }
 export async function bankFromTest(testId: number, topic: string): Promise<R> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("bank_from_test" as never, { p_test: testId, p_topic: topic || null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not add to the bank.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't add to the bank.") };
   return { ok: true, message: `${Number(data)} question${Number(data) === 1 ? "" : "s"} added to the subject's bank.` };
 }
 
@@ -114,7 +114,7 @@ export async function signAnswerFile(attempt: number, question: number, contentT
   if (!(size > 0 && size <= 10 * 1024 * 1024)) return { ok: false, error: "The file must be up to 10 MB." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("test_file_slot" as never, { p_attempt: attempt, p_question: question } as never);
-  if (error) return { ok: false, error: clean(error, "Could not prepare the upload.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't prepare the upload.") };
   const key = `${String(data)}${crypto.randomUUID()}.${ext}`;
   const { presignPrivatePut } = await import("@/lib/r2");
   return { ok: true, uploadUrl: await presignPrivatePut(key), key };
@@ -141,7 +141,7 @@ export async function answerFileLink(attempt: number, question: number): Promise
 export async function createOnlineExam(paperId: number): Promise<R<number>> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_online_exam" as never, { p_paper: paperId } as never);
-  if (error) return { ok: false, error: clean(error, "Could not make the online exam.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't make the online exam.") };
   revalidatePath("/dashboard/exam-cell/online");
   return { ok: true, message: "Online exam made: add the questions, then publish.", data: Number(data) };
 }

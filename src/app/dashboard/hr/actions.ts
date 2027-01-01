@@ -178,7 +178,7 @@ export async function recommendStaffLeaves(ids: number[]): Promise<{ done: numbe
 export async function advanceStaffLeave(id: number, approve: boolean, note: string): Promise<Result> {
   const db = await untyped();
   const { error } = await db.rpc("advance_staff_leave", { p_id: id, p_approve: approve, p_note: note || null });
-  if (error) return fail(error.message.length < 160 ? error.message : "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
+  if (error) return fail(error.message.length < 160 ? error.message : "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
   revalidatePath("/dashboard");
   revalidatePath(PATH);
   return { ok: true };

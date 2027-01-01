@@ -68,16 +68,16 @@ export function InboxScreen() {
     toast("Undone.", { type: "info" });
   };
   const approve = (it: Item) => commit(it, it.kind === "leave" ? "Approved" : "Recommended",
-    () => it.kind === "leave" ? rpc("decide_student_leave", { p_id: it.id, p_status: "approved", p_note: null }, "Could not approve.")
-      : rpc("advance_staff_leave", { p_id: it.id, p_approve: true, p_note: null }, "Could not recommend."));
+    () => it.kind === "leave" ? rpc("decide_student_leave", { p_id: it.id, p_status: "approved", p_note: null }, "Couldn't approve.")
+      : rpc("advance_staff_leave", { p_id: it.id, p_approve: true, p_note: null }, "Couldn't recommend."));
   const refuse = (it: Item, note: string) => commit(it, it.kind === "leave" ? "Declined" : "Refused",
-    () => it.kind === "leave" ? rpc("decide_student_leave", { p_id: it.id, p_status: "rejected", p_note: note }, "Could not decline.")
-      : rpc("advance_staff_leave", { p_id: it.id, p_approve: false, p_note: note }, "Could not refuse."));
+    () => it.kind === "leave" ? rpc("decide_student_leave", { p_id: it.id, p_status: "rejected", p_note: note }, "Couldn't decline.")
+      : rpc("advance_staff_leave", { p_id: it.id, p_approve: false, p_note: note }, "Couldn't refuse."));
   const deskReply = (it: Item, body: string | null) => commit(it, body ? "Replied and resolved" : "Resolved", async () => {
-    const r = await rpc<string | null>("desk_req_reply", { p_product: "campustwin", p_org: null, p_ticket: it.id, p_body: body, p_then: "resolved", p_idem: `talk-${it.id}-${Date.now()}` }, "Could not reply.");
+    const r = await rpc<string | null>("desk_req_reply", { p_product: "campustwin", p_org: null, p_ticket: it.id, p_body: body, p_then: "resolved", p_idem: `talk-${it.id}-${Date.now()}` }, "Couldn't reply.");
     return r.ok && r.data ? { ok: false, error: r.data } : r;
   });
-  const boardAnswer = (it: Item, body: string) => commit(it, "Answered", () => rpc("post_reply", { p_thread: it.id, p_body: body, p_anonymous: false }, "Could not answer."));
+  const boardAnswer = (it: Item, body: string) => commit(it, "Answered", () => rpc("post_reply", { p_thread: it.id, p_body: body, p_anonymous: false }, "Couldn't answer."));
 
   const selAll = () => setSel(new Set(leave.filter((x) => !done[x.key]).map((x) => x.key)));
   const bulkApprove = () => { leave.filter((x) => sel.has(x.key)).forEach(approve); setSel(new Set()); };

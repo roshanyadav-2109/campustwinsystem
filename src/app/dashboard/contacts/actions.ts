@@ -8,7 +8,7 @@ export async function saveMyContactCard(input: { email: string; phone: string; r
     p_email: input.email.slice(0, 120), p_phone: input.phone.slice(0, 20), p_room: input.room.slice(0, 80), p_hours: input.hours.slice(0, 80),
     p_show_phone: input.showPhone, p_in_directory: input.listed, p_qualifications: input.qualifications.slice(0, 200), p_specialisation: input.specialisation.slice(0, 300), p_bio: input.bio.slice(0, 600),
   } as never);
-  if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Could not save. Check the email and phone." };
+  if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Couldn't save. Check the email and phone." };
   revalidatePath("/dashboard/contacts");
   return { ok: true };
 }
@@ -16,7 +16,7 @@ export async function saveMyContactCard(input: { email: string; phone: string; r
 export async function setFacultyDirectory(on: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_faculty_directory" as never, { p_on: on } as never);
-  if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Could not save. Try again." };
+  if (error) return { ok: false, error: error.code === "P0001" ? error.message : "Couldn't save. Try again." };
   revalidatePath("/dashboard/contacts");
   return { ok: true };
 }

@@ -105,7 +105,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: SP }
     : { data: [] };
   const published = new Map(((pub ?? []) as unknown as { student_id: number; sgpa: number | null; cgpa: number | null; withheld_reason: string | null }[]).map((p) => [p.student_id, p]));
   const link = (q: Record<string, number>) => `?${new URLSearchParams({ semester: String(semId), section: String(section.id), ...Object.fromEntries(Object.entries(q).map(([k, v]) => [k, String(v)])) })}`;
-  return (error ? <div><PageHead title="Results" /><Empty art="error" icon="exams" title="Could not prepare the results" line={error.message} /></div> :
+  return (error ? <div><PageHead title="Results" /><Empty art="error" icon="exams" title="Couldn't prepare the results" line={error.message} /></div> :
     <ResultsDesk key={`${semId}-${section.id}`} semesterId={semId} sectionId={section.id} rows={(prev ?? []) as unknown as PreviewRow[]} viewOnly={viewOnly}
       semesters={sems.map((s) => ({ href: link({ semester: s.id }), label: `${termName(s.kind)} ${s.starts_on.slice(0, 4)}${s.is_current ? " (current)" : ""}`, active: s.id === semId }))}
       sections={sections.map((s) => ({ href: link({ section: s.id }), label: s.label, active: s.id === section.id }))}

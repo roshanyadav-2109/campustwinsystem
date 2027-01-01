@@ -51,7 +51,7 @@ export function StudentFees({ parent, student, family, bills, payments, letters,
   const pay = (b: InvoiceView) => act.make(async () => { const r = await startOnlinePayment(b.id); if (!r.ok) return r.error; window.location.assign(r.url); });
   const getReceipt = (p: FamilyPayment) => act.make(() => downloadPdf(receiptPdf(p.receipt)));
   const getLetter = (l: FeeLetterRequest) => act.make(async () => {
-    if (!l.content || !l.letterNo) return "The letter is not ready yet.";
+    if (!l.content || !l.letterNo) return "Your letter isn't ready yet";
     await downloadPdf(feeLetterPdf({ letterNo: l.letterNo, issuedOn: (l.decidedAt ?? l.createdAt).slice(0, 10), purpose: l.purpose, addressedTo: l.addressedTo, content: l.content }));
   });
   const payButton = (b: InvoiceView) => online && b.balance > 0 ? <Button size="sm" variant="subtle" disabled={act.pending} onClick={() => pay(b)}>Pay {money(b.balance)}</Button> : null;
@@ -68,7 +68,7 @@ export function StudentFees({ parent, student, family, bills, payments, letters,
     if (!open) return null;
     const id = Number(open.slice(1));
     if (open === "proof") return {
-      title: "Upload payment proof",
+      title: "Already paid? Upload proof",
       body: <ProofForm studentId={student.id} dues={provable} act={act} onSent={() => setOpen(null)} />,
     };
     if (open[0] === "q") {
@@ -92,20 +92,20 @@ export function StudentFees({ parent, student, family, bills, payments, letters,
     }
     if (open === "certificate") return {
       title: "Fee certificate",
-      body: <><p className="mb-5">The fees paid in a financial year, for income tax.</p><Choices label="Financial year" options={years.map((y) => ({ value: String(y), label: `April ${y} to March ${y + 1}` }))} value={String(fy)} onChange={([v]) => setFy(Number(v))} />{problem}</>,
+      body: <><p className="mb-5">Use this to claim tax benefits.</p><Choices label="Financial year" options={years.map((y) => ({ value: String(y), label: `April ${y} to March ${y + 1}` }))} value={String(fy)} onChange={([v]) => setFy(Number(v))} />{problem}</>,
       foot: <StateButton state={state} ready="Download certificate" working="Making the PDF" done="Downloaded" onClick={() => act.make(async () => (await tuitionCertificate(student.id, fy)) ?? undefined)} />,
     };
     if (open === "ask") return {
-      title: "Ask for a fee letter",
+      title: "Get a fee letter",
       body: (
         <div className="space-y-5">
-          <Field label="What is it for" htmlFor="fl-for"><Select id="fl-for" required value={purpose} onChange={(e) => setPurpose(e.target.value as FeeLetterPurpose)}>{(Object.keys(PURPOSE_LABEL) as FeeLetterPurpose[]).map((k) => <option key={k} value={k}>{PURPOSE_LABEL[k]}</option>)}</Select></Field>
+          <Field label="What do you need it for?" htmlFor="fl-for"><Select id="fl-for" required value={purpose} onChange={(e) => setPurpose(e.target.value as FeeLetterPurpose)}>{(Object.keys(PURPOSE_LABEL) as FeeLetterPurpose[]).map((k) => <option key={k} value={k}>{PURPOSE_LABEL[k]}</option>)}</Select></Field>
           <Field label={purpose === "education_loan" ? "Bank or loan company, with the branch" : "Addressed to"} htmlFor="fl-to"><Input id="fl-to" required={purpose === "education_loan"} maxLength={120} value={to} onChange={(e) => setTo(e.target.value)} /></Field>
-          <Field label="Anything the office should know" htmlFor="fl-note"><Textarea id="fl-note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+          <Field label="Anything else? (optional)" htmlFor="fl-note"><Textarea id="fl-note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
           {problem}
         </div>
       ),
-      foot: <StateButton state={state} ready="Send request" working="Sending" done="Sent" disabled={purpose === "education_loan" && !to.trim()} onClick={() => act.run(() => requestFeeLetter({ studentId: student.id, purpose, addressedTo: to, note }), () => { setTo(""); setNote(""); setOpen(null); }, "Sent. The letter comes here when the office has written it.")} />,
+      foot: <StateButton state={state} ready="Send request" working="Sending" done="Sent" disabled={purpose === "education_loan" && !to.trim()} onClick={() => act.run(() => requestFeeLetter({ studentId: student.id, purpose, addressedTo: to, note }), () => { setTo(""); setNote(""); setOpen(null); }, "Request sent! You can download your letter here once it's ready.")} />,
     };
     if (open[0] === "b") {
       const b = bills.find((x) => x.id === id);
@@ -116,7 +116,7 @@ export function StudentFees({ parent, student, family, bills, payments, letters,
         body: (
           <>
             <FactsTable facts={[...b.lines.map((l): [string, React.ReactNode] => [l.name, l.amount < 0 ? `-${money(-l.amount)}` : money(l.amount)]), ["Total", <b key="t">{money(b.amount)}</b>], ["Paid", money(b.paid)], ["Still to pay", b.balance > 0 && <b key="s">{money(b.balance)}</b>], ["Due by", day(b.dueDate)], ["Status", billState(b, true)]]} />
-            {schedules[b.id] && <><h3 className="mb-3 mt-8 text-[16px] font-semibold">Your instalment dates</h3><FactsTable facts={schedules[b.id].map((x) => [day(x.date), <span key={x.date}>{money(x.amount)} {x.paid >= x.amount ? <State kind="ok" word="Paid" full /> : x.paid > 0 ? <State kind="word" word={`${money(x.paid)} paid`} /> : null}</span>])} /></>}
+            {schedules[b.id] && <><h3 className="mb-3 mt-8 text-[16px] font-semibold">Upcoming instalments</h3><FactsTable facts={schedules[b.id].map((x) => [day(x.date), <span key={x.date}>{money(x.amount)} {x.paid >= x.amount ? <State kind="ok" word="Paid" full /> : x.paid > 0 ? <State kind="word" word={`${money(x.paid)} paid`} /> : null}</span>])} /></>}
             {got.length > 0 && <><h3 className="mb-3 mt-8 text-[16px] font-semibold">Payments</h3><FactsTable facts={got.map((p) => [`${day(p.paidOn)}, ${signed(p)}`, receiptButton(p)])} /></>}
             {problem}
           </>
@@ -144,17 +144,17 @@ export function StudentFees({ parent, student, family, bills, payments, letters,
   return (
     <div>
       <PageHeader title="Fees" actions={<>
-        {proofs.can && !frozen && provable.length > 0 && <Button variant="subtle" aria-expanded={open === "proof"} onClick={() => show("proof")}>Upload payment proof</Button>}
+        {proofs.can && !frozen && provable.length > 0 && <Button variant="subtle" aria-expanded={open === "proof"} onClick={() => show("proof")}>Already paid? Upload proof</Button>}
         <Button variant="subtle" aria-expanded={open === "certificate"} onClick={() => show("certificate")}>Fee certificate</Button>
         {online && next && <Button disabled={act.pending} onClick={() => pay(next)}>Pay {money(next.balance)}</Button>}
       </>} />
       {family.length > 1 && <FilterBar label="Child"><Filter label="Student" items={family.map((k) => ({ href: `/dashboard/fees?child=${k.id}`, label: k.name, active: k.id === student.id }))} /></FilterBar>}
-      {frozen && <Line bad>Fees are moving to a new system this morning. Payments open again in a few hours.</Line>}
+      {frozen && <Line bad>We&apos;re upgrading payments. You can pay again in a few hours.</Line>}
       {!open && act.problem && <Line bad>{act.problem}</Line>}
       {bills.length > 0 && (
         <InsightRow>
           <Insight title="Due now" figure={money(due)} bad={late > 0}>
-            {next ? <><p>{next.title}, by {day(next.dueDate)}</p>{late > 0 && late < due && <p className="mt-1 text-down"><b>{money(late)}</b> late</p>}<p className="mt-1">{online ? online.test ? "Test payments only, no real money" : "Pay online or at the office" : "Pay at the office or by bank transfer"}</p></> : <State kind="ok" word="Nothing to pay" full />}
+            {next ? <><p>{next.title}, by {day(next.dueDate)}</p>{late > 0 && late < due && <p className="mt-1 text-down"><b>{money(late)}</b> late</p>}<p className="mt-1">{online ? online.test ? "This is a test. No money will be deducted." : "Pay online or at the office" : "Pay at the office or by bank transfer"}</p></> : <State kind="ok" word="Nothing to pay" full />}
           </Insight>
           <Insight title="Paid" figure={money(paid)} word={`/${money(billed)}`}><Bar pct={billed > 0 ? (paid / billed) * 100 : 0} label={`${money(paid)} paid of ${money(billed)}`} /></Insight>
           {parts && <Insight title={`What ${parts.title} covers`}><div className="[&_.ct-bl-row]:min-h-5!"><BarList label={`What ${parts.title} covers`} limit={5} items={[...parts.lines].filter((l) => l.amount > 0).sort((a, b) => b.amount - a.amount).map((l, i) => ({ key: `${i}`, label: l.name, value: l.amount, text: money(l.amount) }))} /></div></Insight>}
@@ -198,9 +198,9 @@ export function StudentFees({ parent, student, family, bills, payments, letters,
           ]} />
       )}
       {letters && (
-        <Records title="Fee letters" named rows={letters} rowKey={(l) => `l${l.id}`} name={(l) => PURPOSE_LABEL[l.purpose]} open={open} onOpen={show} none="No fee letters yet."
+        <Records title="Fee letters" named rows={letters} rowKey={(l) => `l${l.id}`} name={(l) => PURPOSE_LABEL[l.purpose]} open={open} onOpen={show} none="No fee letters yet"
           phone={(l) => ({ title: PURPOSE_LABEL[l.purpose], line: letterState(l, true), act: "View", chips: [{ text: day(l.createdAt) }] })}
-          right={!waiting && <Button size="sm" variant="subtle" aria-expanded={open === "ask"} onClick={() => show("ask")}>Ask for a fee letter</Button>}
+          right={!waiting && <Button size="sm" variant="subtle" aria-expanded={open === "ask"} onClick={() => show("ask")}>Get a fee letter</Button>}
           cols={[
             { head: "For", cell: (l) => PURPOSE_LABEL[l.purpose], lead: true },
             { head: "Addressed to", cell: (l) => l.addressedTo, width: "32%" },

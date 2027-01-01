@@ -24,7 +24,7 @@ export async function sendQuote(id: number, emails: string): Promise<R & { url?:
   await logActivity(u, "sales", "send quote", `quote ${id}`);
   const list = emails.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
   const r = await B.quoteSend(u.email, id, list);
-  if (r.error || !r.token) return { ok: false, error: r.error ?? "Could not send." };
+  if (r.error || !r.token) return { ok: false, error: r.error ?? "Couldn't send." };
   revalidatePath(`/console/sales/quotes/${id}`); revalidatePath("/console/sales", "layout");
   return { ok: true, url: quoteUrl(r.token) };
 }

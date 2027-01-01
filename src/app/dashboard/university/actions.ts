@@ -38,7 +38,7 @@ export async function campusSections(campusId: number) {
 export async function copyCatalogue(from: number, to: number, update = false): Promise<R> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("copy_catalogue" as never, { p_from: from, p_to: to, p_update: update } as never);
-  if (error) return { ok: false, error: clean(error, "Could not copy.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't copy.") };
   const d = data as unknown as { departments: number; courses: number; programmes: number; updated: number };
   return { ok: true, message: `Copied ${d.departments} departments, ${d.courses} courses and ${d.programmes} programmes${update ? `; ${d.updated} courses updated` : ""}.` };
 }
@@ -55,7 +55,7 @@ export async function transferStudent(from: number, admissionNo: string, to: num
   if (!sectionId) return { ok: false, error: "Choose the section at the new campus." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("transfer_student" as never, { p_from: from, p_admission_no: admissionNo.trim(), p_to: to, p_section: sectionId, p_note: note || null, p_allow_partial: allowPartial } as never);
-  if (error) return { ok: false, error: clean(error, "Could not transfer.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't transfer.") };
   const d = data as unknown as { admission_no: string; carried: number; not_carried: string | null; cgpa_before: number | null; cgpa_after: number | null };
   revalidatePath("/dashboard/university");
   return { ok: true, message: `Transferred as ${d.admission_no}. ${d.carried} course results carried over.${d.not_carried ? ` Not carried (no matching course or semester at the new campus): ${d.not_carried}.` : ""}${d.cgpa_before !== d.cgpa_after ? ` CGPA ${d.cgpa_before ?? "-"} became ${d.cgpa_after ?? "-"}.` : ""}` };
@@ -75,7 +75,7 @@ export async function decideTransferRequest(id: number, approve: boolean, sectio
   if (approve && !sectionId) return { ok: false, error: "Choose the section at the new campus." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("decide_transfer_request" as never, { p_id: id, p_approve: approve, p_section: sectionId, p_map: map, p_note: note || null, p_allow_partial: allowPartial } as never);
-  if (error) return { ok: false, error: clean(error, "Could not decide.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't decide.") };
   revalidatePath("/dashboard/university");
   const d = data as unknown as { order_no?: string; carried?: number; not_carried?: string | null };
   return { ok: true, message: approve ? `Approved: transfer order ${d.order_no}. ${d.carried ?? 0} results carried.${d.not_carried ? ` Not carried: ${d.not_carried}.` : ""}` : "Request declined." };
@@ -101,7 +101,7 @@ export async function copyExam(sessionId: number, to: number[]): Promise<R> {
 export async function resyncExam(sessionId: number): Promise<R> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("resync_exam_copies" as never, { p_session: sessionId } as never);
-  if (error) return { ok: false, error: clean(error, "Could not send the changes.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't send the changes.") };
   const d = (data ?? {}) as { updated?: number; skipped?: number };
   return { ok: true, message: `${d.updated ?? 0} papers at other campuses updated to the new dates and times.${d.skipped ? ` ${d.skipped} left as they were: seating is planned or the paper is over.` : ""}` };
 }

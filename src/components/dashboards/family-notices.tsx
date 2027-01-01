@@ -13,7 +13,7 @@ export function NoticesCard({ items }: { items: NoticeItem[] }) {
   const [sel, setSel] = useState<NoticeItem | null>(null);
   return (
     <Card title={<span className="inline-flex items-center gap-2"><span className="ct-title-mark" aria-hidden><Icon name="announcements" size={16} /></span>Notices &amp; Announcements</span>} href="/dashboard/announcements" className="w-full">
-      {items.length === 0 ? <div className="ct-meta">No notices yet</div> : (
+      {items.length === 0 ? <div className="ct-meta">No new notices</div> : (
         <ul className="ct-scroll -my-1 -mr-3 flex max-h-[560px] flex-col gap-1 overflow-y-auto pr-3">
           {items.map((a) => (
             <li key={a.id}>

@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
   const store = await fileStore("private");
   if (!store) return NextResponse.json({ error: "File storage is not set up here." }, { status: 503 });
   const key = `console/billing/${new Date().toISOString().slice(0, 10)}-${randomBytes(12).toString("hex")}.${ext}`;
-  if (!(await store.put(key, await file.arrayBuffer(), file.type))) return NextResponse.json({ error: "Could not store the file. Try again." }, { status: 502 });
+  if (!(await store.put(key, await file.arrayBuffer(), file.type))) return NextResponse.json({ error: "Couldn't store the file. Try again." }, { status: 502 });
   await logActivity(u, "billing", "uploaded billing file", key, { name: file.name.slice(0, 120), size: file.size });
   return NextResponse.json({ key });
 }

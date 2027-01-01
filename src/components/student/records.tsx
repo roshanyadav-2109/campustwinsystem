@@ -77,7 +77,7 @@ export function Records<T>({ title, named, rows, rowKey, name, cols, filters = [
         </FilterBar>
       ))}
       {rows.length === 0 ? <EmptyState size={150} art={art} title={none || title} /> : !shown.length ? (
-        <EmptyState size={150} art="no-results" title="Nothing matches these filters" />
+        <EmptyState size={150} art="no-results" title="No results. Try other filters" />
       ) : (
         <>
           <div className="hidden overflow-x-auto lg:block">
@@ -148,7 +148,7 @@ export function useAct() {
   const run = (fn: () => Promise<Result>, after?: () => void, words = "Done.") => start(async () => {
     setProblem(null);
     let r: Result;
-    try { r = await fn(); } catch { r = { ok: false, error: "That did not go through. Check your connection and try again." }; }
+    try { r = await fn(); } catch { r = { ok: false, error: "Something went wrong. Check your internet and try again." }; }
     if (!r.ok) { setProblem(r.error || "That did not work. Try again."); return; }
     setSaid({ ok: true, text: r.message || words });
     after?.();
@@ -158,7 +158,7 @@ export function useAct() {
   const make = (fn: () => Promise<string | void>) => start(async () => {
     setProblem(null);
     let no: string | void;
-    try { no = await fn(); } catch { no = "That did not work. Check your connection and try again."; }
+    try { no = await fn(); } catch { no = "Something went wrong. Check your internet and try again."; }
     if (no) { setProblem(no); setSaid({ ok: false, text: no }); }
   });
   const hush = useCallback(() => setSaid(null), []);
@@ -171,8 +171,8 @@ export function openLink(link: () => Promise<{ ok: true; url: string } | { ok: f
   return link().then((r) => {
     if (r.ok && w) { w.opener = null; w.location.href = r.url; return; }
     w?.close();
-    return r.ok ? "Allow pop-ups for this page, then open it again." : r.error;
-  }, () => { w?.close(); return "It could not be opened. Try again."; });
+    return r.ok ? "Allow pop-ups for this page and try again." : r.error;
+  }, () => { w?.close(); return "Couldn't open it. Please try again."; });
 }
 
 /** The notice at the bottom: what was done. It goes by itself after twelve seconds. */

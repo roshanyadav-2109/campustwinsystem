@@ -68,7 +68,7 @@ export function Clubs({ list }: { list: ClubList }) {
           else act.run(() => proposeClub(name, about, teachers[0] ?? 0), done);
         }}>
           <Fld label="Name of the club" htmlFor="cl-name"><Input id="cl-name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></Fld>
-          <Fld label="What it is for" htmlFor="cl-about"><Textarea id="cl-about" rows={4} maxLength={open === "add" ? 3000 : 1000} value={about} onChange={(e) => setAbout(e.target.value)} /></Fld>
+          <Fld label="What do you need it for?" htmlFor="cl-about"><Textarea id="cl-about" rows={4} maxLength={open === "add" ? 3000 : 1000} value={about} onChange={(e) => setAbout(e.target.value)} /></Fld>
           {open === "add" ? <Teachers all={list.teachers ?? []} chosen={teachers} set={setTeachers} /> : (
             <Fld label="Teacher you suggest" htmlFor="cl-suggest"><Select id="cl-suggest" value={teachers[0] ?? ""} onChange={(e) => setTeachers(e.target.value ? [Number(e.target.value)] : [])}>
               <option value="">Choose</option>{(list.teachers ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}

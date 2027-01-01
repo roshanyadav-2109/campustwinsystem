@@ -20,7 +20,7 @@ export async function saveExamRegistration(sessionId: number, on: boolean, fee: 
   const supabase = await createClient();
   const { error } = await exam(supabase).from("exam_session" as never).update({ needs_registration: on, exam_fee: fee.trim() ? Number(fee) : null, registration_closes: closes || null } as never)
     .eq("id", sessionId).eq("kind", "regular");
-  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/exam-timetable");
   return { ok: true, message: on ? "Saved. Students register for this exam; only registered students get hall tickets and seats." : "Saved. Everyone in the classes sits this exam." };
 }
@@ -28,14 +28,14 @@ export async function saveExamRegistration(sessionId: number, on: boolean, fee: 
 export async function examRegistrationSummary(sessionId: number): Promise<{ ok: true; rows: RegSummary[] } | { ok: false; error: string }> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("exam_registration_summary" as never, { p_session: sessionId } as never);
-  if (error) return { ok: false, error: clean(error, "Could not load.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't load.") };
   return { ok: true, rows: (data ?? []) as unknown as RegSummary[] };
 }
 
 export async function registerEveryone(sessionId: number): Promise<R> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("register_for_exam" as never, { p_session: sessionId, p_student: null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not register.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't register.") };
   revalidatePath("/dashboard/exam-timetable");
   return { ok: true, message: `${Number(data ?? 0)} students registered.` };
 }
@@ -43,17 +43,17 @@ export async function registerEveryone(sessionId: number): Promise<R> {
 export async function registerMe(sessionId: number, studentId: number): Promise<R> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("register_for_exam" as never, { p_session: sessionId, p_student: studentId } as never);
-  if (error) return { ok: false, error: clean(error, "Could not register.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't register.") };
   revalidatePath("/dashboard/exam-timetable");
-  return { ok: true, message: Number(data ?? 0) ? "Registered. Any exam fee is under Fees; the hall ticket comes once it is paid." : "Already registered." };
+  return { ok: true, message: Number(data ?? 0) ? "You're registered! Pay the exam fee to get your hall ticket." : "Already registered." };
 }
 
 export async function applyBacklog(sessionId: number, studentId: number, courseId: number): Promise<R> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("register_backlogs" as never, { p_session: sessionId, p_student: studentId, p_course: courseId } as never);
-  if (error) return { ok: false, error: clean(error, "Could not apply.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't apply.") };
   revalidatePath("/dashboard/exam-timetable"); revalidatePath("/dashboard/results");
-  return { ok: true, message: Number(data ?? 0) ? "Applied. Any exam fee is under Fees." : "Already applied." };
+  return { ok: true, message: Number(data ?? 0) ? "You've applied! Check Fees for any exam fee." : "Already applied." };
 }
 
 export async function examOffers(studentId: number): Promise<Offer[]> {
@@ -77,7 +77,7 @@ export async function saveLateWindows(sessionId: number, lateUntil: string, late
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_exam_late_windows" as never, { p_session: sessionId, p_late_until: lateUntil || null, p_late_fine: lateFine.trim() ? Number(lateFine) : null,
     p_super_until: superUntil || null, p_super_fine: superFine.trim() ? Number(superFine) : null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save.") };
   revalidatePath("/dashboard/exam-timetable");
   return { ok: true, message: "Late windows saved." };
 }
@@ -92,9 +92,9 @@ export async function askLateRegistration(sessionId: number, studentId: number, 
   if (reason.trim().length < 2) return { ok: false, error: "Give the reason." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("request_late_exam" as never, { p_session: sessionId, p_student: studentId, p_reason: reason.trim().slice(0, 500) } as never);
-  if (error) return { ok: false, error: clean(error, "Could not send.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't send.") };
   revalidatePath("/dashboard/exam-timetable");
-  return { ok: true, message: "Sent. The principal or the Controller of Examinations decides; you will be told." };
+  return { ok: true, message: "Request sent! We'll let you know once it's reviewed." };
 }
 
 // The office's override after the last date: one student by admission number, with a reason (logged).
@@ -105,7 +105,7 @@ export async function registerLateByOffice(sessionId: number, admissionNo: strin
   const { data: st } = await supabase.from("student").select("id, full_name").eq("admission_no", admissionNo.trim()).maybeSingle();
   if (!st) return { ok: false, error: "No student with that admission number." };
   const { data, error } = await supabase.rpc("register_for_exam" as never, { p_session: sessionId, p_student: (st as { id: number }).id, p_reason: reason.trim() || null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not register.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't register.") };
   revalidatePath("/dashboard/exam-timetable");
   return { ok: true, message: Number(data ?? 0) ? `${(st as { full_name: string }).full_name} registered. Any fee and fine are under Fees.` : "Already registered." };
 }
@@ -117,7 +117,7 @@ export async function decideLateRequest(id: number, approve: boolean, note: stri
   if (!approve && note.trim().length < 2) return { ok: false, error: "Give the reason (the family sees it)." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("decide_late_exam" as never, { p_id: id, p_approve: approve, p_note: note.trim() || null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save.") };
   revalidatePath("/dashboard/exam-cell");
   return { ok: true, message: approve ? "Approved. The student is registered; the fee and fine are billed." : "Declined. The family is told." };
 }

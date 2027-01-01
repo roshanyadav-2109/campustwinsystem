@@ -11,7 +11,7 @@ export async function publishResults(semesterId: number, sectionId: number, revi
   if (!s?.staffRole) return { ok: false, error: "You don't have permission for this. Open Who to contact to see who handles it." }; // the database decides who publishes
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("publish_semester_results" as never, { p_semester: semesterId, p_section: sectionId, p_revise_reason: reviseReason?.trim().slice(0, 200) || null } as never);
-  if (error) return { ok: false, error: error.message.length < 140 ? error.message : "Could not publish." };
+  if (error) return { ok: false, error: error.message.length < 140 ? error.message : "Couldn't publish." };
   revalidatePath("/dashboard/results");
   const n = Number(data ?? 0);
   return { ok: true, message: n ? (reviseReason ? `Results revised for ${n} students.` : `Results published for ${n} students.`) : "Nothing new to publish: published results stay as they are, and students with missing marks wait." };
@@ -23,7 +23,7 @@ export async function holdResult(semesterId: number, studentId: number, reason: 
   if (!isExams(s)) return { ok: false, error: "Only the office or the exam cell can hold back results." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("withhold_result" as never, { p_semester: semesterId, p_student: studentId, p_reason: reason.trim().slice(0, 200) } as never);
-  if (error) return { ok: false, error: "Could not change it." };
+  if (error) return { ok: false, error: "Couldn't change it." };
   revalidatePath("/dashboard/results");
   return { ok: true, message: reason.trim() ? "Held back. The student and parents cannot see it." : "Released." };
 }
@@ -57,16 +57,16 @@ export type CutMarks = { percents: number[]; missing: number; failed: number; pa
 const said = (m: string, other: string) => (m.length < 140 ? m : other);
 export async function cutCourses(semesterId: number): Promise<{ ok: true; rows: CutCourse[] } | { ok: false; error: string }> {
   const { data, error } = await (await createClient()).rpc("relative_courses" as never, { p_semester: semesterId } as never);
-  return error ? { ok: false, error: said(error.message, "Could not open the cut-offs.") } : { ok: true, rows: (data ?? []) as unknown as CutCourse[] };
+  return error ? { ok: false, error: said(error.message, "Couldn't open the cut-offs.") } : { ok: true, rows: (data ?? []) as unknown as CutCourse[] };
 }
 export async function cutMarks(semesterId: number, courseId: number, schemeId: number): Promise<{ ok: true; marks: CutMarks } | { ok: false; error: string }> {
   const { data, error } = await (await createClient()).rpc("relative_marks" as never, { p_semester: semesterId, p_course: courseId, p_scheme: schemeId } as never);
-  return error ? { ok: false, error: said(error.message, "Could not read the marks.") } : { ok: true, marks: data as unknown as CutMarks };
+  return error ? { ok: false, error: said(error.message, "Couldn't read the marks.") } : { ok: true, marks: data as unknown as CutMarks };
 }
 export async function fixCuts(semesterId: number, courseId: number, schemeId: number, mins: number[], reason: string): Promise<R> {
   if (!mins.length || mins.length > 20 || mins.some((m) => !Number.isFinite(m) || m < 0 || m > 100)) return { ok: false, error: "Each limit is a percentage from 0 to 100." };
   const { error } = await (await createClient()).rpc("relative_fix" as never, { p_semester: semesterId, p_course: courseId, p_scheme: schemeId, p_mins: mins, p_reason: reason.trim() || null } as never);
-  if (error) return { ok: false, error: said(error.message, "Could not fix the cut-offs.") };
+  if (error) return { ok: false, error: said(error.message, "Couldn't fix the cut-offs.") };
   revalidatePath("/dashboard/results");
   return { ok: true, message: "Cut-offs fixed." };
 }
@@ -74,7 +74,7 @@ export async function fixCuts(semesterId: number, courseId: number, schemeId: nu
 export async function requestRevaluation(resultId: number, kind: "revaluation" | "retotalling" | "photocopy"): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("request_revaluation" as never, { p_result: resultId, p_kind: kind } as never);
-  if (error) return { ok: false, error: error.message.length < 140 ? error.message : "Could not send the request." };
+  if (error) return { ok: false, error: error.message.length < 140 ? error.message : "Couldn't send the request." };
   revalidatePath("/dashboard/results"); revalidatePath("/dashboard/revaluation");
   return { ok: true, message: "Requested. Any fee appears under Fees; the exam cell decides after it is paid." };
 }
@@ -83,7 +83,7 @@ export async function decideRevaluation(id: number, newEse: string, note: string
   if (newEse.trim() && !/^\d{1,3}(\.\d{1,2})?$/.test(newEse.trim())) return { ok: false, error: "Marks are a number." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("decide_revaluation" as never, { p_id: id, p_new_ese: newEse.trim() ? Number(newEse) : null, p_note: note.trim() || null } as never);
-  if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
+  if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard/revaluation"); revalidatePath("/dashboard/results");
   return { ok: true, message: data === "revised" ? "Revised. The grade card now shows the new result." : "No change recorded." };
 }
@@ -123,7 +123,7 @@ export async function rankList(semesterId: number) {
 export async function withdrawRevaluation(id: number): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("withdraw_revaluation" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: error.message.length < 140 ? error.message : "Could not withdraw." };
+  if (error) return { ok: false, error: error.message.length < 140 ? error.message : "Couldn't withdraw." };
   revalidatePath("/dashboard/results"); revalidatePath("/dashboard/revaluation");
   return { ok: true, message: "Withdrawn. An unpaid fee is cancelled." };
 }
@@ -133,14 +133,14 @@ export async function withdrawRevaluation(id: number): Promise<R> {
 export async function forwardRevaluation(id: number): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("forward_revaluations" as never, { p_ids: [id] } as never);
-  if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Could not save. Try again." };
+  if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Couldn't save. Try again." };
   revalidatePath("/dashboard/revaluation"); revalidatePath("/dashboard/results");
   return { ok: true, message: "Marked as sent to the university." };
 }
 export async function closeForwardedRevaluation(id: number, changed: boolean, note: string): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("close_forwarded_revaluation" as never, { p_id: id, p_changed: changed, p_note: note.trim() || null } as never);
-  if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Could not save. Try again." };
+  if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Couldn't save. Try again." };
   revalidatePath("/dashboard/revaluation"); revalidatePath("/dashboard/results");
   return { ok: true, message: changed ? "Closed: revised by the university." : "Closed: no change." };
 }

@@ -65,7 +65,7 @@ const activityRows = cache((c: Ctx) => readActivity(c.id, {
 
 // ---------------------------------------------------------------- which cards stand where
 type Full = { notices: boolean; todo: boolean; attendance: boolean; activity: boolean; results: boolean };
-const EMPTY: [keyof Full, string][] = [["notices", "No notices yet"], ["todo", "Nothing to hand in"], ["attendance", "No attendance marked yet"], ["activity", "No activity yet"], ["results", "No results published yet"]];
+const EMPTY: [keyof Full, string][] = [["notices", "No new notices"], ["todo", "Nothing to hand in"], ["attendance", "No attendance yet"], ["activity", "No activity yet"], ["results", "Results aren't out yet"]];
 async function Filled({ c, work, results }: { c: Ctx; work: boolean; results: string }) {
   const some = <T,>(p: Promise<T[] | null>) => p.then((l) => !l || l.length > 0, () => true); // a read that failed keeps its card, which says so
   const [notices, todo, attendance, activity, marks] = await Promise.all([
@@ -106,8 +106,8 @@ const homeArt: Record<string, ArtName> = {
   results: "results-not-published", needs: "all-done", events: "no-events", fees: "nothing-due",
 };
 export const NoneLine = ({ section, name, href, words }: { section: string; name: string; href?: string; words: string }) => (
-  <EmptyState size={150} art={words === "Could not be loaded" ? "error" : homeArt[section] ?? "nothing-yet"}
-    title={((line) => (href ? <Link prefetch={false} href={href}>{line}</Link> : line))(words === "Could not be loaded" ? `${name} could not be loaded` : words)} />
+  <EmptyState size={150} art={words === "Couldn't load" ? "error" : homeArt[section] ?? "nothing-yet"}
+    title={((line) => (href ? <Link prefetch={false} href={href}>{line}</Link> : line))(words === "Couldn't load" ? `Couldn't load ${name.toLowerCase()}` : words)} />
 );
 /** A wide card beside a narrow one, the second row the other way round; what is left over takes the width it needs. */
 export function arrange(wide: Block[], narrow: Block[], lines: React.ReactNode[], tile: (b: Block, size: string) => React.ReactNode) {
@@ -133,7 +133,7 @@ export function Tile({ title, href, size, children }: { title: string; href?: st
   );
 }
 const Plain = ({ children, art = "nothing-yet" }: { children: React.ReactNode; art?: ArtName }) => <EmptyState size={150} art={art} title={children} />;
-export const Failed = () => <p className={s.none} role="status">This could not be loaded. Reload the page to try again.</p>;
+export const Failed = () => <p className={s.none} role="status">Couldn&apos;t load this. Refresh to try again.</p>;
 
 // ---------------------------------------------------------------- quick links
 // Eight pages this student can really open, in the order they are used most; the later ones fill in where a module is off.
@@ -192,7 +192,7 @@ async function Classes({ he }: { he: boolean }) {
   const [{ failed, today }, holiday] = await Promise.all([readToday(), holidayToday()]);
   if (holiday) return <EmptyState size={150} art="holiday" title={holiday} />;
   if (failed) return <Failed />;
-  if (!today) return <Plain>{he ? "Your classes show here once you are in a class section." : "Your classes show here once you are in a class."}</Plain>;
+  if (!today) return <Plain>{he ? "You'll see your classes here once you're added to a section." : "You'll see your classes here once you're added to a class."}</Plain>;
   if (!today.periods.length) return <EmptyState size={150} art="no-classes-today" title="No classes today" />;
   return <ClassesToday periods={today.periods} now={minutesIST()} />;
 }
@@ -203,7 +203,7 @@ async function Notices({ c }: { c: Ctx }) {
   const alerts = short.length > 2 ? [{ text: `Attendance short in ${short.length} courses`, href: c.attendance }]
     : short.map((x) => ({ text: `Attendance short in ${x}`, href: c.attendance }));
   if (!c.he && att?.pct != null && att.pct < att.minimum) alerts.push({ text: `Attendance below ${att.minimum}%`, href: c.attendance });
-  if (!items.length && !alerts.length) return <Plain art="no-notices">No notices yet</Plain>;
+  if (!items.length && !alerts.length) return <Plain art="no-notices">No new notices</Plain>;
   return <NoticesList items={items} alerts={alerts} href={`${D}/announcements`} />;
 }
 
@@ -222,7 +222,7 @@ export async function Todo({ c }: { c: Ctx }) {
 export async function Attendance({ c }: { c: Ctx }) {
   const a = await readAttendance(c.id, c.schoolId, c.he);
   if (!a) return <Failed />;
-  if (a.pct == null) return <Plain art="attendance-not-marked">No attendance marked yet</Plain>;
+  if (a.pct == null) return <Plain art="attendance-not-marked">No attendance yet</Plain>;
   const whole = Math.round(a.pct), shown = a.pct < a.minimum && whole >= a.minimum ? a.pct.toFixed(1) : String(whole); // 74.6% is not shown as 75%
   const low = Math.min(a.minimum, ...a.weeks.map((w) => w.pct)), min = low > 50 ? 50 : 0;
   const unit = c.he ? "classes" : "days";
@@ -237,7 +237,7 @@ export async function Attendance({ c }: { c: Ctx }) {
 
 async function Activity({ c }: { c: Ctx }) {
   const list = await activityRows(c);
-  if (!list.length) return <Plain>Nothing yet</Plain>;
+  if (!list.length) return <Plain>Nothing here yet</Plain>;
   return (
     <ul className={`${s.msgs} ${s.acts}`}>
       {list.map((a) => (
@@ -261,7 +261,7 @@ export async function Calendar({ c }: { c: Ctx }) {
 export async function Sgpa({ id }: { id: number }) {
   const sems = await sgpaRows(id);
   if (!sems) return <Failed />;
-  if (!sems.length) return <Plain art="results-not-published">No results published yet</Plain>;
+  if (!sems.length) return <Plain art="results-not-published">Results aren&apos;t out yet</Plain>;
   const last = sems[sems.length - 1], was = sems[sems.length - 2];
   return (
     <>
@@ -275,7 +275,7 @@ export async function Sgpa({ id }: { id: number }) {
 // Schools have no SGPA: the latest exam's marks by subject, as on My progress.
 export async function SchoolMarks({ id }: { id: number }) {
   const x = await readSchoolYear(id);
-  if (!x.marks.length || x.avg == null) return <Plain art="results-not-published">No results published yet</Plain>;
+  if (!x.marks.length || x.avg == null) return <Plain art="results-not-published">Results aren&apos;t out yet</Plain>;
   return (
     <>
       <FigBlocks><FigBlock label={`Average in ${x.exam}`} value={`${x.avg}%`}>{x.prevAvg != null && x.prevExam && <Change by={x.avg - x.prevAvg} unit=" points" from={x.prevExam} />}</FigBlock></FigBlocks>

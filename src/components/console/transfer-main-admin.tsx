@@ -10,7 +10,7 @@ export function DomainsForm({ school, domains }: { school: number; domains: stri
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   return (
-    <form className="space-y-3 px-5 py-4" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await saveInstitutionDomains(school, text); setMsg({ ok: r.ok, text: r.ok ? "Saved." : r.error ?? "Could not save." }); }); }}>
+    <form className="space-y-3 px-5 py-4" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await saveInstitutionDomains(school, text); setMsg({ ok: r.ok, text: r.ok ? "Saved." : r.error ?? "Couldn't save." }); }); }}>
       <div>
         <label htmlFor="tm-domains" className={labelCls}>Email domains, or complete addresses for those on Gmail, one on each line <span aria-hidden="true">*</span></label>
         <textarea id="tm-domains" required rows={Math.min(10, Math.max(3, domains.length + 1))} value={text} onChange={(e) => setText(e.target.value)} className={`${inputCls} h-auto py-2`} placeholder={"school.edu.in\nschool@gmail.com"} />
@@ -34,7 +34,7 @@ export function TransferMainAdminForm({ account }: { account: string }) {
         e.preventDefault();
         start(async () => {
           const r = await transferMainAdmin(account, email, reason);
-          setMsg({ ok: r.ok, text: r.ok ? "Main admin moved. The people concerned have been told." : r.error ?? "Could not move it." });
+          setMsg({ ok: r.ok, text: r.ok ? "Main admin moved. The people concerned have been told." : r.error ?? "Couldn't move it." });
           if (r.ok) { setEmail(""); setReason(""); }
         });
       }}

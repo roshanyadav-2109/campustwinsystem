@@ -71,7 +71,7 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
   const markOf = new Map(marks.map((m) => [m.result_id, m]));
 
   const reqState = (r: RevalRequest, full?: boolean) => {
-    const [kind, word]: [StateKind, string] = r.status === "requested" ? (r.fee_pending ? ["act", "Fee to pay"] : ["word", "Waiting for the exam cell"]) : r.status === "forwarded" ? ["word", "Sent to the university"]
+    const [kind, word]: [StateKind, string] = r.status === "requested" ? (r.fee_pending ? ["act", "Fee to pay"] : ["word", "Under review by the exam cell"]) : r.status === "forwarded" ? ["word", "Sent to the university"]
       : r.status === "revised" ? ["ok", "Revised"] : r.status === "no_change" ? ["word", "No change"] : r.status === "supplied" ? ["ok", "Ready"] : r.status === "rejected" ? ["no", "Declined"] : ["word", r.status];
     return <State kind={kind} word={word} full={full} />;
   };
@@ -104,7 +104,7 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
               <tr><th scope="row">Consolidated marksheet</th><td className="text-center"><Get label="Download the consolidated marksheet" busy={act.pending} go={() => act.make(async () => { const d = await consolidatedData(studentId); await downloadPdf(consolidatedPdf(d.student, d.rows, d.standing, d.percent, undefined, d.external)); })} /></td></tr>
               <tr><th scope="row">Supplementary and improvement memos</th><td className="text-center"><Get label="Download the supplementary and improvement memos" busy={act.pending} go={() => act.make(async () => {
                 const rows = await suppMemoData(studentId);
-                if (!rows.length) return "No supplementary or improvement results yet.";
+                if (!rows.length) return "No supplementary or improvement results yet";
                 const d = await consolidatedData(studentId);
                 await downloadPdfBook([...new Set(rows.map((r) => r.session_id))].map((sid) => suppMemoPdf(d.student, rows.filter((r) => r.session_id === sid), signers)), "Supplementary and improvement memos");
               })} /></td></tr>
@@ -117,12 +117,12 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
     if (open === "transcript") {
       const copies = Number(tr.copies) || 1;
       return {
-        title: "Ask for a transcript",
+        title: "Order a transcript",
         body: (
           <div className="space-y-6">
             <Field label="Copies" htmlFor="tr-copies"><Input id="tr-copies" inputMode="numeric" value={tr.copies} onChange={(e) => setTr({ ...tr, copies: e.target.value })} /></Field>
-            <Field label="What it is for" htmlFor="tr-for"><Input id="tr-for" value={tr.purpose} onChange={(e) => setTr({ ...tr, purpose: e.target.value })} /></Field>
-            <Field label="How you get it" htmlFor="tr-by"><Select id="tr-by" value={tr.delivery} onChange={(e) => setTr({ ...tr, delivery: e.target.value })}>{DELIVERY.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
+            <Field label="What do you need it for?" htmlFor="tr-for"><Input id="tr-for" value={tr.purpose} onChange={(e) => setTr({ ...tr, purpose: e.target.value })} /></Field>
+            <Field label="How would you like it?" htmlFor="tr-by"><Select id="tr-by" value={tr.delivery} onChange={(e) => setTr({ ...tr, delivery: e.target.value })}>{DELIVERY.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
             {tr.delivery !== "collect" && <Field label={tr.delivery === "email" ? "Email address" : "Address"} htmlFor="tr-to"><Input id="tr-to" required value={tr.address} onChange={(e) => setTr({ ...tr, address: e.target.value })} /></Field>}
             <Checkbox label="Sealed copies" checked={tr.sealed} onChange={(e) => setTr({ ...tr, sealed: e.target.checked })} />
             {transcriptFee ? <FactsTable facts={[["Fee", money(Number(transcriptFee) * copies)]]} /> : null}
@@ -152,8 +152,8 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
             {improve && m.passed && !isAudit(m.grade) && !improved && <Button variant="subtle" className="mt-6" disabled={act.pending} onClick={() => setImproving({ session: improve, mark: m })}>Improve this grade</Button>}
             {canAsk && (
               <div className="mt-7">
-                <p className="kc-label mb-2">Ask the exam cell for</p>
-                <Choices label="Ask the exam cell for" value={ask} onChange={([v]) => setAsk(v as Kind)} options={kinds.map((k) => ({ value: k, label: fees[k] ? `${KINDS[k]}, ${money(fees[k]!)}` : KINDS[k] }))} />
+                <p className="kc-label mb-2">Request from exam cell</p>
+                <Choices label="Request from exam cell" value={ask} onChange={([v]) => setAsk(v as Kind)} options={kinds.map((k) => ({ value: k, label: fees[k] ? `${KINDS[k]}, ${money(fees[k]!)}` : KINDS[k] }))} />
                 <p className="mt-3">Last day {day(new Date(until - 86_400_000).toISOString())}</p>
               </div>
             )}
@@ -251,17 +251,17 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
         <FilterBar label="Child"><Filter label="Student" items={family.map((k) => ({ href: `?child=${k.id}`, label: k.name, active: k.id === studentId }))} /></FilterBar>
       )}
       {held.map((h, i) => <Line key={i} bad>{h.semester_no ? `The result of semester ${h.semester_no}` : "A result"} is held back: {h.reason}. Speak to the office.</Line>)}
-      {promotion?.recheck === "now_fails" && <Line bad>The new results are short of the rule for promotion. Speak to the exam cell.</Line>}
+      {promotion?.recheck === "now_fails" && <Line bad>The promotion rule isn&apos;t met yet. Please talk to the exam cell.</Line>}
       {promotion?.deadline && promotion.time_flag === "over" && <Line bad>The time allowed to finish the programme ended on {day(promotion.deadline)}. Speak to the exam cell.</Line>}
       {promotion && <FactsRow facts={[[`${promotion.from_year} to ${promotion.to_year}`, promoted], ["Credits earned", num(promotion.credits)], ["Backlogs", promotion.backlogs || null], ["Waiting for", promotion.outcome === "provisional" && promotion.pending.join(", ")],
-        ["Why", promotion.outcome === "year_back" && promotion.reasons.filter((r) => !r.startsWith("Time limit")).join(", ")], ["Finish the programme by", promotion.time_flag === "warn" && day(promotion.deadline)]]} />}
-      {byUniversity && <Line>The university prints the grade cards and transcripts.</Line>}
+        ["Why", promotion.outcome === "year_back" && promotion.reasons.filter((r) => !r.startsWith("Time limit")).join(", ")], ["Complete your programme by", promotion.time_flag === "warn" && day(promotion.deadline)]]} />}
+      {byUniversity && <Line>Your university issues grade cards and transcripts.</Line>}
 
       {/* one figure alone would stand in a very wide block: then it is a fact */}
       {insights.length > 1 ? <InsightRow>{insights}</InsightRow> : <FactsRow facts={[["CGPA", cgpa != null && num(cgpa)], ["Backlogs", backlogs.length || null]]} />}
 
       {(cards.length > 0 || !held.length) && (
-        <Records title="Marks by semester" rows={marks} rowKey={(m) => `m${m.result_id}`} name={(m) => `${m.name}, semester ${m.sem ?? ""}`} none="No results published yet" open={open} onOpen={show}
+        <Records title="Marks by semester" rows={marks} rowKey={(m) => `m${m.result_id}`} name={(m) => `${m.name}, semester ${m.sem ?? ""}`} none="Results aren't out yet" open={open} onOpen={show}
           phone={(m) => ({ title: m.name, act: "View", chips: [{ text: `Grade ${gradeWord(m.grade)}`, tone: m.passed ? "good" : "bad" }, total(m) != null && { text: outOf(total(m), allMax ?? totalMax(m)) }] })}
           filters={[{ key: "sem", label: "Semester", all: "All semesters", start: last ? String(last.semester_id) : "", options: [...bySem].reverse().map((c) => ({ value: String(c.semester_id), label: `Semester ${c.semester_no ?? ""}` })), test: (m, v) => String(m.semId) === v }]}
           cols={[
@@ -311,9 +311,9 @@ export function StudentResults({ cards, family, studentId, now, held, byUniversi
           ]} />
       )}
       {showPapers && (
-        <Records title="Transcripts" named rows={papers} rowKey={(p) => p.key} name={(p) => p.what} none="No transcripts yet" open={open} onOpen={show}
+        <Records title="Transcripts" named rows={papers} rowKey={(p) => p.key} name={(p) => p.what} none="No transcripts ordered yet" open={open} onOpen={show}
           phone={(p) => ({ title: p.what, line: paperState(p, true), act: "View", chips: [{ text: day(p.at) }] })}
-          right={!waiting && <Button size="sm" variant="subtle" aria-expanded={open === "transcript"} onClick={() => show("transcript")}>Ask for a transcript</Button>}
+          right={!waiting && <Button size="sm" variant="subtle" aria-expanded={open === "transcript"} onClick={() => show("transcript")}>Order a transcript</Button>}
           cols={[
             { head: "Transcript", cell: (p) => p.what, lead: true },
             { head: "Asked or issued on", cell: (p) => day(p.at), width: "30%" },

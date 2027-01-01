@@ -14,7 +14,7 @@ export async function quoteProof(request: NextRequest, saved: SavedSignIn, token
   try { const o = new URL(saved.origin ?? ""); if (o.hostname === BASE || o.hostname.endsWith("." + BASE)) origin = o.origin; } catch { /* keep the console */ }
   if (!TOKEN_RE.test(token)) return NextResponse.redirect(new URL("/", origin));
   const r = await B.qProve(token, email, "google", request.headers.get("cf-connecting-ip"), request.headers.get("user-agent"));
-  const res = NextResponse.redirect(new URL(`/q/${token}${r.secret ? "" : `?e=${encodeURIComponent(r.error ?? "Could not confirm your email.")}`}`, origin));
+  const res = NextResponse.redirect(new URL(`/q/${token}${r.secret ? "" : `?e=${encodeURIComponent(r.error ?? "Couldn't confirm your email.")}`}`, origin));
   res.cookies.delete(cookie);
   if (r.secret) {
     const domain = cookieDomainForHost(request.headers.get("host"));

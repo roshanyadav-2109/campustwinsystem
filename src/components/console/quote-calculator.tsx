@@ -69,7 +69,7 @@ export function QuoteCalculator({ leadId, type, fee, feeConfirmed, initial, numb
   const upd = (i: number, k: keyof Camp, v: string) => setCamps(camps.map((c, j) => (j === i ? { ...c, [k]: v } : c)));
   const save = () => startSave(async () => {
     const r = await saveQuote(leadId, input(), valid, number, cardId);
-    if (r.ok && r.id) router.push(`/console/sales/quotes/${r.id}`); else setSaveErr(r.error ?? "Could not save.");
+    if (r.ok && r.id) router.push(`/console/sales/quotes/${r.id}`); else setSaveErr(r.error ?? "Couldn't save.");
   });
 
   return (

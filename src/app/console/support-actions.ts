@@ -17,7 +17,7 @@ export async function requestSupportAccess(_prev: SupportResult, formData: FormD
   if (!schoolId) return { ok: false, message: "Institution not found." };
   await logActivity(u, "institutions", "asked for change access", `school ${schoolId}`);
   const { error } = await createAdminClient().rpc("support_request_access" as never, { p_email: u.email, p_school: schoolId, p_note: note || null } as never);
-  if (error) return { ok: false, message: error.message.length < 160 ? error.message : "Could not send. Please try again." };
+  if (error) return { ok: false, message: error.message.length < 160 ? error.message : "Couldn't send. Please try again." };
   revalidatePath("/console");
   return { ok: true, message: "Asked. The institution has been told; you'll get access once they allow it." };
 }

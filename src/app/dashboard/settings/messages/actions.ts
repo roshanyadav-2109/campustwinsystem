@@ -84,7 +84,7 @@ export async function saveChannel(input: ChannelInput): Promise<Result> {
   const supabase = await createClient();
   const { error } = await untyped(supabase).schema("comms").from("notification_setting" as never)
     .upsert({ channel: input.channel, provider: input.provider, config, daily_limit, updated_at: new Date().toISOString() } as never, { onConflict: "school_id,channel" });
-  if (error) return { ok: false, error: "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
+  if (error) return { ok: false, error: "Couldn't save. Try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard/settings/messages");
   return { ok: true, message: input.provider === "off" ? "Switched off." : "Saved." };
 }
@@ -97,7 +97,7 @@ export async function saveChannelKeys(channel: Channel, keysJson: string): Promi
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || keysJson.length > 4000) return { ok: false, error: "Keys must be a JSON object." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_notification_secret" as never, { p_channel: channel, p_secret: JSON.stringify(parsed) } as never);
-  if (error) return { ok: false, error: "Could not save the keys." };
+  if (error) return { ok: false, error: "Couldn't save the keys." };
   revalidatePath("/dashboard/settings/messages");
   return { ok: true, message: "Keys saved. They will not be shown again." };
 }
@@ -106,7 +106,7 @@ export async function sendTestMessage(): Promise<Result> {
   if (!(await office())) return { ok: false, error: "Only the office can send a test message." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("send_test_notification" as never);
-  if (error) return { ok: false, error: error.message.includes("Too many") ? "Too many test messages this hour." : "Could not send the test message." };
+  if (error) return { ok: false, error: error.message.includes("Too many") ? "Too many test messages this hour." : "Couldn't send the test message." };
   revalidatePath("/dashboard/settings/messages");
   return { ok: true, message: "Test message sent to you, on each channel that is on." };
 }
@@ -118,7 +118,7 @@ export async function saveEventChannels(choices: { event: string; channel: Chann
     .map((c) => ({ event_key: c.event, channel: c.channel, enabled: !!c.enabled }));
   const supabase = await createClient();
   const { error } = await untyped(supabase).schema("comms").from("notification_event_channel" as never).upsert(rows as never, { onConflict: "school_id,event_key,channel" });
-  if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
+  if (error) return { ok: false, error: "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard/settings/messages");
   return { ok: true, message: "Saved." };
 }
@@ -144,7 +144,7 @@ export async function saveTemplate(input: { event: string; channel: Channel | "i
   const { error } = id
     ? await untyped(supabase).schema("comms").from("notification_template" as never).update(row as never).eq("id", id)
     : await untyped(supabase).schema("comms").from("notification_template" as never).insert(row as never);
-  if (error) return { ok: false, error: "Could not save the wording." };
+  if (error) return { ok: false, error: "Couldn't save the wording." };
   revalidatePath("/dashboard/settings/messages");
   return { ok: true, message: "Saved." };
 }

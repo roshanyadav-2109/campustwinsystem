@@ -56,7 +56,7 @@ export function StudentTopics({ students, subjects, feed, progress, pinned, plan
           {subjects.length > 1 && <Filter label="Subject" items={subjects} />}
         </FilterBar>
       )}
-      {subjects.length === 0 ? <p>No subjects found for this year yet</p> : (
+      {subjects.length === 0 ? <p>No subjects added this year</p> : (
         <>
           {insights.length > 1 ? <InsightRow>{insights}</InsightRow> : <FactsRow facts={[["Subject", subjects.length === 1 && subjects[0].label], ["Syllabus covered", topics.length > 0 && `${done}/${topics.length} topics`], ["Materials", pinned.length > 0 && <span className="flex flex-wrap gap-x-4">{pinned.map((m) => <span key={m.id}>{file(m)}</span>)}</span>]]} />}
           {plans.length > 0 && <Records title="Coming classes" named rows={plans} rowKey={(p) => `p${p.id}`} name={(p) => `${day(p.on_date)}${p.period ? `, period ${p.period}` : ""}`} page={8} none="" open={open} onOpen={setOpen}
@@ -66,7 +66,7 @@ export function StudentTopics({ students, subjects, feed, progress, pinned, plan
               { head: "Topic", cell: (p) => <span className="line-clamp-2">{p.topics.map((x) => x.title).join(", ")}</span>, lead: true },
               { head: "Read before class", cell: (p) => <span className="line-clamp-2">{p.read_first || [...p.links, ...p.files].map((x) => x.title).join(", ")}</span>, width: "40%" },
             ]} />}
-          <Records title="Classes" named={plans.length > 0} rows={feed} rowKey={(l) => `l${l.id}`} name={(l) => `${day(l.on_date)}${l.period ? `, period ${l.period}` : ""}`} page={16} none="No classes recorded yet" open={open} onOpen={setOpen}
+          <Records title="Classes" named={plans.length > 0} rows={feed} rowKey={(l) => `l${l.id}`} name={(l) => `${day(l.on_date)}${l.period ? `, period ${l.period}` : ""}`} page={16} none="No lessons yet" open={open} onOpen={setOpen}
             cols={[
               { head: "Date", cell: (l) => <span className="whitespace-nowrap">{day(l.on_date)}</span>, width: "13%" },
               { head: "Period", cell: (l) => l.period, width: "9%" },

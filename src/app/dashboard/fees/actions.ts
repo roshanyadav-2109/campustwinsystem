@@ -14,7 +14,7 @@ import { FEE_MODES, fmtMoney, round2, todayIST, type FeeMode } from "@/component
 type Fail = { ok: false; error: string };
 const fail = (error: string): Fail => ({ ok: false, error });
 const NOT_ALLOWED = "Only the office can change fee records.";
-const TRY_AGAIN = "That could not be saved. Try again.";
+const TRY_AGAIN = "Couldn't save your changes. Please try again.";
 const MAX_AMOUNT = 10_000_000;
 
 async function office() {
@@ -77,7 +77,7 @@ export async function saveFeeStructure(entries: { classId: number; headId: numbe
   const seen = new Set<string>();
   for (const e of entries) {
     const amount = money(e?.amount, true);
-    if (!isId(e?.classId) || !isId(e?.headId) || amount === null) return fail("Enter each amount as a number, zero or more.");
+    if (!isId(e?.classId) || !isId(e?.headId) || amount === null) return fail("Enter a valid amount.");
     const key = `${e.classId}:${e.headId}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -228,7 +228,7 @@ export async function recordPayment(input: {
   if (!session) return fail(NOT_ALLOWED);
   if (!isId(input.invoiceId)) return fail("Choose an invoice.");
   const amount = money(input.amount);
-  if (amount === null) return fail("Enter an amount greater than zero.");
+  if (amount === null) return fail("Enter a valid amount.");
   if (!FEE_MODES.includes(input.mode as FeeMode)) return fail("Choose how the money was paid.");
   if (input.mode === "loan" && !session.school.higherEd) return fail("Choose how the money was paid.");
   if (input.mode === "loan" && !text(input.reference, 80)) return fail("Enter the lender and the loan number.");
@@ -261,7 +261,7 @@ export async function recordPayment(input: {
   if (paid === null) return fail(TRY_AGAIN);
   const balance = round2(Number(inv.amount) - paid);
   if (balance <= 0) return fail("This invoice is already paid in full.");
-  if (amount > balance) return fail(`This is more than the balance of ${fmtMoney(balance)}.`);
+  if (amount > balance) return fail(`You can pay up to ${fmtMoney(balance)}.`);
 
   // The receipt number and the student are filled in by the database.
   const { data: made, error } = await db.schema("fees").from("fee_payment").insert({
@@ -284,7 +284,7 @@ export async function payBills(input: {
   if (!session) return fail(NOT_ALLOWED);
   if (!isId(input?.studentId)) return fail("Choose a student.");
   const amount = money(input.amount);
-  if (amount === null) return fail("Enter an amount greater than zero.");
+  if (amount === null) return fail("Enter a valid amount.");
   if (!FEE_MODES.includes(input.mode as FeeMode)) return fail("Choose how the money was paid.");
   if (input.mode === "loan" && !session.school.higherEd) return fail("Choose how the money was paid.");
   if (input.mode === "loan" && !text(input.reference, 80)) return fail("Enter the lender and the loan number.");
@@ -603,7 +603,7 @@ export async function getTuitionCertificate(input: { studentId: number; fyStartY
   if (!allowed) return fail(NOT_ALLOWED);
   // one read (0865): CampusTwin's own fees, or Finance once the school is cut over; the database checks who may see it again
   const { data, error } = await supabase.rpc("my_tuition_certificate" as never, { p_student: input.studentId, p_fy_start: input.fyStartYear } as never);
-  if (error || !data) return fail(error?.code === "P0001" ? "That student could not be found." : TRY_AGAIN);
+  if (error || !data) return fail(error?.code === "P0001" ? "Student not found." : TRY_AGAIN);
   const c = data as unknown as { name: string; admission_no: string; parents: string[] | null; fy: string; paid: number | string; tuition: number | string };
   return {
     ok: true as const,

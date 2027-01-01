@@ -19,7 +19,7 @@ export async function addUsualTitles(): Promise<R> {
   const denied = await titlesDenied(); if (denied) return { ok: false, error: denied };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("add_usual_titles" as never);
-  if (error) return { ok: false, error: clean(error, "Could not add them.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't add them.") };
   revalidatePath(PATH);
   return { ok: true, message: Number(data) ? `${data} titles added. Rename any of them.` : "Titles already exist." };
 }
@@ -34,7 +34,7 @@ export async function saveTitle(input: { id?: number | null; name: string; acces
   const { error } = input.id
     ? await supabase.from("position_title" as never).update(row as never).eq("id", input.id)
     : await supabase.from("position_title" as never).insert(row as never);
-  if (error) return { ok: false, error: error.message.includes("duplicate") || error.message.includes("uq_position") ? "A title with this name exists." : clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
+  if (error) return { ok: false, error: error.message.includes("duplicate") || error.message.includes("uq_position") ? "A title with this name exists." : clean(error, "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };
 }
@@ -47,7 +47,7 @@ export async function saveUnit(input: { id?: number | null; code: string; name: 
   const supabase = await createClient();
   const row = { code, name, kind: input.kind, parent_id: input.parentId ?? null };
   const { error } = input.id ? await supabase.from("academic_unit" as never).update(row as never).eq("id", input.id) : await supabase.from("academic_unit" as never).insert(row as never);
-  if (error) return { ok: false, error: error.message.includes("duplicate") ? "This code is taken." : clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
+  if (error) return { ok: false, error: error.message.includes("duplicate") ? "This code is taken." : clean(error, "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };
 }
@@ -56,7 +56,7 @@ export async function setUnitParent(unitId: number, parentId: number | null): Pr
   const denied = await titlesDenied(); if (denied) return { ok: false, error: denied };
   const supabase = await createClient();
   const { error } = await supabase.from("academic_unit" as never).update({ parent_id: parentId } as never).eq("id", unitId);
-  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };
 }
@@ -65,7 +65,7 @@ export async function transferPosition(id: number, toStaff: number, on: string):
   if (!/^\d{4}-\d{2}-\d{2}$/.test(on)) return { ok: false, error: "Give the date." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("transfer_position" as never, { p_id: id, p_to_staff: toStaff, p_on: on, p_acting: false } as never);
-  if (error) return { ok: false, error: clean(error, "Could not hand it over.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't hand it over.") };
   revalidatePath(PATH); revalidatePath("/dashboard/settings/teachers");
   return { ok: true, message: "Handed over." };
 }
@@ -74,7 +74,7 @@ export async function setDepartmentUnit(departmentId: number, unitId: number | n
   const denied = await titlesDenied(); if (denied) return { ok: false, error: denied };
   const supabase = await createClient();
   const { error } = await supabase.from("department" as never).update({ unit_id: unitId } as never).eq("id", departmentId);
-  if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
+  if (error) return { ok: false, error: "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };
 }
@@ -86,7 +86,7 @@ export async function assignPosition(input: { staffId: number; titleId: number; 
   const supabase = await createClient();
   const { error } = await supabase.rpc("assign_position" as never, { p_staff: input.staffId, p_title: input.titleId, p_unit: input.unitId, p_department: input.departmentId,
     p_programme: input.programmeId, p_from: input.from || null, p_to: input.to || null, p_acting: input.acting } as never);
-  if (error) return { ok: false, error: clean(error, "Could not assign.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't assign.") };
   revalidatePath(PATH); revalidatePath("/dashboard/settings/teachers");
   return { ok: true, message: "Assigned." };
 }
@@ -94,7 +94,7 @@ export async function assignPosition(input: { staffId: number; titleId: number; 
 export async function endPosition(id: number): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("end_position" as never, { p_id: id, p_on: null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not end it.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't end it.") };
   revalidatePath(PATH); revalidatePath("/dashboard/settings/teachers");
   return { ok: true, message: "Ended today." };
 }
@@ -111,7 +111,7 @@ export async function positionHistory(staffId: number) {
 export async function setRegistrarAccreditation(on: boolean): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_registrar_accreditation" as never, { p_on: on } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save.") };
   revalidatePath(PATH); revalidatePath("/dashboard/accreditation");
   return { ok: true, message: on ? "Registrars now handle accreditation." : "Accreditation is back with the IQAC title only." };
 }
@@ -121,9 +121,9 @@ export async function setRegistrarAccreditation(on: boolean): Promise<R> {
 export async function createExamCellLogin(email: string, name: string): Promise<R> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("exam_cell_account_create" as never, { p_email: String(email ?? "").slice(0, 200), p_name: String(name ?? "").slice(0, 80) } as never);
-  if (error) return { ok: false, error: clean(error, "Could not create the login.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't create the login.") };
   const r = data as { ok?: boolean; error?: string; email?: string } | null;
-  if (!r?.ok) return { ok: false, error: r?.error ?? "Could not create the login." };
+  if (!r?.ok) return { ok: false, error: r?.error ?? "Couldn't create the login." };
   revalidatePath(PATH);
   return { ok: true, message: `Done. The exam cell signs in with ${r.email}.` };
 }

@@ -21,7 +21,7 @@ export async function udiseRows(sectionId: number | null): Promise<{ ok: true; r
   const rows: UdiseRow[] = [];
   for (let from = 0; from < 20000; from += 1000) {
     const { data, error } = await supabase.rpc("udise_student_rows" as never, { p_section: sectionId } as never).range(from, from + 999);
-    if (error) return { ok: false, error: "Could not read the student data." };
+    if (error) return { ok: false, error: "Couldn't read the student data." };
     const page = (data ?? []) as unknown as UdiseRow[];
     rows.push(...page);
     if (page.length < 1000) break;

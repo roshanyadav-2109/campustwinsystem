@@ -31,7 +31,7 @@ export async function liveLeave(attempt: number): Promise<{ ok: true; data: { le
 }
 export async function liveNext(attempt: number): Promise<{ ok: true; pos: number; questions: TakeQ[] } | { ok: false; error: string }> {
   const { data, error } = await rpc("test_next", { p_attempt: attempt });
-  if (error) return { ok: false, error: say(error, "Could not move on.") };
+  if (error) return { ok: false, error: say(error, "Couldn't move on.") };
   const d = data as { pos: number; questions: TakeQ[] };
   return { ok: true, pos: d.pos, questions: d.questions };
 }

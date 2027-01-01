@@ -18,7 +18,7 @@ export type WebAddressView = {
 };
 type Result = { ok: true; text?: string } | { ok: false; error: string };
 const PATH = "/dashboard/settings/web-address";
-const FAILED = "Could not save. Try again.";
+const FAILED = "Couldn't save. Try again.";
 
 async function read(): Promise<WebAddressView | null> {
   const supabase = await createClient();

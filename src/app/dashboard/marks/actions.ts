@@ -61,7 +61,7 @@ export async function releaseAssessment(assessmentId: number, publish: boolean) 
 export async function submitMarks(assessmentId: number, submit: boolean) {
   const supabase = await createClient();
   const { error } = await supabase.rpc("submit_marks_for_approval" as never, { p_assessment: assessmentId, p_submit: submit } as never);
-  if (error) return { ok: false as const, error: error.code === "P0001" ? error.message : "Could not send the marks. Try again." };
+  if (error) return { ok: false as const, error: error.code === "P0001" ? error.message : "Couldn't send the marks. Try again." };
   revalidatePath("/dashboard/marks");
   return { ok: true as const };
 }
@@ -70,7 +70,7 @@ export async function submitMarks(assessmentId: number, submit: boolean) {
 export async function decideMarks(assessmentId: number, release: boolean, note?: string) {
   const supabase = await createClient();
   const { error } = await supabase.rpc("decide_marks" as never, { p_assessment: assessmentId, p_release: release, p_note: note ?? null } as never);
-  if (error) return { ok: false as const, error: error.code === "P0001" ? error.message : "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
+  if (error) return { ok: false as const, error: error.code === "P0001" ? error.message : "Couldn't save. Try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath("/dashboard/marks");
   revalidatePath("/dashboard/progress");
   revalidatePath("/dashboard/reports");

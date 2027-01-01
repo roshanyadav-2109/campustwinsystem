@@ -15,7 +15,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   if (!provider) return back("e=" + encodeURIComponent("Online payment is not available yet. Please pay by bank transfer, cheque or DD."));
   const invoice = Number((await req.formData().catch(() => null))?.get("invoice"));
   const r = await B.onlineStart(token, secret, invoice, provider);
-  if (r.error || !r.public_id || !r.amount) return back("e=" + encodeURIComponent(r.error ?? "Could not start the payment."));
+  if (r.error || !r.public_id || !r.amount) return back("e=" + encodeURIComponent(r.error ?? "Couldn't start the payment."));
   if (provider === "razorpay") {
     const keys = razorpayCompanyKeys();
     if (!keys) return back("e=" + encodeURIComponent("Online payment is not available yet."));

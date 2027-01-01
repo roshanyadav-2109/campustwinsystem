@@ -24,7 +24,7 @@ export default async function ExamTimetablePage({ searchParams }: { searchParams
   const denied = await guardTab(PATH);
   if (denied) return denied;
   const [session, year, sp] = await Promise.all([getSession(), getCurrentYear(), searchParams]);
-  if (!session || !year) return <><PageHead title="Exam timetable" /><p>No academic year is open yet.</p></>;
+  if (!session || !year) return <><PageHead title="Exam timetable" /><p>The new academic year hasn&apos;t started yet</p></>;
   const supabase = await createClient();
   const verifyBase = `https://verify${process.env.NEXT_PUBLIC_HOST_SUFFIX || ""}.${process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org"}/verify/`;
 

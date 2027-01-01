@@ -46,7 +46,7 @@ export function RateCardForm({ base }: { base: Card }) {
   const submit = () => start(async () => {
     const c = build();
     const r = await createRateCard(JSON.parse(JSON.stringify(c, (_k, v) => (typeof v === "number" && isNaN(v) ? "x" : v))) as Card, eff, note);
-    if (r.ok) { setOk(true); setErr(null); router.refresh(); } else { setOk(false); setErr(r.error ?? "Could not save."); }
+    if (r.ok) { setOk(true); setErr(null); router.refresh(); } else { setOk(false); setErr(r.error ?? "Couldn't save."); }
   });
   const rm = "h-8 px-2 text-cx-muted hover:text-cx-bad";
 

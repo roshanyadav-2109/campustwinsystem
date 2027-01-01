@@ -6,7 +6,7 @@ import { getSession, getCurrentYear } from "@/lib/session";
 import { dayOffNote } from "@/app/dashboard/attendance/actions";
 
 type R = { ok: true; message?: string } | { ok: false; error: string };
-const clean = (e: { message: string }) => (e.message.length < 160 && !e.message.includes("violates") ? e.message : "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
+const clean = (e: { message: string }) => (e.message.length < 160 && !e.message.includes("violates") ? e.message : "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
 const PATH = "/dashboard/lectures";
 // Sundays and calendar holidays (tester issue 15): no lectures on a calendar holiday; a Sunday only when confirmed as a working day.
 async function dayOffRefusal(sectionId: number | null, date: string, confirmed?: boolean): Promise<string | null> {
@@ -106,7 +106,7 @@ export async function addPartAllotment(input: { staffId: number; sectionId: numb
   const supabase = await createClient();
   const { error } = await supabase.from("teacher_allotment").insert({ staff_id: input.staffId, section_id: input.sectionId, subject_id: input.subjectId, academic_year_id: year.id,
     is_class_teacher: false, component: input.component, batch: input.batch.trim() || null } as never);
-  if (error) return { ok: false, error: error.message.includes("duplicate") ? "This teacher already has this part (and batch) here." : "Could not assign. Where there is an IT coordinator, they allot teachers (see Who to contact)." };
+  if (error) return { ok: false, error: error.message.includes("duplicate") ? "This teacher already has this part (and batch) here." : "Couldn't assign. Where there is an IT coordinator, they allot teachers (see Who to contact)." };
   revalidatePath(PATH);
   return { ok: true, message: "Assigned." };
 }
@@ -115,7 +115,7 @@ export async function removePartAllotment(id: number): Promise<R> {
   if (!s?.isAdminScope && !s?.erpCoordinator) return { ok: false, error: "Only the office or the IT coordinator can change this." };
   const supabase = await createClient();
   const { error } = await supabase.from("teacher_allotment").delete().eq("id", id).not("component", "is", null);
-  if (error) return { ok: false, error: "Could not remove." };
+  if (error) return { ok: false, error: "Couldn't remove." };
   revalidatePath(PATH);
   return { ok: true, message: "Removed." };
 }

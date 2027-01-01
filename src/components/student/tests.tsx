@@ -40,7 +40,7 @@ function TestCard({ t, now }: { t: StudentTest; now: number }) {
   const again = t.go === "Try again" || t.go === "Retake";
   const score = p ? (p.last ?? (over ? t.best : null)) : over && scored ? t.best : null;
   const soon = t.stage === "open" && Date.parse(t.closes) - now < 86_400_000;
-  const word = t.toMark && over ? "Being marked" : p && score != null ? "Last score" : over && !t.survey && score == null ? (t.held ? "Result not released yet" : t.review ? "Being marked" : null) : null;
+  const word = t.toMark && over ? "Being marked" : p && score != null ? "Last score" : over && !t.survey && score == null ? (t.held ? "Result not out yet" : t.review ? "Being marked" : null) : null;
   const day = (d: string) => when(d).split(",")[0], hour = (d: string) => when(d).split(", ")[1];
   // the clear list (owner, 30 Dec 2026): kind and time left, the name, the subject, then two or three grey blocks
   const badge = t.stage === "open" ? `${left(t.closes, now)} left` : t.stage === "coming" ? `Opens ${day(t.opens)}, ${hour(t.opens)}` : `Closed ${day(t.closes)}`;
@@ -85,7 +85,7 @@ export function StudentTests({ now, live, tests, failed, higherEd }: { /** the s
         <div className="min-w-0 flex-1">{live ? <><p className="live-tag">LIVE</p><h2>{live}</h2></> : <><h2>Live quiz</h2><p>When your {higherEd ? "faculty" : "teacher"} starts a quiz in class, join it here.</p></>}</div>
         <Link href="?live=1" className={`kc-btn kc-btn-md ${live ? "kc-btn-go" : "kc-btn-subtle"}`}>{live ? "Join now" : "Join live quiz"}</Link>
       </section>
-      {failed ? <Line bad>Your tests could not be loaded. Refresh the page.</Line> : !rows.length ? <Empty art="no-exams" title="No tests yet" /> : (["open", "coming", "over"] as const).map((stage) => {
+      {failed ? <Line bad>Couldn&apos;t load your tests. Refresh to try again.</Line> : !rows.length ? <Empty art="no-exams" title="No tests right now" /> : (["open", "coming", "over"] as const).map((stage) => {
         const list = rows.filter((x) => x.stage === stage), shown = stage === "over" && !all ? list.slice(0, 9) : list;
         return list.length > 0 && (
           <section key={stage} className="test-group" aria-labelledby={`tests-${stage}`}>
@@ -119,7 +119,7 @@ export function StudentReview({ attemptId }: { attemptId: number }) {
   return (
     <div className="mx-auto max-w-[860px]">
       <h1 className="mb-6 text-center text-[24px] font-semibold leading-8">Your answers</h1>
-      {r === undefined ? <p role="status">Opening your answers</p> : r === null ? <Line bad>Your answers could not be loaded. Refresh the page.</Line> : r.held ? <p>Submitted. The results come here when they are released.</p> : (
+      {r === undefined ? <p role="status">Getting your answers</p> : r === null ? <Line bad>Couldn&apos;t load your answers. Refresh to try again.</Line> : r.held ? <p>Submitted! We&apos;ll show your result here once it&apos;s out.</p> : (
         <>
           {r.questions?.some((q) => Number(q.marks) > 0) ? (
             <VerdictMap questions={r.questions} centre={r.score != null ? <><b>{num(r.score)}{r.total != null && <small>/{num(r.total)}</small>}</b><span>marks</span></> : <span>Not marked yet</span>}
@@ -131,7 +131,7 @@ export function StudentReview({ attemptId }: { attemptId: number }) {
               {passed != null && <h2>{passed ? "Passed" : "Not passed"}</h2>}
             </section>
           )}
-          {!r.answers_shown && <Line>The correct answers are not shown for this test.</Line>}
+          {!r.answers_shown && <Line>Your teacher hasn&apos;t shared the answers for this test.</Line>}
           <ol className="space-y-3">
             {r.questions?.map((q, i) => (
               <li key={q.id} id={`q${q.id}`} className="scroll-mt-20 rounded-lg bg-panel p-5">

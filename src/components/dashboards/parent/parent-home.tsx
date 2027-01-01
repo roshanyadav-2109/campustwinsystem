@@ -121,7 +121,7 @@ export async function readNeeds(c: Ctx, child: ChildHome, due: number, by: strin
   const open = (tasks ?? []).filter((w) => !w.submittedAt), late = open.filter((w) => w.due < today).length;
   const needs: Need[] = [];
   if (due > 0) { const over = !!by && by.slice(0, 10) < today; needs.push({ key: "fees", mark: over ? "bad" : "plain", text: `Fees due, ${inr(due)}`, when: by ? `${over ? "Overdue since" : "Pay by"} ${shortDate(by)}` : undefined, href: `${D}/fees${q}` }); }
-  if (noReason.length) needs.push({ key: "reason", mark: "bad", text: noReason.length === 1 ? "Absent without a reason" : `Absent without a reason on ${noReason.length} days`, when: `${noReason.length > 1 ? "Latest " : ""}${shortDate(noReason[0])}`, href: `${D}/leave` });
+  if (noReason.length) needs.push({ key: "reason", mark: "bad", text: noReason.length === 1 ? "Tell us why they were absent" : `Absent without a reason on ${noReason.length} days`, when: `${noReason.length > 1 ? "Latest " : ""}${shortDate(noReason[0])}`, href: `${D}/leave` });
   if (child.attendance === "absent" && !noReason.includes(today)) needs.push({ key: "today", mark: "no", text: "Marked absent today", href: c.attendance });
   if (att?.short.length) needs.push({ key: "short", mark: "bad", text: att.short.length === 1 ? `Attendance short in ${att.short[0]}` : `Attendance short in ${att.short.length} subjects`, href: c.attendance });
   if (!c.he && att?.pct != null && att.pct < att.minimum) needs.push({ key: "low", mark: "bad", text: `Attendance below ${att.minimum}%`, href: c.attendance });
@@ -142,11 +142,11 @@ async function Cards({ c, child, due, by }: { c: Ctx; child: ChildHome; due: num
   };
   const wide: Block[] = [], narrow: Block[] = [], lines: React.ReactNode[] = [];
   const none = (k: string, words: string) => lines.push(<NoneLine section={k} key={k} name={titles[k][0]} href={titles[k][1]} words={words} />);
-  if (needs.length) wide.push({ key: "needs", row: "", node: <Needs list={needs} /> }); else none("needs", "Nothing needs you just now");
-  if (notices?.length) narrow.push({ key: "notices", row: "", node: <NoticesList items={notices} alerts={[]} href={`${D}/announcements`} /> }); else none("notices", notices ? "No notices yet" : "Could not be loaded");
-  if (!att || att.pct != null) wide.push({ key: "attendance", row: "row2", node: <Attendance c={c} /> }); else none("attendance", "No attendance marked yet");
+  if (needs.length) wide.push({ key: "needs", row: "", node: <Needs list={needs} /> }); else none("needs", "You're all caught up");
+  if (notices?.length) narrow.push({ key: "notices", row: "", node: <NoticesList items={notices} alerts={[]} href={`${D}/announcements`} /> }); else none("notices", notices ? "No new notices" : "Couldn't load");
+  if (!att || att.pct != null) wide.push({ key: "attendance", row: "row2", node: <Attendance c={c} /> }); else none("attendance", "No attendance yet");
   if (work) { if (!tasks || open.length) narrow.push({ key: "todo", row: "row2", node: <Todo c={c} /> }); else none("todo", "No homework to do"); }
-  if (results) wide.push({ key: "results", row: "row4", node: c.he ? <Sgpa id={c.id} /> : <SchoolMarks id={c.id} /> }); else none("results", "No results published yet");
+  if (results) wide.push({ key: "results", row: "row4", node: c.he ? <Sgpa id={c.id} /> : <SchoolMarks id={c.id} /> }); else none("results", "Results aren't out yet");
   narrow.push({ key: "calendar", row: "row3", node: <Calendar c={c} /> });
   return arrange(wide, narrow, lines, (b, size) => <Tile key={b.key} title={titles[b.key][0]} href={titles[b.key][1]} size={size}>{b.node}</Tile>);
 }

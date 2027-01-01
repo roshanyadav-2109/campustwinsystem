@@ -13,7 +13,7 @@ export async function postCourseAnnouncement(courseId: number, semesterId: numbe
   if (!body.trim() || body.length > 5000) return { ok: false, error: "Write the announcement (up to 5000 characters)." };
   const supabase = await createClient();
   const { data: newId, error } = await supabase.rpc("post_course_announcement" as never, { p_course: courseId, p_semester: semesterId, p_title: title.trim(), p_body: body.trim(), p_section_ids: sectionIds?.length ? [...new Set(sectionIds.filter((n) => Number.isInteger(n) && n > 0))] : null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not post it.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't post it.") };
   revalidatePath("/dashboard/announcements");
   if (choices && choicesUsed(choices) && newId) {
     const r = await saveNoticeChoices(Number(newId), choices);
@@ -25,7 +25,7 @@ export async function postCourseAnnouncement(courseId: number, semesterId: numbe
 export async function setCourseAnnounceParents(on: boolean): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_course_announce_parents" as never, { p_on: on } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/announcements");
   return { ok: true, message: on ? "Parents also get course announcements." : "Course announcements go to students only." };
 }

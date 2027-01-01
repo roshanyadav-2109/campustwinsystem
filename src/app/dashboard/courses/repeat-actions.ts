@@ -13,14 +13,14 @@ export type ChangeRow = { student_id: number; student_name: string; admission_no
 export async function withdrawCourse(semesterId: number, studentId: number, pcId: number, reason: string): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("withdraw_course" as never, { p_semester: semesterId, p_student: studentId, p_pc: pcId, p_reason: reason.trim().slice(0, 200) } as never);
-  if (error) return { ok: false, error: clean(error, "Could not withdraw.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't withdraw.") };
   revalidatePath(PATH);
   return { ok: true, message: "Withdrawn. The course will show W on the grade card, with no credit." };
 }
 export async function repeatCourse(semesterId: number, studentId: number, pcId: number): Promise<R> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("register_repeat_course" as never, { p_semester: semesterId, p_student: studentId, p_pc: pcId, p_section: null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not register the course again.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't register the course again.") };
   revalidatePath(PATH);
   const res = String(data ?? "");
   if (res === "registered:separate") return { ok: true, message: "Registered again. This course has a backlog class of its own; the office puts you in it and its times are given by the teacher. Any fee is under Fees." };
@@ -30,7 +30,7 @@ export async function repeatCourse(semesterId: number, studentId: number, pcId: 
 export async function cancelRepeat(semesterId: number, studentId: number, pcId: number): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("cancel_repeat_course" as never, { p_semester: semesterId, p_student: studentId, p_pc: pcId } as never);
-  if (error) return { ok: false, error: clean(error, "Could not cancel.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't cancel.") };
   revalidatePath(PATH);
   return { ok: true, message: "Cancelled." };
 }
@@ -40,10 +40,10 @@ export async function saveChangeRules(redo: boolean, withdrawCore: boolean, fee:
   if (withdrawUntil && !/^\d{4}-\d{2}-\d{2}$/.test(withdrawUntil)) return { ok: false, error: "Check the date." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_course_change_rules" as never, { p_redo: redo, p_withdraw_core: withdrawCore, p_repeat_fee: fee.trim() ? Number(fee) : null, p_max_attempts: attempts.trim() ? Number(attempts) : null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   if (semesterId) {
     const { error: e2 } = await supabase.rpc("set_withdraw_until" as never, { p_semester: semesterId, p_date: withdrawUntil || null } as never);
-    if (e2) return { ok: false, error: clean(e2, "Could not save the date.") };
+    if (e2) return { ok: false, error: clean(e2, "Couldn't save the date.") };
   }
   revalidatePath(PATH);
   return { ok: true, message: "Saved." };

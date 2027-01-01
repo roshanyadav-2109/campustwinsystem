@@ -80,7 +80,7 @@ export function StudentExams({ higherEd, parent, family, kid, sessions, papers, 
   const periods = [...new Map(offers.map((o) => [o.session_id, o])).values()];
   const offerWord = (o: Offer, regular: boolean) => o.mine === "applied" ? <State kind="ok" word="Applied" full /> : o.mine === "repeat" ? (regular ? "Taking again" : "Taking the course again") : o.mine ? (parent ? "Taking" : "Yours") : "No";
 
-  const absState = (a: MyAbsence, full?: boolean) => a.status === "pending" ? <State kind="word" word="Waiting for the exam cell" /> : a.status === "rejected" ? <State kind="no" word="Not accepted" full={full} />
+  const absState = (a: MyAbsence, full?: boolean) => a.status === "pending" ? <State kind="word" word="Under review by the exam cell" /> : a.status === "rejected" ? <State kind="no" word="Not accepted" full={full} />
     : a.outcome === "re_exam" ? <State kind="ok" word="Special exam" full /> : a.outcome === "free_supp" ? <State kind="ok" word="Next supplementary is free" full />
     : a.can_ask ? <State kind="act" word={canAsk ? `Send proof by ${day(a.last_day)}` : `Student sends proof by ${day(a.last_day)}`} /> : null;
 
@@ -119,7 +119,7 @@ export function StudentExams({ higherEd, parent, family, kid, sessions, papers, 
         const s = await signAbsenceProof(kid.id, file.type, file.size);
         if (!s.ok) return s;
         const put = await fetch(s.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type } });
-        if (!put.ok) return { ok: false, error: "The upload failed. Try again." };
+        if (!put.ok) return { ok: false, error: "Upload failed. Please try again." };
         return askExamAbsence({ studentId: kid.id, sessionId: a.session_id, examDate: a.exam_date, startsAt: a.starts_at, kind, reason: why, fileKey: s.key });
       }, () => setOpen(null), "Proof sent")} /> : undefined,
     };
@@ -153,12 +153,12 @@ export function StudentExams({ higherEd, parent, family, kid, sessions, papers, 
             ...(barred.size ? [{ head: "Allowed", cell: (p: PaperView) => barred.has(p.subject_id) ? <State kind="no" word="Debarred" full /> : <State kind="ok" word="Allowed" />, align: "c" as const, width: "14%" }] : []),
             { head: "Maximum marks", cell: (p) => p.max_marks, align: "c", width: oneMax.length === 1 ? "15%" : "16%" },
           ]} />
-      ) : <None art="no-exams">{higherEd ? "No exam timetable has been published yet." : "No date sheet has been published yet."}</None>}
+      ) : <None art="no-exams">{higherEd ? "Exam timetable isn't out yet" : "Date sheet isn't out yet"}</None>}
 
       {kid && periods.filter((s) => s.kind !== "regular").map((s) => {
         const all = offers.filter((o) => o.session_id === s.session_id), yours = all.filter((o) => o.mine);
         return (
-          <Records key={s.session_id} title={s.session_name} named rows={yours} rowKey={(o) => `${o.course_id}-${o.exam_date}-${o.starts_at}`} name={(o) => o.course_name} none={parent ? "None of the student's courses has a paper here" : "None of your courses has a paper here"}
+          <Records key={s.session_id} title={s.session_name} named rows={yours} rowKey={(o) => `${o.course_id}-${o.exam_date}-${o.starts_at}`} name={(o) => o.course_name} none={parent ? "This student has no papers in this exam" : "You have no papers in this exam"}
             right={<>
               <span className="self-center">{[KIND[s.kind] ?? "Supplementary exam", s.fee && `${money(s.fee)} a course`, s.closes && `apply by ${day(s.closes)}`].filter(Boolean).join(", ")}</span>
               {all.length > yours.length && <Button size="sm" variant="subtle" aria-expanded={open === `p${s.session_id}`} onClick={() => show(`p${s.session_id}`)}>All papers</Button>}
@@ -208,7 +208,7 @@ function Register({ s, w, rows, kidId, parent, onPapers, open }: { s: Offer; w?:
     <div className="mb-9 grid items-start gap-3 lg:grid-cols-[minmax(0,540px)_minmax(0,1fr)]">
       <Card title={`Register for ${s.session_name}`}>
         <FactsTable facts={[["Last day", tier === "normal" && day(s.closes)], [tier === "late" ? "Late until" : "Very late until", (tier === "late" || very) && day(w?.until_day)], ["Exam fee", s.fee ? money(s.fee) : null], [tier === "late" ? "Late fine" : "Fine", !closed && tier !== "normal" && w ? `${money(w.fine)}, with the exam fee` : null],
-          ["Approval", very && "From the principal or the Controller of Examinations"], ["Status", waiting ? "Request sent, waiting for approval" : closed ? <State kind="no" word="Registration is closed" full /> : null], ["Last request", (very || closed) && w?.request_status === "rejected" && `Not approved${w.request_note ? `: ${w.request_note}` : ""}`]]} />
+          ["Approval", very && "From the principal or the Controller of Examinations"], ["Status", waiting ? "Request sent. Waiting for approval" : closed ? <State kind="no" word="Registration closed" full /> : null], ["Last request", (very || closed) && w?.request_status === "rejected" && `Not approved${w.request_note ? `: ${w.request_note}` : ""}`]]} />
         {very && <div className="mt-5"><Field label={parent ? "Why is this late" : "Why are you late"} htmlFor={`late-${s.session_id}`}><Textarea id={`late-${s.session_id}`} required rows={2} maxLength={500} value={why} onChange={(e) => setWhy(e.target.value)} /></Field></div>}
         {act.problem && <p role="alert" className="kc-warn mt-5"><Icon name="warning-circle" size={18} />{act.problem}</p>}
         {!waiting && !closed && (very

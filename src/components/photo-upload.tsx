@@ -58,7 +58,7 @@ export function PhotoUpload({
       if (!r.ok) throw new Error(r.error);
       setCurrent(null); setAsking(false);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Could not remove the photo.");
+      setErr(e instanceof Error ? e.message : "Couldn't remove the photo.");
     } finally {
       setBusy(false);
     }

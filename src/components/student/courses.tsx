@@ -26,7 +26,7 @@ import { day, Line, money, Notice, num, openLink, Records, State, useAct } from 
 
 type Subject = { key: string; pc: number; code: string; name: string; credits: number; type: string; status: string | null; elective: boolean; retake: boolean; core: boolean; course?: MyCourse; section?: string | null; reason?: string | null; from?: number };
 const PLATFORMS = ["SWAYAM", "NPTEL", "MOOC", "Other"];
-const WAIT: Record<string, string> = { promoted: "Got a seat", left: "You left", removed: "Removed by the office", lapsed: "Could not be given" };
+const WAIT: Record<string, string> = { promoted: "Got a seat", left: "You left", removed: "Removed by the office", lapsed: "Couldn't be given" };
 const left = (c: MyCourse) => (c.seats == null ? null : Math.max(c.seats - c.used, 0));
 
 export type StudentCoursesProps = {
@@ -98,7 +98,7 @@ export function StudentCourses(p: StudentCoursesProps) {
   const choices = (outside?.list ?? []).filter((c) => !taken.has(c.id));
   const canAdd = !!outside?.open && (outside.rule === "list" ? choices.length > 0 : outside.rule === "free");
   const reportable = (outside?.mine ?? []).filter((m) => !m.report || m.report === "rejected");
-  const reportState = (r: string | null, full?: boolean) => r === "approved" ? <State kind="ok" word="Done" full={full} /> : r === "pending" ? <State kind="word" word="With the office" /> : r === "rejected" ? <State kind="act" word="Report again" /> : <State kind="word" word="Report when finished" />;
+  const reportState = (r: string | null, full?: boolean) => r === "approved" ? <State kind="ok" word="Done" full={full} /> : r === "pending" ? <State kind="word" word="With the office" /> : r === "rejected" ? <State kind="act" word="Report again" /> : <State kind="word" word="Mark as completed" />;
   const creditState = (r: MyExternal, full?: boolean) => r.status === "approved" ? <State kind="ok" word="Approved" full={full} /> : r.status === "pending" ? <State kind="word" word="With the office" /> : <State kind="no" word="Declined" full={full} />;
 
   const panel = (() => {
@@ -151,7 +151,7 @@ export function StudentCourses(p: StudentCoursesProps) {
         const s = await signCreditCertificate(studentId, file.type, file.size);
         if (!s.ok) return s;
         const put = await fetch(s.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type } });
-        if (!put.ok) return { ok: false, error: "The upload failed. Try again." };
+        if (!put.ok) return { ok: false, error: "Upload failed. Please try again." };
         return submitExternalCredit(studentId, { ...done, fileKey: s.key, registrationId: regId });
       }, () => { setDone(emptyDone); setFile(null); setRegId(null); shut(); })} />,
     };
@@ -168,7 +168,7 @@ export function StudentCourses(p: StudentCoursesProps) {
           <>
             <FactsTable facts={[["Code", s.code], ["Credits", num(s.credits)], ["Type", s.type], ["Status", subjectState(s, true)], ["Class", s.section], ["Needs", c?.needs], ["Clashes with", c?.clash], ["Fee", s.status && c?.pay?.state === "confirmed" && "Paid"], ["Reason", s.status === "withdrawn" && s.reason],
               ["Withdraw", canWithdraw && active && (withdraw ? `By ${day(changes?.withdraw_until)}` : "Through the office")]]} />
-            {withdraw && <div className="mt-6"><Field label={p.parent ? "Why the student is withdrawing" : "Why you are withdrawing"} hint="The grade card shows W: no credit." htmlFor="wd-why"><Textarea id="wd-why" required rows={2} value={why} onChange={(e) => setWhy(e.target.value)} /></Field></div>}
+            {withdraw && <div className="mt-6"><Field label={p.parent ? "Why the student is withdrawing" : "Why are you withdrawing?"} hint="The grade card will show W, with no credits." htmlFor="wd-why"><Textarea id="wd-why" required rows={2} value={why} onChange={(e) => setWhy(e.target.value)} /></Field></div>}
             {problem}
           </>
         ),
@@ -248,7 +248,7 @@ export function StudentCourses(p: StudentCoursesProps) {
       </>} />
       {p.family.length > 1 && <FilterBar label="Child"><Filter label="Student" items={p.family.map((k) => ({ href: `?child=${k.id}`, label: k.name, active: k.id === studentId }))} /></FilterBar>}
       {p.rejected.map((r, i) => <Line key={i} bad>{r.course} was not approved{r.reason ? `: ${r.reason}` : ""}. Choose again.</Line>)}
-      {nothing && <p>No semester registration is open.</p>}
+      {nothing && <p>Registration isn&apos;t open right now</p>}
 
       {toRegister && reg && (
         <div className="mb-9">
@@ -309,7 +309,7 @@ export function StudentCourses(p: StudentCoursesProps) {
           act={{ head: "Take it again", width: "24%", cell: (o) => o.in_supp ? "In a supplementary exam" : !o.this_half ? changes.kind === "odd" ? "Taught in even semesters" : changes.kind === "even" || changes.kind === "summer" ? "Taught in odd semesters" : "Not taught now" : <Button size="sm" variant="subtle" disabled={act.pending} onClick={() => setRetake(o)}>Retake</Button> }} />
       )}
       {outside && (outside.rule !== "report" || outside.mine.length > 0) && (
-        <Records title="Outside courses" named rows={outside.mine} rowKey={(m) => `o${m.id}`} name={(m) => m.course_name} none={outside.rule === "all" ? "No compulsory outside courses yet" : "None registered yet"} open={open} onOpen={show}
+        <Records title="Outside courses" named rows={outside.mine} rowKey={(m) => `o${m.id}`} name={(m) => m.course_name} none={outside.rule === "all" ? "No outside courses to take right now" : "None registered yet"} open={open} onOpen={show}
           right={canAdd && <Button size="sm" variant="subtle" aria-expanded={open === "outside"} onClick={() => show("outside")}>Register a course</Button>}
           cols={[
             { head: "Course", cell: (m) => m.course_name, lead: true },
@@ -320,7 +320,7 @@ export function StudentCourses(p: StudentCoursesProps) {
           ]} />
       )}
       {!p.parent && (
-        <Records title="Outside credits" named rows={p.external} rowKey={(r) => `x${r.id}`} name={(r) => r.course_name} none="No finished online courses added yet" open={open} onOpen={show}
+        <Records title="Outside credits" named rows={p.external} rowKey={(r) => `x${r.id}`} name={(r) => r.course_name} none="No online courses added yet" open={open} onOpen={show}
           right={<Button size="sm" variant="subtle" aria-expanded={open === "finished"} onClick={() => show("finished")}>Add a finished course</Button>}
           cols={[
             { head: "Course", cell: (r) => r.course_name, lead: true },

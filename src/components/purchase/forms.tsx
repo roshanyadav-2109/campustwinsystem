@@ -20,7 +20,7 @@ function useAct() {
     setMsg(null);
     start(async () => {
       const r = await fn();
-      if (r.ok) { setMsg(r.message ? { ok: true, text: r.message } : null); after?.(r.id); } else setMsg({ ok: false, text: r.error ?? "That could not be saved. Try again." });
+      if (r.ok) { setMsg(r.message ? { ok: true, text: r.message } : null); after?.(r.id); } else setMsg({ ok: false, text: r.error ?? "Couldn't save your changes. Please try again." });
     });
   };
   return { msg, setMsg, pending, run };

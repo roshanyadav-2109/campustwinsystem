@@ -155,7 +155,7 @@ function PassTable({ title, first, rows }: { title: string; first: string; rows:
 }
 function ResultCounts({ s }: { s: Stats }) {
   const none = !s.pass_rates.length && !s.final_year?.length && !s.outgoing?.length;
-  if (none) return <div className="mt-6"><Empty art="results-not-published" icon="exams" title="No results yet" /></div>;
+  if (none) return <div className="mt-6"><Empty art="results-not-published" icon="exams" title="Results aren't out yet" /></div>;
   return (
     <>
       <PassTable title="Passed everything" first="Semester" rows={s.pass_rates.map((p) => ({ key: p.semester, name: word(p.semester), appeared: p.students, passed: p.all_passed }))} />

@@ -34,7 +34,7 @@ export async function recordVisit(input: { studentId: number; complaint: string;
   const supabase = await createClient();
   const { error } = await supabase.from("health_visit" as never).insert({ student_id: input.studentId, complaint, action_taken: txt(input.action, 300) || null,
     sent_home: !!input.sentHome, tell_parent: !!input.tellParent, recorded_by: (await getSession())?.staffId ?? null } as never);
-  if (error) return fail(plain(error, "Could not save the visit."));
+  if (error) return fail(plain(error, "Couldn't save the visit."));
   refresh(input.studentId);
   return { ok: true };
 }
@@ -47,7 +47,7 @@ export async function addCondition(input: { studentId: number; kind: string; nam
   const supabase = await createClient();
   const { error } = await supabase.from("student_condition" as never).insert({ student_id: input.studentId, kind: input.kind, name,
     care_plan: txt(input.carePlan, 600) || null, emergency_instruction: txt(input.instruction, 300) || null, created_by: (await getSession())?.staffId ?? null } as never);
-  if (error) return fail(plain(error, "Could not save the condition."));
+  if (error) return fail(plain(error, "Couldn't save the condition."));
   refresh(input.studentId);
   return { ok: true };
 }
@@ -55,7 +55,7 @@ export async function addCondition(input: { studentId: number; kind: string; nam
 export async function setConditionActive(id: number, studentId: number, active: boolean): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.from("student_condition" as never).update({ active } as never).eq("id", id);
-  if (error) return fail(plain(error, "Could not change it."));
+  if (error) return fail(plain(error, "Couldn't change it."));
   refresh(studentId);
   return { ok: true };
 }
@@ -66,7 +66,7 @@ export async function addVaccination(input: { studentId: number; vaccine: string
   const supabase = await createClient();
   const { error } = await supabase.from("student_vaccination" as never).insert({ student_id: input.studentId, vaccine, dose: txt(input.dose, 40) || null,
     given_on: date(input.givenOn), next_due: date(input.nextDue), notes: txt(input.notes, 200) || null } as never);
-  if (error) return fail(plain(error, "Could not save the vaccination."));
+  if (error) return fail(plain(error, "Couldn't save the vaccination."));
   refresh(input.studentId);
   return { ok: true };
 }
@@ -81,7 +81,7 @@ export async function addCheckup(input: { studentId: number; checkedOn: string; 
   const { error } = await supabase.from("student_checkup" as never).insert({ student_id: input.studentId, checked_on: checkedOn, height_cm: height, weight_kg: weight,
     vision_left: txt(input.visionLeft, 20) || null, vision_right: txt(input.visionRight, 20) || null, dental: txt(input.dental, 120) || null,
     hearing: txt(input.hearing, 120) || null, notes: txt(input.notes, 400) || null, doctor: txt(input.doctor, 80) || null } as never);
-  if (error) return fail(plain(error, "Could not save the checkup."));
+  if (error) return fail(plain(error, "Couldn't save the checkup."));
   refresh(input.studentId);
   return { ok: true };
 }
@@ -92,7 +92,7 @@ export async function addNote(input: { studentId: number; kind: "note" | "prescr
   const supabase = await createClient();
   const { error } = await supabase.from("student_medical_note" as never).insert({ student_id: input.studentId, kind: input.kind === "prescription" ? "prescription" : "note",
     body, doctor: txt(input.doctor, 80) || null } as never);
-  if (error) return fail(plain(error, "Could not save the note."));
+  if (error) return fail(plain(error, "Couldn't save the note."));
   refresh(input.studentId);
   return { ok: true };
 }
@@ -101,7 +101,7 @@ export async function setFitness(input: { studentId: number; fit: boolean; valid
   const supabase = await createClient();
   const { error } = await supabase.from("student_sports_fitness" as never).upsert({ student_id: input.studentId, fit: !!input.fit, valid_until: date(input.validUntil),
     note: txt(input.note, 200) || null, updated_at: new Date().toISOString() } as never, { onConflict: "student_id" });
-  if (error) return fail(plain(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)."));
+  if (error) return fail(plain(error, "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)."));
   refresh(input.studentId);
   return { ok: true };
 }
@@ -125,7 +125,7 @@ export async function addDocument(input: { studentId: number; title: string; key
   if (title.length < 2) return fail("Give the document a name, e.g. \"Doctor's certificate\".");
   const supabase = await createClient();
   const { error } = await supabase.rpc("add_medical_document" as never, { p_student: input.studentId, p_title: title, p_key: input.key, p_mime: input.mime, p_size: input.size } as never);
-  if (error) return fail(plain(error, "Could not add the document."));
+  if (error) return fail(plain(error, "Couldn't add the document."));
   refresh(input.studentId);
   return { ok: true };
 }

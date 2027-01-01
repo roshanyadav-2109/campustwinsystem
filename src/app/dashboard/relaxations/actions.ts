@@ -20,7 +20,7 @@ export async function askRelaxation(input: { kind: "attendance" | "fees" | "unlo
     p_kind: input.kind, p_student: input.studentId ?? null, p_subject: input.subjectId ?? null, p_section: input.sectionId ?? null,
     p_date: input.date ?? null, p_until: input.until ?? null, p_reason: input.reason.trim().slice(0, 300), p_override: !!input.direct,
   } as never);
-  if (error) return { ok: false, error: clean(error, "Could not send the request.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't send the request.") };
   refresh();
   return { ok: true, message: input.direct ? "Approved." : "Sent for approval." };
 }
@@ -38,7 +38,7 @@ export async function askFeeExtension(admissionNo: string, until: string, reason
 export async function decideRelaxation(id: number, approve: boolean, note: string): Promise<R> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("decide_relaxation" as never, { p_id: id, p_approve: approve, p_note: note.trim().slice(0, 300) || null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   refresh();
   const r = String(data);
   return { ok: true, message: r === "approved" ? "Approved." : r === "rejected" ? "Rejected." : "Approved and sent to the next person." };
@@ -47,7 +47,7 @@ export async function decideRelaxation(id: number, approve: boolean, note: strin
 export async function revokeRelaxation(id: number, reason: string): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("revoke_relaxation" as never, { p_id: id, p_reason: reason.trim().slice(0, 300) } as never);
-  if (error) return { ok: false, error: clean(error, "Could not withdraw.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't withdraw.") };
   refresh();
   return { ok: true, message: "Withdrawn. The hold applies again." };
 }
@@ -55,7 +55,7 @@ export async function revokeRelaxation(id: number, reason: string): Promise<R> {
 export async function cancelRelaxation(id: number): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("cancel_relaxation" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: clean(error, "Could not cancel.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't cancel.") };
   refresh();
   return { ok: true, message: "Cancelled." };
 }
@@ -72,7 +72,7 @@ export async function saveAttendanceRules(input: { mode: string; days: string; m
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_attendance_rules" as never, { p_mode: input.mode, p_days: days, p_minimum: min, p_floor: floor, p_hold_fees: input.holdFees,
     p_chain: input.chain, p_cutoff: DATE.test(input.cutoff) ? input.cutoff : null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/settings/attendance-rules");
   return { ok: true, message: "Saved." };
 }
@@ -81,7 +81,7 @@ export async function saveAttendanceRules(input: { mode: string; days: string; m
 export async function approveMany(ids: number[]): Promise<R> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("decide_relaxations" as never, { p_ids: ids.slice(0, 300), p_note: "Approved with others" } as never);
-  if (error) return { ok: false, error: clean(error, "Could not approve.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't approve.") };
   refresh();
   const n = Number(data ?? 0);
   return n === ids.length ? { ok: true, message: `Approved ${n}.` } : { ok: false, error: `Approved ${n}; ${ids.length - n} were no longer waiting for you.` };
@@ -91,7 +91,7 @@ export async function saveCondonationFee(fee: string): Promise<R> {
   if (fee.trim() && !/^\d{1,6}(\.\d{1,2})?$/.test(fee.trim())) return { ok: false, error: "The fee is an amount in rupees." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_condonation_fee" as never, { p_fee: fee.trim() ? Number(fee) : null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/settings/attendance-rules");
   return { ok: true, message: "Saved." };
 }

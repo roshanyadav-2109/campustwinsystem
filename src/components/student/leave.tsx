@@ -62,11 +62,11 @@ export function StudentLeave({ title, higherEd, guardian, students, leaves, noti
       const s = await signLeaveProof(studentId, f.file.type, f.file.size);
       if (!s.ok) return s;
       const put = await fetch(s.uploadUrl, { method: "PUT", body: f.file, headers: { "Content-Type": f.file.type } });
-      if (!put.ok) return { ok: false, error: "The upload failed. Try again." };
+      if (!put.ok) return { ok: false, error: "Upload failed. Please try again." };
       key = s.key;
     }
     return applyStudentLeave({ studentId, fromDate: f.from, toDate: f.to, reason: f.reason, kind: f.kind, fileKey: key });
-  }, () => setF(blank), "Leave request sent. You will be told the decision.");
+  }, () => setF(blank), "Leave applied! We'll let you know once it's approved.");
   const explain = (ids: number[]) => act.run(() => explainAbsences(ids, why), () => { setTicked(new Set()); go(null); }, ids.length === 1 ? "Reason sent" : `Reason sent for ${ids.length} days`);
 
   const many = new Set([...leaves.map((l) => l.student), ...notices.map((n) => n.studentName)]).size > 1;
@@ -111,16 +111,16 @@ export function StudentLeave({ title, higherEd, guardian, students, leaves, noti
                   <Select id="leave-who" required value={studentId} onChange={(e) => setPicked(Number(e.target.value))}>{students.map((c) => <option key={c.id} value={c.id}>{c.full_name}</option>)}</Select>
                 </Field>
               )}
-              {higherEd && <Choices label="Kind of leave" options={KINDS} value={f.kind} onChange={([v]) => setF({ ...f, kind: v as Kind, file: null })} />}
+              {higherEd && <Choices label="Type of leave" options={KINDS} value={f.kind} onChange={([v]) => setF({ ...f, kind: v as Kind, file: null })} />}
               <div className="grid grid-cols-2 gap-3">
                 <Field label={t("leave.from")} htmlFor="leave-from"><Input id="leave-from" required type="date" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value, to: f.to && f.to < e.target.value ? e.target.value : f.to })} /></Field>
                 <Field label={t("leave.to")} htmlFor="leave-to"><Input id="leave-to" required type="date" min={f.from || undefined} value={f.to} aria-invalid={backwards || undefined} aria-describedby={backwards ? "leave-dates" : undefined} onChange={(e) => setF({ ...f, to: e.target.value })} /></Field>
-                {backwards && <p id="leave-dates" role="alert" className="kc-warn col-span-2"><Icon name="warning-circle" size={18} />The last day is before the first day. Change one of them.</p>}
+                {backwards && <p id="leave-dates" role="alert" className="kc-warn col-span-2"><Icon name="warning-circle" size={18} />The last day can&apos;t be before the first day.</p>}
               </div>
-              <Field label={f.kind === "on_duty" ? "The event and your part in it" : t("leave.reason")} htmlFor="leave-why"><Textarea id="leave-why" required rows={2} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
+              <Field label={f.kind === "on_duty" ? "Which event, and what's your role?" : t("leave.reason")} htmlFor="leave-why"><Textarea id="leave-why" required rows={2} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
               {proof && (
-                <Field label={f.kind === "medical" ? "Medical certificate" : "Certificate or letter from the event"} hint="PDF, JPG or PNG, up to 10 MB">
-                  <FilePick label={f.kind === "medical" ? "Medical certificate" : "Certificate or letter from the event"} required file={f.file} accept="application/pdf,image/jpeg,image/png" onPick={(file) => setF({ ...f, file })} disabled={act.pending} />
+                <Field label={f.kind === "medical" ? "Medical certificate" : "Add event certificate or letter"} hint="PDF, JPG or PNG, up to 10 MB">
+                  <FilePick label={f.kind === "medical" ? "Medical certificate" : "Add event certificate or letter"} required file={f.file} accept="application/pdf,image/jpeg,image/png" onPick={(file) => setF({ ...f, file })} disabled={act.pending} />
                 </Field>
               )}
               {!panel && problem}
@@ -141,7 +141,7 @@ export function StudentLeave({ title, higherEd, guardian, students, leaves, noti
         </div></div>
       )}
       {seesLeave && (
-        <Records title="Leave requests" named={canApply} rows={leaves} rowKey={(l) => `l${l.id}`} name={(l) => `${kindWord(l.kind)}, ${d(l.from)}`} none="No leave requests yet" open={open} onOpen={show}
+        <Records title="Leave requests" named={canApply} rows={leaves} rowKey={(l) => `l${l.id}`} name={(l) => `${kindWord(l.kind)}, ${d(l.from)}`} none="No leave applied yet" open={open} onOpen={show}
           phone={(l) => ({ title: many ? l.student : l.reason, pic: many && <Face name={l.student} photo={l.photo} gender={l.gender} size={40} />, line: many ? l.reason : null, act: "View",
             chips: [{ text: l.to !== l.from ? `${d(l.from)} to ${d(l.to)}` : d(l.from) }, higherEd && { text: kindWord(l.kind) }, { text: locale === "en" ? SIGN[l.status]?.[1] ?? l.status : t(`leave.${l.status}`), tone: l.status === "approved" ? "good" : l.status === "rejected" ? "bad" : undefined }] })}
           cols={[
@@ -154,7 +154,7 @@ export function StudentLeave({ title, higherEd, guardian, students, leaves, noti
           ]} />
       )}
       {(notices.length > 0 || !seesLeave) && (
-        <Records title="Days marked absent" named={seesLeave} rows={notices} rowKey={(n) => `n${n.id}`} name={(n) => `${n.studentName}, ${d(n.on_date)}`} none="No days marked absent" open={open} onOpen={show}
+        <Records title="Days marked absent" named={seesLeave} rows={notices} rowKey={(n) => `n${n.id}`} name={(n) => `${n.studentName}, ${d(n.on_date)}`} none="No absences. Keep it up!" open={open} onOpen={show}
           phone={(n) => ({ title: many ? n.studentName : d(n.on_date), pic: many && <Face name={n.studentName} photo={n.photo} gender={n.gender} size={40} />, line: n.reason, act: n.status === "pending" ? "Give reason" : "View",
             chips: [many && { text: d(n.on_date) }] })}
           tick={{ can: (n) => n.status === "pending", on: ticked, set: setTicked }}
@@ -169,11 +169,11 @@ export function StudentLeave({ title, higherEd, guardian, students, leaves, noti
           ]} />
       )}
       <SidePanel open={!!panel} title={panel?.title ?? ""} onClose={() => show(null)} foot={panel?.foot}>{panel?.body}</SidePanel>
-      <ConfirmDialog open={asking} title="Send this leave request?" confirm="Send" keep="Go back" onClose={() => setAsking(false)} onConfirm={() => { setAsking(false); send(); }}>
+      <ConfirmDialog open={asking} title="Apply for this leave?" confirm="Send" keep="Go back" onClose={() => setAsking(false)} onConfirm={() => { setAsking(false); send(); }}>
         <p>{higherEd ? `${kindWord(f.kind)}, ` : ""}{f.from === f.to ? d(f.from) : `${d(f.from)} to ${d(f.to)}`}</p>
       </ConfirmDialog>
-      <ConfirmDialog open={!!leaving} title="Leave without sending?" confirm="Leave" keep="Go back" onClose={() => setLeaving(null)} onConfirm={() => { const to = leaving?.to ?? null; setLeaving(null); go(to); }}>
-        <p>This has not been sent.</p>
+      <ConfirmDialog open={!!leaving} title="Leave this page?" confirm="Leave" keep="Go back" onClose={() => setLeaving(null)} onConfirm={() => { const to = leaving?.to ?? null; setLeaving(null); go(to); }}>
+        <p>You haven&apos;t sent this yet. Your changes will be lost.</p>
       </ConfirmDialog>
       <Notice said={act.said} onClose={act.hush} />
     </div>

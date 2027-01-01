@@ -14,7 +14,7 @@ export function RazorpayCheckout({ keyId, orderId, amount, email, doneUrl, back 
     setMsg(null); setBusy(true);
     if (!window.Razorpay) {
       await new Promise<void>((ok, fail) => { const s = document.createElement("script"); s.src = "https://checkout.razorpay.com/v1/checkout.js"; s.onload = () => ok(); s.onerror = () => fail(); document.head.appendChild(s); })
-        .catch(() => setMsg("Could not load the payment window."));
+        .catch(() => setMsg("Couldn't load the payment window."));
     }
     setBusy(false);
     if (!window.Razorpay) return;

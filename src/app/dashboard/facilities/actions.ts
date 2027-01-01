@@ -29,7 +29,7 @@ export async function bookRoom(facilityId: number, startsIso: string, endsIso: s
   const r = await rpc("book_facility", {
     p_facility: facilityId, p_starts: startsIso, p_ends: endsIso, p_purpose: String(purpose ?? "").slice(0, 300),
     p_repeat_weeks: weeks, p_attendees: attendees && attendees > 0 ? Math.floor(attendees) : null,
-  }, "", "Could not book.");
+  }, "", "Couldn't book.");
   if (!r.ok) return r;
   const d = (r.data ?? {}) as { status?: string; count?: number };
   const many = (d.count ?? 1) > 1 ? ` (${d.count} weeks)` : "";
@@ -37,7 +37,7 @@ export async function bookRoom(facilityId: number, startsIso: string, endsIso: s
 }
 
 export const cancelBooking = async (id: number, series: boolean): Promise<R> =>
-  isId(id) ? rpc("cancel_booking", { p_booking: id, p_series: series }, series ? "Cancelled this and the later dates." : "Cancelled.", "Could not cancel.") : { ok: false, error: "Not found." };
+  isId(id) ? rpc("cancel_booking", { p_booking: id, p_series: series }, series ? "Cancelled this and the later dates." : "Cancelled.", "Couldn't cancel.") : { ok: false, error: "Not found." };
 
 const CATS = ["electrical", "plumbing", "carpentry", "civil", "cleaning", "it", "ac", "furniture", "pest", "security", "other"];
 const PRIOS = ["low", "normal", "high", "urgent"];
@@ -52,7 +52,7 @@ export async function reportProblem(f: { title: string; category: string; priori
     p_facility: f.facilityId && isId(f.facilityId) ? f.facilityId : null,
     p_hostel_room: f.hostelRoomId && isId(f.hostelRoomId) ? f.hostelRoomId : null,
     p_location: String(f.location ?? "").slice(0, 200) || null,
-  }, "Reported. The facilities team is told; you can follow it here.", "Could not report the problem.");
+  }, "Reported. The facilities team is told; you can follow it here.", "Couldn't report the problem.");
   return r.ok ? { ok: true, message: r.message, id: Number(r.data) || undefined } : r;
 }
 
@@ -60,12 +60,12 @@ export async function requestStep(id: number, action: "close" | "reopen" | "with
   if (!isId(id) || !["close", "reopen", "withdraw"].includes(action)) return { ok: false, error: "Not found." };
   if (action === "reopen" && String(note ?? "").trim().length < 3) return { ok: false, error: "Say what is still wrong." };
   return rpc("close_maintenance", { p_request: id, p_action: action, p_note: String(note ?? "").slice(0, 1000) || null },
-    action === "close" ? "Thanks; closed." : action === "reopen" ? "Reopened; the facilities team is told." : "Withdrawn.", "Could not save.");
+    action === "close" ? "Thanks; closed." : action === "reopen" ? "Reopened; the facilities team is told." : "Withdrawn.", "Couldn't save.");
 }
 
 // a short message on one's own booking (1138)
 export async function sendBookingMessage(id: number, body: string): Promise<R> {
   const text = String(body ?? "").trim().slice(0, 600);
   if (!isId(id) || !text) return { ok: false, error: "Write the message first." };
-  return rpc("ops_booking_message_add", { p_booking: id, p_body: text }, "Sent.", "Could not send.");
+  return rpc("ops_booking_message_add", { p_booking: id, p_body: text }, "Sent.", "Couldn't send.");
 }

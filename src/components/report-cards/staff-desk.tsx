@@ -75,7 +75,7 @@ export function ReportCardsDesk({ place, termLocked, canUnlock, rows, areas, isF
   const fill = (patch: (e: Edit) => Edit) => { setMsg(null); setEdits(Object.fromEntries(rows.map((r) => [r.studentId, patch(at(r.studentId))]))); };
   const run = (fn: () => Promise<{ ok: boolean; message?: string; error?: string }>) => { setMsg(null); start(async () => {
     const r = await fn();
-    setMsg(r.ok ? { ok: true, text: r.message ?? "Saved" } : { ok: false, text: r.error ?? "Could not save. Try again." });
+    setMsg(r.ok ? { ok: true, text: r.message ?? "Saved" } : { ok: false, text: r.error ?? "Couldn't save. Try again." });
     if (r.ok) setAsk(null);
     router.refresh();
   }); };

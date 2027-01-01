@@ -18,16 +18,16 @@ async function orderForGateway(publicId: string): Promise<GatewayOrder | null> {
 export async function startOnlinePayment(invoiceId: number): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   if (!Number.isInteger(invoiceId) || invoiceId <= 0) return { ok: false, error: "Choose a bill." };
   const session = await getSession();
-  if (!session?.school.modules?.fees) return { ok: false, error: "Fees are not taken here. Please ask the office." };
+  if (!session?.school.modules?.fees) return { ok: false, error: "You can't pay online here. Please pay at the office." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_payment_order" as never, { p_invoice: invoiceId } as never);
-  if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Could not start the payment." };
+  if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Couldn't start the payment." };
   const row = ((data ?? []) as unknown as { order_public_id: string; provider: string }[])[0];
-  if (!row) return { ok: false, error: "Could not start the payment." };
+  if (!row) return { ok: false, error: "Couldn't start the payment." };
   const connector = CONNECTORS[row.provider];
-  if (!connector) return { ok: false, error: await hw("Online payment is being set up at your school. Pay at the office for now.") };
+  if (!connector) return { ok: false, error: await hw("Online payment is coming soon. Please pay at the office for now.") };
   const order = await orderForGateway(row.order_public_id);
-  if (!order) return { ok: false, error: "Could not start the payment." };
+  if (!order) return { ok: false, error: "Couldn't start the payment." };
   const h = await headers();
   const origin = `https://${h.get("host")}`;
   const out = await connector.checkout(order, { origin, returnUrl: `${origin}/dashboard/fees/payment/${order.public_id}` });
@@ -54,7 +54,7 @@ export async function finishTestPayment(form: FormData) {
       p_method: "test",
     } as never);
   } else {
-    await admin.rpc("fail_payment_order" as never, { p_public_id: publicId, p_reason: "Cancelled on the test gateway" } as never);
+    await admin.rpc("fail_payment_order" as never, { p_public_id: publicId, p_reason: "Payment cancelled" } as never);
   }
   redirect(`/dashboard/fees/payment/${publicId}`);
 }

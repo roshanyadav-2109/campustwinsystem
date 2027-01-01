@@ -81,7 +81,7 @@ function About({ club, act }: { club: Club; act: Act }) {
   ];
   return (
     <div className="club">
-      {club.about && <section className="club-block club-wide"><h2>What it is for</h2><p className="whitespace-pre-line">{club.about}</p></section>}
+      {club.about && <section className="club-block club-wide"><h2>What do you need it for?</h2><p className="whitespace-pre-line">{club.about}</p></section>}
       <dl className="club-facts">{facts.filter(([, v]) => v != null && v !== "").map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       <section className="club-block club-wide">
         <header><h2>{club.teachers.length === 1 ? "Teacher in charge" : "Teachers in charge"}</h2>{club.can_manage && !club.closed && <Btn size={28} onClick={() => show("teachers")}>Change teacher</Btn>}</header>
@@ -148,7 +148,7 @@ function Edit({ club, act, done }: { club: Club; act: Act; done: () => void }) {
   return (
     <form noValidate className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); act.run(() => saveClub(club.id, f), done); }}>
       <Fld label="Name of the club" htmlFor="cl-ename"><Input id="cl-ename" required maxLength={80} value={f.name} onChange={(e) => set({ name: e.target.value })} /></Fld>
-      <Fld label="What it is for" htmlFor="cl-eabout"><Textarea id="cl-eabout" rows={4} maxLength={3000} value={f.about} onChange={(e) => set({ about: e.target.value })} /></Fld>
+      <Fld label="What do you need it for?" htmlFor="cl-eabout"><Textarea id="cl-eabout" rows={4} maxLength={3000} value={f.about} onChange={(e) => set({ about: e.target.value })} /></Fld>
       <Fld label="When and where it meets" htmlFor="cl-emeets"><Input id="cl-emeets" maxLength={120} placeholder="Fridays 3 pm, Lab 2" value={f.meets} onChange={(e) => set({ meets: e.target.value })} /></Fld>
       <Checkbox label="Students can ask to join" checked={f.open} onChange={(e) => set({ open: e.target.checked })} />
       <Fld label="Seats" htmlFor="cl-eseats" hint="Empty for no limit"><Input id="cl-eseats" type="number" min={1} max={5000} value={f.seats} onChange={(e) => set({ seats: e.target.value })} /></Fld>

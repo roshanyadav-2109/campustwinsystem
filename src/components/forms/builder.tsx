@@ -69,7 +69,7 @@ export function FormBuilder({ initial, sections, isAdmin, positions = [], years 
         <div className="min-w-0 space-y-4">
           <section className="space-y-5 rounded-[8px] bg-panel p-5">
             <Fld label="Form title" htmlFor="fb-t"><Input required id="fb-t" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Fld>
-            <Fld label="What it is for" htmlFor="fb-d"><Textarea id="fb-d" rows={2} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Fld>
+            <Fld label="What do you need it for?" htmlFor="fb-d"><Textarea id="fb-d" rows={2} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Fld>
           </section>
           <h2 className="ct-h2 pt-4">Questions</h2>
           {locked && <Note ok={false}>Questions are locked after the first answer. Recipients and dates can still change.</Note>}

@@ -12,7 +12,7 @@ export async function candidates(date: string, slotId: number): Promise<{ ok: tr
   if (!(await admin()) || !day(date)) return { ok: false, error: "You don't have permission for this. Open Who to contact to see who handles it." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("substitution_candidates" as never, { p_date: date, p_slot: slotId } as never);
-  if (error) return { ok: false, error: "Could not find free teachers." };
+  if (error) return { ok: false, error: "Couldn't find free teachers." };
   return { ok: true, list: (data ?? []) as unknown as Candidate[] };
 }
 
@@ -22,7 +22,7 @@ export async function assign(date: string, slotId: number, staffId: number): Pro
   const supabase = await createClient();
   const { error } = await supabase.schema("acad" as never).from("substitution" as never)
     .upsert({ on_date: date, slot_id: slotId, substitute_staff_id: staffId, created_by: s.staffId } as never, { onConflict: "on_date,slot_id" });
-  if (error) return { ok: false, error: error.message.length < 120 ? error.message : "Could not assign." };
+  if (error) return { ok: false, error: error.message.length < 120 ? error.message : "Couldn't assign." };
   revalidatePath("/dashboard/substitutions");
   return { ok: true, message: "Assigned. The teacher is told." };
 }
@@ -31,7 +31,7 @@ export async function unassign(id: number): Promise<R> {
   if (!(await admin())) return { ok: false, error: "You don't have permission for this. Open Who to contact to see who handles it." };
   const supabase = await createClient();
   const { error } = await supabase.schema("acad" as never).from("substitution" as never).delete().eq("id", id);
-  if (error) return { ok: false, error: "Could not remove." };
+  if (error) return { ok: false, error: "Couldn't remove." };
   revalidatePath("/dashboard/substitutions");
   return { ok: true, message: "Removed." };
 }

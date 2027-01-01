@@ -61,7 +61,7 @@ export function BillsList({ invoices, student, loans, right }: { invoices: Invoi
             <Facts facts={[["Status", billState(i)], ["Due by", fmtDay(i.dueDate)], ["Amount", fmtMoney(i.amount)], ["Paid", fmtMoney(i.paid)], ["Due", <b key="d">{fmtMoney(i.balance)}</b>]]} />
             {i.lines.length > 0 && (
               <table className="kc-table w-full">
-                <thead><tr><th scope="col">What it is for</th><th scope="col" className="text-right">Amount</th></tr></thead>
+                <thead><tr><th scope="col">What do you need it for?</th><th scope="col" className="text-right">Amount</th></tr></thead>
                 <tbody>{i.lines.map((l, n) => <tr key={n}><th scope="row">{l.name}</th><td className="text-right tabular-nums">{fmtMoney(l.amount)}</td></tr>)}</tbody>
               </table>
             )}

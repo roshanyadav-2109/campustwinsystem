@@ -17,7 +17,7 @@ export function SignInTools({ kind, id, name, via = "school" }: { kind: Kind; id
   const [devices, setDevices] = useState<PersonDevice[] | null>(null);
   const run = async (job: () => Promise<{ ok: boolean; text: string } | null>) => {
     setBusy(true); setSaid(null);
-    try { setSaid(await job()); } catch { setSaid({ ok: false, text: "That did not go through. Check your connection and try again." }); }
+    try { setSaid(await job()); } catch { setSaid({ ok: false, text: "Something went wrong. Check your internet and try again." }); }
     setBusy(false);
   };
   const readDevices = async () => {

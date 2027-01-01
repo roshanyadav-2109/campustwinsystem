@@ -18,7 +18,7 @@ export async function saveRetention(input: { teacherMode: RetentionMode; teacher
   if (![td, sd].every((d) => Number.isFinite(d) && d >= 0 && d <= 3650)) return { ok: false, error: "Days must be between 0 and 3650." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("file_retention_set" as never, { p_teacher_mode: input.teacherMode, p_teacher_days: td, p_student_mode: input.studentMode, p_student_days: sd } as never);
-  if (error) return { ok: false, error: plain(error, "Could not save. Try again; if it keeps failing, ask your office (see Who to contact).") };
+  if (error) return { ok: false, error: plain(error, "Couldn't save. Try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath(PATH);
   return { ok: true };
 }
@@ -27,7 +27,7 @@ export async function saveRetention(input: { teacherMode: RetentionMode; teacher
 export async function keepFiles(target: { homeworkId?: number | null; studentId?: number | null }, reason = ""): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("file_hold_add" as never, { p_homework: target.homeworkId ?? null, p_student: target.studentId ?? null, p_reason: String(reason).slice(0, 200) } as never);
-  if (error) return { ok: false, error: plain(error, "Could not keep these files.") };
+  if (error) return { ok: false, error: plain(error, "Couldn't keep these files.") };
   revalidatePath(PATH);
   return { ok: true };
 }
@@ -35,7 +35,7 @@ export async function keepFiles(target: { homeworkId?: number | null; studentId?
 export async function releaseHold(id: number): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("file_hold_remove" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: plain(error, "Could not change this.") };
+  if (error) return { ok: false, error: plain(error, "Couldn't change this.") };
   revalidatePath(PATH);
   return { ok: true };
 }

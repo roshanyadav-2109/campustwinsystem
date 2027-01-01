@@ -33,14 +33,14 @@ export async function saveTest(id: number | null, t: TestIn): Promise<R<number>>
   }
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("save_test" as never, { p_id: id, p: t } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save the test.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save the test.") };
   revalidatePath(PATH);
   return { ok: true, message: "Test saved.", data: Number(data) };
 }
 export async function publishTest(id: number, publish: boolean): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("publish_test" as never, { p_id: id, p_publish: publish } as never);
-  if (error) return { ok: false, error: clean(error, "Could not change it.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't change it.") };
   revalidatePath(PATH);
   return { ok: true, message: publish ? "Published: students can see it." : "Hidden from students." };
 }
@@ -48,7 +48,7 @@ export async function publishTest(id: number, publish: boolean): Promise<R> {
 export async function setTestPractice(id: number, on: boolean, limit: number | null): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_test_practice" as never, { p_id: id, p_on: on, p_limit: limit } as never);
-  if (error) return { ok: false, error: clean(error, "Could not change it.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't change it.") };
   revalidatePath(PATH);
   return { ok: true };
 }
@@ -68,7 +68,7 @@ export async function startTest(id: number, code?: string, where?: Where, extra?
   const net = await netWhere();
   const { createAdminClient } = await import("@/lib/supabase/admin");
   const adm = await createAdminClient().rpc("test_admit" as never, { p_user: p.id, p_session: p.sessionId, p_test: id, p_ip: net.ip, p_ua: h.get("user-agent"), p_loc: net.loc } as never);
-  if (adm.error) return { ok: false, error: clean(adm.error, "Could not check your device.") };
+  if (adm.error) return { ok: false, error: clean(adm.error, "Couldn't check your device.") };
   const ad = adm.data as { error?: string; room?: boolean } | null;
   if (ad?.error) return { ok: false, error: ad.error };
   const supabase = await createClient();
@@ -86,7 +86,7 @@ export async function startTest(id: number, code?: string, where?: Where, extra?
     res = await startIt();
   }
   const { data, error } = res;
-  if (error) return { ok: false, error: clean(error, "Could not start the test.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't start the test.") };
   const e = data as { error?: string; need_location?: boolean; need_admit?: boolean; other_device?: boolean } | null;
   if (e?.error) return e.other_device ? { ok: false, error: e.error, otherDevice: true } : e.need_location ? { ok: false, error: e.error, needLocation: true } : e.need_admit ? { ok: false, error: e.error, needAdmit: true } : { ok: false, error: e.error };
   return { ok: true, data: (ad?.room ? { ...(data as object), room: true } : data) as never };
@@ -95,7 +95,7 @@ export async function startTest(id: number, code?: string, where?: Where, extra?
 export async function setTestRoom(id: number, on: boolean): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_test_room" as never, { p_id: id, p_on: on } as never);
-  if (error) return { ok: false, error: clean(error, "Could not change it.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't change it.") };
   revalidatePath(PATH);
   return { ok: true, message: on ? "Exam room on: this exam's saves and check-ins go through the exam room." : "Exam room off." };
 }
@@ -108,14 +108,14 @@ export async function saveAnswer(attempt: number, question: number, value: unkno
 export async function submitTest(attempt: number): Promise<R<{ score: number | null; to_mark: number; held?: boolean }>> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("submit_test" as never, { p_attempt: attempt } as never);
-  if (error) return { ok: false, error: clean(error, "Could not submit.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't submit.") };
   revalidatePath(PATH);
   return { ok: true, data: data as never };
 }
 export async function markShort(attempt: number, question: number, marks: number): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("mark_short_answer" as never, { p_attempt: attempt, p_question: question, p_marks: marks } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save the marks.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save the marks.") };
   revalidatePath(PATH);
   return { ok: true, message: "Marked." };
 }
@@ -129,7 +129,7 @@ export async function reviewAttempt(attempt: number) {
 export async function testAdvance(attempt: number, pos: number): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("test_advance" as never, { p_attempt: attempt, p_pos: pos } as never);
-  if (error) return { ok: false, error: clean(error, "Could not move on.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't move on.") };
   return { ok: true };
 }
 export async function reportLeave(attempt: number): Promise<R<{ leaves: number; submitted: boolean; max?: number | null }>> {
@@ -149,7 +149,7 @@ export async function testSummary(id: number): Promise<Summary | null> {
 export async function copyTest(id: number): Promise<R<number>> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("copy_test" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: clean(error, "Could not copy the test.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't copy the test.") };
   revalidatePath(PATH);
   return { ok: true, message: "Copied: change the dates and publish when ready.", data: Number(data) };
 }
@@ -174,7 +174,7 @@ export async function pingTest(attempt: number, pos: number, visible: boolean, w
 export async function setInvigilators(testId: number, staff: number[]): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_test_invigilators" as never, { p_test: testId, p_staff: staff } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save the invigilators.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save the invigilators.") };
   revalidatePath(PATH);
   return { ok: true, message: staff.length ? "Invigilators saved; they are told." : "No invigilators." };
 }

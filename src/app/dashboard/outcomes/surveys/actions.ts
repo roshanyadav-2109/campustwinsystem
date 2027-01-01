@@ -6,7 +6,7 @@ import { getSession } from "@/lib/session";
 // from what was answered, and staff see only counts and averages.
 export type StudentSurvey = { id: number; title: string; scale_max: number; open: boolean; done: boolean; items: { id: number; prompt: string }[] };
 const clean = (e: { message?: string; code?: string } | null) =>
-  e?.message && e.code === "P0001" && e.message.length < 300 ? e.message : "Could not do that just now. Try again in a little while.";
+  e?.message && e.code === "P0001" && e.message.length < 300 ? e.message : "Couldn't do that just now. Try again in a little while.";
 
 export async function openSurvey(id: number): Promise<{ ok: true; data: StudentSurvey } | { ok: false; error: string }> {
   const s = await getSession();

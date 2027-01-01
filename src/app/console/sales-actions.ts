@@ -31,7 +31,7 @@ export async function createLead(_p: LeadForm, f: FormData): Promise<LeadForm> {
   const [, r] = await Promise.all([logActivity(u, "sales", "create lead"), S.leadCreate(u.email, leadInput(f))]);
   // timings for the Worker's logs (13 Dec: "saving takes about 10 s"; the database part measured 25 ms, so any slowness is read from here)
   console.log(`createLead: sign-in check ${t1 - t0} ms, save + log ${Date.now() - t1} ms`);
-  if (r.error || !r.id) return { error: r.error ?? "Could not save." };
+  if (r.error || !r.id) return { error: r.error ?? "Couldn't save." };
   revalidatePath("/console/sales");
   redirect(`/console/sales/leads/${r.id}${r.dup_count ? "?dup=1" : ""}`);
 }
@@ -102,7 +102,7 @@ export async function saveQuote(lead: number, inputs: S.CalcInput, validUntil: s
   const u = await getConsoleUser(); if (!u) return no;
   await logActivity(u, "sales", "save quote", `lead ${lead}`);
   const r = await S.quoteSave(u.email, lead, inputs, validUntil || null, number, card);
-  if (r.error || !r.id) return { ok: false, error: r.error ?? "Could not save." };
+  if (r.error || !r.id) return { ok: false, error: r.error ?? "Couldn't save." };
   revalidatePath(`/console/sales/leads/${lead}`); revalidatePath("/console/sales/quotes"); revalidatePath("/console/sales/approvals");
   return { ok: true, id: r.id };
 }

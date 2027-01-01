@@ -40,7 +40,7 @@ export async function saveTimetable(input: {
     const { data, error } = await db.schema("acad" as never).from("timetable_slot" as never)
       .select("section_id, day_of_week, period_no, staff_id")
       .eq("academic_year_id", yearId).neq("section_id", sectionId).in("staff_id", staffIds);
-    if (error) return { ok: false, error: isMissingTable(error) ? NOT_READY : "Could not check for clashes. Please try again." };
+    if (error) return { ok: false, error: isMissingTable(error) ? NOT_READY : "Couldn't check for clashes. Please try again." };
     const busy = new Map<string, number>();
     for (const r of (data ?? []) as Pick<SlotRow, "section_id" | "day_of_week" | "period_no" | "staff_id">[]) {
       busy.set(`${r.staff_id}-${r.day_of_week}-${r.period_no}`, r.section_id);
@@ -72,7 +72,7 @@ export async function saveTimetable(input: {
     }));
     const { error } = await db.schema("acad" as never).from("timetable_slot" as never)
       .upsert(rows, { onConflict: "academic_year_id,section_id,day_of_week,period_no" });
-    if (error) return { ok: false, error: isMissingTable(error) ? NOT_READY : "Could not save the timetable. Please try again." };
+    if (error) return { ok: false, error: isMissingTable(error) ? NOT_READY : "Couldn't save the timetable. Please try again." };
   }
 
   for (const d of input.deletes) {
@@ -95,7 +95,7 @@ export async function loadSectionForCopy(input: { sectionId: number; yearId: num
   const { data, error } = await db.schema("acad" as never).from("timetable_slot" as never)
     .select("id, section_id, day_of_week, period_no, subject_id, staff_id, room")
     .eq("academic_year_id", input.yearId).eq("section_id", input.sectionId);
-  if (error) return { ok: false, error: isMissingTable(error) ? NOT_READY : "Could not load that class's timetable." };
+  if (error) return { ok: false, error: isMissingTable(error) ? NOT_READY : "Couldn't load that class's timetable." };
   return { ok: true, slots: (data ?? []) as SlotRow[] };
 }
 
@@ -121,13 +121,13 @@ export async function saveBellSchedule(rows: PeriodInput[]): Promise<Result> {
 
   const db = await untyped();
   const { data: existing, error: readErr } = await db.schema("acad" as never).from("timetable_period" as never).select("period_no");
-  if (readErr) return { ok: false, error: isMissingTable(readErr) ? NOT_READY : "Could not load the bell schedule." };
+  if (readErr) return { ok: false, error: isMissingTable(readErr) ? NOT_READY : "Couldn't load the bell schedule." };
 
   const { error } = await db.schema("acad" as never).from("timetable_period" as never).upsert(
     rows.map((r) => ({ period_no: r.periodNo, label: r.label.trim().slice(0, 40), start_time: r.start, end_time: r.end, is_break: r.isBreak })),
     { onConflict: "school_id,period_no" },
   );
-  if (error) return { ok: false, error: "Could not save the bell schedule. Please try again." };
+  if (error) return { ok: false, error: "Couldn't save the bell schedule. Please try again." };
 
   const removed = ((existing ?? []) as { period_no: number }[]).map((p) => p.period_no).filter((n) => !seen.has(n));
   if (removed.length) {

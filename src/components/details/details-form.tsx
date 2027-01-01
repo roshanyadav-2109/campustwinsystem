@@ -32,7 +32,7 @@ export function DetailsForm({ fields, own, photo }: { fields: DetailField[]; /**
     if (!now || !changed) return;
     setError(null); setState("working");
     start(async () => {
-      const r = await saveMyDetails(now).catch(() => ({ ok: false as const, error: "That did not go through. Check your connection and try again." }));
+      const r = await saveMyDetails(now).catch(() => ({ ok: false as const, error: "Something went wrong. Check your internet and try again." }));
       if (r.ok) { setSaved(now); setState("done"); router.refresh(); } else { setError(r.error); setState("failed"); }
     });
   }

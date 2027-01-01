@@ -55,7 +55,7 @@ export async function removeStudentPhoto(studentId: number): Promise<Res> {
   const { data: cur } = await admin.from("student").select("photo_path").eq("id", studentId).maybeSingle();
   await deleteObject((cur as { photo_path?: string | null } | null)?.photo_path ?? null);
   const { error } = await admin.from("student").update({ photo_path: null }).eq("id", studentId);
-  if (error) return { ok: false, error: "Could not remove the photo." };
+  if (error) return { ok: false, error: "Couldn't remove the photo." };
   revalidatePath(`/dashboard/students/${studentId}`);
   return { ok: true };
 }
@@ -92,7 +92,7 @@ export async function siblingCampuses(): Promise<{ id: number; name: string }[]>
 export async function askTransfer(studentId: number, to: number, reason: string): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("request_campus_transfer" as never, { p_student: studentId, p_to: to, p_reason: reason } as never);
-  if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Could not send the request." };
+  if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Couldn't send the request." };
   return { ok: true, message: "Sent to central administration. The transfer order follows its approval." };
 }
 
@@ -104,7 +104,7 @@ export async function incomingTransfers() {
 export async function answerTransfer(id: number, ok: boolean, note: string): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("receive_transfer" as never, { p_id: id, p_ok: ok, p_note: note || null } as never);
-  if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
+  if (error) return { ok: false, error: error.message.length < 160 ? error.message : "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   return { ok: true, message: ok ? "Agreed. Central administration completes the transfer." : "Declined; central administration is told." };
 }
 export async function setTransferFee(fee: string): Promise<{ ok: true; message: string } | { ok: false; error: string }> {

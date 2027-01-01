@@ -34,7 +34,7 @@ export function PlanForm({ plan, us, today, sectionId, subjectId, onGone, onSave
     const s = await signPlanUpload(plan.id, file.type, file.size);
     if (!s.ok) { setMsg({ ok: false, text: s.error }); return; }
     const sent = await fetch(s.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type } }).catch(() => null);
-    if (!sent?.ok) { setMsg({ ok: false, text: "The upload failed. Try again." }); return; }
+    if (!sent?.ok) { setMsg({ ok: false, text: "Upload failed. Please try again." }); return; }
     said(await addPlanFile(plan.id, file.name.replace(/\.[^.]+$/, "").slice(0, 160), s.key));
   });
   const open = async (id: number) => {

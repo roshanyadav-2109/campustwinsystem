@@ -17,7 +17,7 @@ export function GoLiveDismiss({ show = false }: { show?: boolean }) {
         onClick={() => start(async () => {
           setError(null);
           const r = await dismissGoLive(show);
-          if (!r.ok) { setError(r.error ?? "Could not save."); return; }
+          if (!r.ok) { setError(r.error ?? "Couldn't save."); return; }
           router.refresh();
         })}>
         {pending ? "Saving" : show ? "Show what is left to set up" : "Hide this list"}

@@ -90,11 +90,11 @@ export async function News() {
 }
 async function Notices() {
   const items = await readNotices();
-  return items.length ? <NoticesList items={items} alerts={[]} href={`${D}/announcements`} /> : <Plain art="no-notices">No notices yet</Plain>;
+  return items.length ? <NoticesList items={items} alerts={[]} href={`${D}/announcements`} /> : <Plain art="no-notices">No new notices</Plain>;
 }
 async function Events() {
   const today = todayIST(), rows = (await readEvents())?.filter((e) => e.to >= today).slice(0, 4);
-  if (!rows) return <Plain>This could not be loaded. Reload the page to try again.</Plain>;
-  if (!rows.length) return <Plain>Nothing coming up</Plain>;
+  if (!rows) return <Plain>Couldn&apos;t load this. Refresh to try again.</Plain>;
+  if (!rows.length) return <Plain>Nothing planned</Plain>;
   return <DateBlocks rows={rows} />;
 }

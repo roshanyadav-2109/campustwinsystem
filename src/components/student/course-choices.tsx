@@ -31,7 +31,7 @@ export function CourseChoices({ studentId, specialisation: s, language: l }: { s
                 {s.options.map((o) => <option key={o.id} value={o.id} disabled={o.left === 0 && o.id !== s.id}>{o.name}{o.left === 0 && o.id !== s.id ? ", full" : ""}</option>)}</Select></Field>
               {one && <div className="mt-4 space-y-1">{one.courses.length > 0 && <p>Its courses: {one.courses.join(", ")}</p>}<p>You can change it until {day(one.until)}.</p></div>}
               {last === "spec" && act.problem && <Line bad>{act.problem}</Line>}
-              <StateButton className="mt-5" state={act.pending && last === "spec" ? "working" : "ready"} ready="Save my specialisation" working="Saving" done="Saved" disabled={!spec || spec === s.id || act.pending} onClick={() => { setLast("spec"); act.run(() => chooseSpecialisation(studentId, spec)); }} />
+              <StateButton className="mt-5" state={act.pending && last === "spec" ? "working" : "ready"} ready="Save choice" working="Saving" done="Saved" disabled={!spec || spec === s.id || act.pending} onClick={() => { setLast("spec"); act.run(() => chooseSpecialisation(studentId, spec)); }} />
             </Card>
           )}
           {canLang && l && (

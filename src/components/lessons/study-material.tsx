@@ -12,13 +12,13 @@ const KIND: Record<Kind, string> = { file: "File", notes: "Notes", lecture: "Lec
 export function StudyMaterial({ sectionId, subjectId, others }: { sectionId: number; subjectId: number; others: { id: number; label: string }[] }) {
   const [list, setList] = useState<Source[] | null>(null), [error, setError] = useState(""), [add, setAdd] = useState<Kind | null>(null), [gone, setGone] = useState<Source | null>(null), [running, setRunning] = useState(false), [busy, start] = useTransition();
   const reading = useRef(false);
-  const load = useCallback(async () => { const r = await studyList(sectionId, subjectId).catch(() => null); if (!r?.ok) { setError(r?.error ?? "Could not open the study material."); setList((l) => l ?? []); return null; } setError(""); setList(r.list); return r.list; }, [sectionId, subjectId]);
+  const load = useCallback(async () => { const r = await studyList(sectionId, subjectId).catch(() => null); if (!r?.ok) { setError(r?.error ?? "Couldn't open the study material."); setList((l) => l ?? []); return null; } setError(""); setList(r.list); return r.list; }, [sectionId, subjectId]);
   // files not read yet are read one after another while the page is open
   const readAll = useCallback(async (now: Source[] | null) => {
     if (reading.current || !now) return; reading.current = true;
     setRunning(true); let list: Source[] | null = now;
     for (const s of now.filter((x) => x.kind === "file" && (x.state === "waiting" || x.left > 0))) {
-      if (!s.left) { const r = await readStudy(s.id).catch(() => null); if (!r?.ok) { setError(r?.error ?? "Could not read a file. Try again."); break; } list = await load(); }
+      if (!s.left) { const r = await readStudy(s.id).catch(() => null); if (!r?.ok) { setError(r?.error ?? "Couldn't read a file. Try again."); break; } list = await load(); }
       // then its pictures, one after another
       let left = list?.find((x) => x.id === s.id)?.left ?? 0, bad = 0, why = "";
       while (left > 0 && !why) {
@@ -31,7 +31,7 @@ export function StudyMaterial({ sectionId, subjectId, others }: { sectionId: num
     reading.current = false; setRunning(false);
   }, [load]);
   useEffect(() => { const t = setTimeout(() => void load().then(readAll), 0); return () => clearTimeout(t); }, [load, readAll]);
-  const again = (s: Source) => start(async () => { const r = await readStudy(s.id).catch(() => null); if (!r?.ok) setError(r?.error ?? "Could not read it. Try again."); else void readAll(await load()); });
+  const again = (s: Source) => start(async () => { const r = await readStudy(s.id).catch(() => null); if (!r?.ok) setError(r?.error ?? "Couldn't read it. Try again."); else void readAll(await load()); });
 
   return (
     <div>
@@ -43,7 +43,7 @@ export function StudyMaterial({ sectionId, subjectId, others }: { sectionId: num
           <tbody>{list.map((s) => (
             <tr key={s.id}><th scope="row" className="font-normal">{s.title}</th><td className="max-lg:hidden">{s.lesson ? "Lesson file" : KIND[s.kind]}</td>
               <td>{s.state === "ready" ? <span className="flex flex-wrap items-center gap-2"><Sign kind="ok" size={18} />Yes{s.left > 0 && (running ? <span role="status">Reading the pictures</span> : <Btn size={28} onClick={() => void load().then(readAll)}>Read the pictures</Btn>)}</span> : s.state === "waiting" ? (running ? <span role="status">Reading</span> : <Btn size={28} onClick={() => void load().then(readAll)}>Try again</Btn>)
-                : <span className="flex flex-wrap items-center gap-2"><Sign kind="no" size={18} /><span>{s.note ?? "Could not be read"}</span>{s.kind === "file" && <Btn size={28} disabled={busy} onClick={() => again(s)}>Try again</Btn>}</span>}</td>
+                : <span className="flex flex-wrap items-center gap-2"><Sign kind="no" size={18} /><span>{s.note ?? "Couldn't be read"}</span>{s.kind === "file" && <Btn size={28} disabled={busy} onClick={() => again(s)}>Try again</Btn>}</span>}</td>
               <td>{!s.lesson && <IconBtn icon="trash" label={`Remove ${s.title}`} disabled={busy} onClick={() => { setError(""); setGone(s); }} />}</td></tr>
           ))}</tbody>
         </table>
@@ -52,7 +52,7 @@ export function StudyMaterial({ sectionId, subjectId, others }: { sectionId: num
         {add && <AddForm key={add} kind={add} sectionId={sectionId} subjectId={subjectId} others={others} onDone={() => { setAdd(null); void load().then(readAll); }} />}
       </SidePanel>
       <ConfirmDialog open={!!gone} onClose={() => setGone(null)} title={`Remove ${gone?.title ?? ""}?`} confirm="Remove" busy={busy} error={error || null}
-        onConfirm={() => gone && start(async () => { const r = await removeStudy(gone.id).catch(() => null); if (!r?.ok) { setError(r?.error ?? "Could not remove it."); return; } setGone(null); await load(); })} />
+        onConfirm={() => gone && start(async () => { const r = await removeStudy(gone.id).catch(() => null); if (!r?.ok) { setError(r?.error ?? "Couldn't remove it."); return; } setGone(null); await load(); })} />
     </div>
   );
 }
@@ -65,7 +65,7 @@ function AddForm({ kind, sectionId, subjectId, others, onDone }: { kind: Kind; s
       if (kind === "file") {
         if (!file) { setError("Choose a file."); return; }
         const s = await signStudyFile(subjectId, file.type, file.size); if (!s.ok) { setError(s.error); return; }
-        const put = await fetch(s.url, { method: "PUT", body: file, headers: { "Content-Type": file.type } }); if (!put.ok) { setError("The upload failed. Try again."); return; }
+        const put = await fetch(s.url, { method: "PUT", body: file, headers: { "Content-Type": file.type } }); if (!put.ok) { setError("Upload failed. Please try again."); return; }
         key = s.key;
       }
       const r = await addStudy({ sections: [sectionId, ...also], subjectId, kind, title: title.trim() || (file?.name ?? "").replace(/\.[^.]+$/, ""), key, link, text });

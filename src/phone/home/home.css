@@ -1,7 +1,7 @@
 /* The home on a phone (src/phone/home). White blocks on white, lifted by a soft shadow (owner, 31 Dec 2026), one column, a finger's height for everything that can be pressed. */
 .ph.ph { --ph-lift: 0 0 1px rgb(23 24 27 / .2), 0 2px 12px rgb(23 24 27 / .07); display: flex; flex-direction: column; gap: 12px; }
 .ph.ph > * { margin: 0; min-width: 0; }
-.ph.ph > h1 { font-size: 24px; font-weight: 600; line-height: 30px; letter-spacing: -.02em; }
+.ph.ph > h1 { font-size: 24px; font-weight: 500; line-height: 30px; letter-spacing: -.02em; }
 .ph .ph-acts { display: flex; gap: 8px; }
 .ph .ph-acts:empty { display: none; }
 .ph .ph-acts > * { flex: 1 1 0; justify-content: center; min-height: 44px; white-space: nowrap; }
@@ -9,11 +9,11 @@
 .ph .ph-wait[style*="height: 0"], .ph .ph-wait[style*="height:0"] { display: none; }
 
 /* now: a light sky card, so the eye starts there. Never black or red inside a card, those are for buttons (owner, 28 Dec 2026) */
-.ph .ph-now { display: flex; flex-direction: column; gap: 2px; padding: 16px; border-radius: 14px; background: #e8f3ff; color: #17181b; }
-.ph .ph-now b { display: block; font-size: 22px; font-weight: 600; line-height: 28px; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.ph .ph-now { display: flex; flex-direction: column; gap: 2px; padding: 16px; border-radius: 14px; background: #e4f2ff; color: #17181b; }
+.ph .ph-now b { display: block; font-size: 22px; font-weight: 500; line-height: 28px; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .ph .ph-now > span { font-size: 14px; line-height: 20px; color: #4a4f57; }
 .ph .ph-now-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 14px; line-height: 20px; }
-.ph .ph-now-top em { padding: 2px 10px; border-radius: 6px; background: #fff; font-size: 13px; font-style: normal; font-weight: 600; }
+.ph .ph-now-top em { padding: 2px 10px; border-radius: 6px; background: #fff; font-size: 13px; font-style: normal; font-weight: 400; }
 .ph .ph-now-top em[data-on] { background: #d5f2df; color: #0d6a30; }
 .ph .ph-now > p { display: flex; gap: 10px; margin-top: 12px; font-size: 14px; line-height: 20px; }
 .ph .ph-now > p span { flex: none; color: #4a4f57; font-variant-numeric: tabular-nums; }
@@ -21,15 +21,15 @@
 
 .ph .ph-sec { padding: 16px 16px 8px; border-radius: 14px; background: #fff; box-shadow: var(--ph-lift); }
 .ph .ph-sec > header { display: flex; align-items: center; justify-content: space-between; min-height: 24px; margin-bottom: 4px; }
-.ph .ph-sec h2, .ph .ph-fold > summary h2 { font-size: 17px; font-weight: 600; line-height: 24px; letter-spacing: -.01em; }
-.ph .ph-sec > header a { margin: -12px -8px -12px 0; padding: 12px 8px; font-size: 14px; font-weight: 500; }
+.ph .ph-sec h2, .ph .ph-fold > summary h2 { font-size: 17px; font-weight: 500; line-height: 24px; letter-spacing: -.01em; }
+.ph .ph-sec > header a { margin: -12px -8px -12px 0; padding: 12px 8px; font-size: 14px; font-weight: 400; }
 /* what waits: its name, how many under it, and its own button at the end (as CRED and PhonePe do) */
 .ph .ph-rows a { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 9px 0; }
 .ph .ph-rows a > span:first-child { flex: 1; min-width: 0; }
-.ph .ph-rows b { display: block; font-size: 15.5px; font-weight: 500; line-height: 21px; overflow-wrap: anywhere; }
+.ph .ph-rows b { display: block; font-size: 15.5px; font-weight: 400; line-height: 21px; overflow-wrap: anywhere; }
 .ph .ph-rows small, .ph .ph-now.is-row small { display: block; margin-top: 1px; font-size: 14px; line-height: 20px; color: #4a4f57; font-variant-numeric: tabular-nums; }
-.ph .ph-rows small[data-bad] { color: #d90000; font-weight: 500; }
-.ct .ph.ph.ph .ph-btn { flex: none; justify-content: center; min-width: 82px; height: 38px; padding: 0 14px; border-radius: 8px; font-size: 14px; font-weight: 600; }
+.ph .ph-rows small[data-bad] { color: #d90000; font-weight: 400; }
+.ct .ph.ph.ph .ph-btn { flex: none; justify-content: center; min-width: 82px; height: 38px; padding: 0 14px; border-radius: 8px; font-size: 14px; font-weight: 500; }
 .ph :is(.ph-rows a, .ph-now.is-row):active .ph-btn { transform: scale(.96); }
 .ph .ph-now.is-row { flex-direction: row; align-items: center; gap: 14px; }
 .ph .ph-now.is-row > span:first-child { flex: 1; min-width: 0; color: inherit; }
@@ -40,7 +40,7 @@
 .ph .ph-nums a > span { flex: 1 0 100%; font-size: 14px; line-height: 20px; }
 .ph .ph-nums b { font-size: 30px; font-weight: 500; line-height: 36px; letter-spacing: -.02em; }
 .ph .ph-nums b[data-bad] { color: #d90000; }
-.ph .ph-nums em { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-style: normal; font-weight: 600; color: #c2161c; }
+.ph .ph-nums em { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; font-style: normal; font-weight: 400; color: #c2161c; }
 .ph .ph-nums em[data-up] { color: #12803c; }
 
 .ph .ph-fold { border-radius: 14px; background: #fff; box-shadow: var(--ph-lift); }
@@ -54,7 +54,7 @@
 .ct .ph.ph.ph .ph-fold .ct-classcards-more > summary { position: static !important; display: block; padding: 10px 0; }
 .ct .ph.ph.ph .ph-fold .kc-facts :is(dd, dd *) { font-size: 15px !important; line-height: 22px !important; }
 /* names of blocks are bold: the eye finds them first (the kit sets every heading light) */
-:root:root:root:root .ct main .ph.ph :is(h1, .ph-sec h2, .ph-fold > summary h2) { font-weight: 600; letter-spacing: -.014em; }
+:root:root:root:root .ct main .ph.ph :is(h1, .ph-sec h2, .ph-fold > summary h2) { font-weight: 500; letter-spacing: -.014em; }
 
 /* flat (owner, 31 Dec 2026: no section blocks on a phone): only "now" keeps its light sky ground, the rest is parted by air */
 .ph.ph.ph { --ph-lift: none; gap: 26px; }
@@ -67,8 +67,8 @@
 .ph.ph .ph-fold > div { padding: 6px 0 0; }
 .ph.ph .ph-fold + .ph-fold { margin-top: -14px; }
 /* the figures are the summary of the home: one block, the two side by side */
-.ph.ph.ph .ph-nums { padding: 18px 16px; border-radius: 16px; background: #fff; box-shadow: 0 0 1px rgb(23 24 27 / .22), 0 4px 18px rgb(23 24 27 / .09); }
-.ph.ph.ph .ph-nums b { font-weight: 600; }
+.ph.ph.ph .ph-nums { padding: 18px 16px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .07); }
+.ph.ph.ph .ph-nums b { font-weight: 500; }
 .ct .ph.ph.ph .ph-btn { min-width: 74px; height: 36px; }
 
 /* ---------- owner, 1 Jan 2027, after PhonePe Invest and PolicyBazaar: a soft blue sky at the top with the four pages used most, work as cards that
@@ -86,23 +86,23 @@
 .ph .ph-top i { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgb(30 80 170 / .12); transition: transform .12s; }
 .ph .ph-top a:active i { transform: scale(.94); }
 .ph .ph-top img { width: 38px; height: 38px; object-fit: contain; }
-.ph .ph-top span { font-size: 13px; font-weight: 600; line-height: 16px; text-align: center; text-wrap: balance; }
+.ph .ph-top span { font-size: 13px; font-weight: 400; line-height: 16px; text-align: center; text-wrap: balance; }
 
 /* what waits: white cards, a round sign at the head */
-.ph .ph-sign { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #eaf2ff; }
+.ph .ph-sign { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #e4f2ff; }
 .ph .ph-sign img { width: 30px; height: 30px; object-fit: contain; }
 .ph .ph-jobs { display: flex; gap: 12px; margin: 10px calc(var(--ph-side, 16px) * -1) 0; padding: 2px var(--ph-side, 16px) 22px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: var(--ph-side, 16px); overscroll-behavior-x: contain; scrollbar-width: none; }
 .ph .ph-jobs::-webkit-scrollbar { display: none; }
 .ph .ph-sec:has(> .ph-jobs) { margin-bottom: -22px; }
-.ph .ph-jobs > li { flex: 0 0 76%; max-width: 300px; scroll-snap-align: start; }
+.ph .ph-jobs > li { flex: 0 0 82%; max-width: 320px; scroll-snap-align: start; }
 .ph .ph-jobs[data-one] > li { flex-basis: 100%; max-width: none; }
-.ph .ph-jobs a { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; height: 100%; padding: 16px; border-radius: 16px; background: #fff; box-shadow: 0 0 1px rgb(23 24 27 / .22), 0 4px 16px rgb(23 24 27 / .08); }
+.ph .ph-jobs a { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; height: 100%; padding: 16px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .07); }
 .ph .ph-job-top { display: flex; align-items: center; gap: 12px; }
 .ph .ph-job-top > span { min-width: 0; }
-.ph .ph-job-top b { display: block; font-size: 16px; font-weight: 600; line-height: 21px; }
+.ph .ph-job-top b { display: block; font-size: 16px; font-weight: 400; line-height: 21px; }
 .ph .ph-job-top small { display: block; margin-top: 2px; font-size: 13px; line-height: 18px; color: #4a4f57; }
 .ph .ph-job-end { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.ph .ph-job-end em { font-size: 14px; font-style: normal; font-weight: 600; line-height: 19px; }
+.ph .ph-job-end em { font-size: 14px; font-style: normal; font-weight: 400; line-height: 19px; }
 .ph .ph-job-end em:empty { display: none; }
 .ph .ph-job-end .ph-btn:only-child { margin-left: auto; }
 .ph-job-end em[data-tone="bad"] { color: #d90000; }
@@ -110,25 +110,33 @@
 
 /* the day at the top: one step for each class */
 .ph .ph-steps { display: flex; gap: 4px; margin-top: 10px; }
-.ph .ph-steps i { flex: 1 1 0; max-width: 30px; height: 6px; border-radius: 3px; background: #c6dbfb; }
+.ph .ph-steps i { flex: 1 1 0; max-width: 30px; height: 6px; border-radius: 3px; background: #bcd9fb; }
 .ph .ph-steps [data-at="done"] { background: #0f62fe; }
-.ph .ph-steps [data-at="on"] { background: linear-gradient(90deg, #0f62fe 50%, #c6dbfb 50%); }
+.ph .ph-steps [data-at="on"] { background: linear-gradient(90deg, #0f62fe 50%, #bcd9fb 50%); }
 /* when no card has a day to say, each is one row: sign, words, button */
 .ph .ph-jobs:not(:has(em)) > li { flex-basis: 84%; max-width: 340px; }
 .ph .ph-jobs[data-one] > li { flex-basis: 100% !important; max-width: none !important; }
 .ph .ph-jobs:not(:has(em)) a { flex-direction: row; align-items: center; }
-/* every card of the home has the same tight corner */
-.ph.ph.ph :is(.ph-now, .ph-jobs a, .ph-nums, .ph-wait) { border-radius: 12px; }
+/* corners as measured on PhonePe Invest (owner, 1 Jan 2027): a white card 8px with a hair of a line and no shadow, a light blue card 12px */
+.ph.ph.ph :is(.ph-jobs a, .ph-nums, .ph-wait) { border-radius: 8px; }
+.ph.ph.ph .ph-now { border-radius: 12px; }
+/* the last line stands under the name, not under the sign */
+.ph .ph-jobs:has(em) .ph-job-end { padding-left: 56px; }
+.ph .ph-jobs a { gap: 14px !important; }
 
 /* the sizes inside a card, the same in every one: small grey says what, large says the answer, colour says whether it is good (owner, 1 Jan 2027) */
 .ph.ph.ph :is(.ph-now small, .ph-nums a > span) { display: block; margin: 0; font-size: 13.5px; font-weight: 400; line-height: 18px; color: #5b616a; }
-.ph.ph.ph .ph-now b { margin-top: 2px; font-size: 20px; font-weight: 600; line-height: 26px; }
+.ph.ph.ph .ph-now b { margin-top: 2px; font-size: 20px; font-weight: 500; line-height: 26px; }
 .ph.ph.ph .ph-now b[data-at="present"] { color: #0d6a30; }
 .ph.ph.ph .ph-now b:is([data-at="absent"], [data-at="late"]) { color: #c2161c; }
-.ph.ph.ph .ph-nums b { margin-top: 2px; font-size: 28px; font-weight: 700; line-height: 34px; }
-.ph.ph.ph .ph-job-top b { font-size: 17px; font-weight: 600; line-height: 22px; letter-spacing: -.012em; }
+.ph.ph.ph .ph-nums b { margin-top: 2px; font-size: 28px; font-weight: 500; line-height: 34px; }
+.ph.ph.ph .ph-job-top b { font-size: 17px; font-weight: 400; line-height: 22px; letter-spacing: -.012em; }
 .ph.ph.ph .ph-job-top small { margin-top: 1px; font-size: 14px; line-height: 19px; color: #5b616a; }
-.ph.ph.ph .ph-job-end em { font-size: 14px; font-weight: 600; }
+.ph.ph.ph .ph-job-end em { font-size: 14px; font-weight: 400; }
 /* the head's two figures, drawn by the wide home's own block */
 :root:root:root:root:root .ct main .ph.ph.ph .kc-ins :is(h2, h2 a) { font-size: 13.5px; font-weight: 400; line-height: 18px; color: #5b616a; }
-:root:root:root:root:root .ct main .ph.ph.ph .kc-ins-f > b { font-size: 28px; font-weight: 700; line-height: 34px; }
+:root:root:root:root:root .ct main .ph.ph.ph .kc-ins-f > b { font-size: 28px; font-weight: 500; line-height: 34px; }
+.ph.ph.ph [role="group"] > button { border-radius: 8px; font-weight: 400; }
+:root:root .ct .ph.ph.ph [role="group"] > button[aria-pressed="true"] { background: #e4f2ff; }
+/* notices: regular, a new one is known by its place at the top */
+:root:root .ct .ph.ph.ph .ph-sec li :is(a, button) > span:nth-child(2) { font-weight: 400; }

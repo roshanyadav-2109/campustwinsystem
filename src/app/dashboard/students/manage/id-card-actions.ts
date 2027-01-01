@@ -91,7 +91,7 @@ export async function replaceIdCard(studentId: number, reason: string): Promise<
   const session = await office();
   if (!session) return { ok: false, error: "Only the office can replace ID cards." };
   const year = await getCurrentYear();
-  if (!year || !isId(studentId)) return { ok: false, error: "That student could not be found." };
+  if (!year || !isId(studentId)) return { ok: false, error: "Student not found." };
   const why = (reason ?? "").replace(/\s+/g, " ").trim().slice(0, 200) || "Replaced";
   const db = await untyped();
   await db.from("id_card").update({ status: "revoked", revoke_reason: why }).eq("student_id", studentId).eq("academic_year_id", year.id).eq("status", "active");

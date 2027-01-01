@@ -14,9 +14,9 @@ async function call(name: string, args: Record<string, unknown>, ok: string, fai
 }
 
 export const assignSetter = async (paperId: number, setter: number, moderator: number | null, release: number) =>
-  call("assign_question_setter", { p_paper: paperId, p_setter: setter, p_moderator: moderator, p_release: release }, "Saved; the setter is told.", "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
+  call("assign_question_setter", { p_paper: paperId, p_setter: setter, p_moderator: moderator, p_release: release }, "Saved; the setter is told.", "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
 export const moderatePaper = async (qpId: number, approve: boolean, note: string) =>
-  call("moderate_question_paper", { p_qp: qpId, p_approve: approve, p_note: note || null }, approve ? "Approved." : "Sent back to the setter.", "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
+  call("moderate_question_paper", { p_qp: qpId, p_approve: approve, p_note: note || null }, approve ? "Approved." : "Sent back to the setter.", "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).");
 
 // The setter's upload goes straight to private storage, into this paper's own folder.
 export async function signPaperUpload(qpId: number, contentType: string, size: number): Promise<{ ok: true; key: string; uploadUrl: string } | { ok: false; error: string }> {
@@ -30,7 +30,7 @@ export async function signPaperUpload(qpId: number, contentType: string, size: n
   const key = `${await tenantPrefixForSchool(Number(school))}/exams/question-papers/${qpId}/${crypto.randomUUID()}.${ext}`;
   return { ok: true, key, uploadUrl: await presignPrivatePut(key) };
 }
-export const submitPaper = async (qpId: number, key: string) => call("submit_question_paper", { p_qp: qpId, p_key: key }, "Submitted to the moderator.", "Could not submit.");
+export const submitPaper = async (qpId: number, key: string) => call("submit_question_paper", { p_qp: qpId, p_key: key }, "Submitted to the moderator.", "Couldn't submit.");
 
 // The database decides who may open the paper now, and logs it.
 export async function paperLink(qpId: number, paperId: number | null): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
@@ -61,6 +61,6 @@ export async function universityEvaluators(schoolId: number) {
 export async function centralAllot(paperId: number, staff: number[]): Promise<R> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("central_allot" as never, { p_paper: paperId, p_staff: staff } as never);
-  if (error) return { ok: false, error: clean(error, "Could not allot.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't allot.") };
   return { ok: true, message: `${Number(data ?? 0)} scripts sent to evaluators.` };
 }

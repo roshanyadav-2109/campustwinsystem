@@ -150,7 +150,7 @@ function AddRequest() {
     <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); run(() => requestTranscriptFor(f.adm, copies || 1, f.purpose, f.sealed, f.delivery, f.address), () => setF(blank)); }}>
       <Fld label="Admission number" htmlFor="ta-adm" hint="A former student's works too"><Input id="ta-adm" required autoComplete="off" value={f.adm} onChange={(e) => setF({ ...f, adm: e.target.value })} /></Fld>
       <Fld label="Copies" htmlFor="ta-n"><Input id="ta-n" inputMode="numeric" className="w-28!" value={f.copies} onChange={(e) => setF({ ...f, copies: e.target.value })} /></Fld>
-      <Fld label="What it is for" htmlFor="ta-p"><Input id="ta-p" value={f.purpose} onChange={(e) => setF({ ...f, purpose: e.target.value })} /></Fld>
+      <Fld label="What do you need it for?" htmlFor="ta-p"><Input id="ta-p" value={f.purpose} onChange={(e) => setF({ ...f, purpose: e.target.value })} /></Fld>
       <Fld label="Delivery" htmlFor="ta-d"><Select id="ta-d" value={f.delivery} onChange={(e) => setF({ ...f, delivery: e.target.value })}><option value="collect">To collect</option><option value="post">Post</option><option value="courier">Courier</option><option value="email">Email</option></Select></Fld>
       {f.delivery !== "collect" && <Fld label={f.delivery === "email" ? "Email" : "Address"} htmlFor="ta-a"><Input id="ta-a" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></Fld>}
       <Checkbox label="In a sealed envelope" checked={f.sealed} onChange={(e) => setF({ ...f, sealed: e.target.checked })} />

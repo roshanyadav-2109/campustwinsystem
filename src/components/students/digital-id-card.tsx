@@ -34,7 +34,7 @@ const dmy = (iso: string | null) => (iso ? iso.slice(0, 10).split("-").reverse()
 export function DigitalIdCard({ c, verifyBase }: { c: FamilyCard; verifyBase: string }) {
   if (!c.id_card) {
     return (
-      <EmptyState size={150} art="no-certificates" title="No ID card has been issued yet." />
+      <EmptyState size={150} art="no-certificates" title="Your ID card isn't ready yet" />
     );
   }
   const url = verifyBase + c.id_card.token;

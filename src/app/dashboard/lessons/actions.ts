@@ -9,7 +9,7 @@ const clean = (e: { message: string; code?: string } | null, f: string) => (e &&
 export async function saveSyllabus(subjectId: number, classId: number | null, units: { title: string; topics: string[] }[]): Promise<R> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("save_syllabus" as never, { p_subject: subjectId, p_class: classId, p_units: units } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save the syllabus.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save the syllabus.") };
   revalidatePath(PATH);
   return { ok: true, message: `Syllabus saved (${Number(data ?? 0)} topics).` };
 }
@@ -21,7 +21,7 @@ export async function logLesson(input: { sectionId: number | null; subjectId: nu
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("log_lesson" as never, { p_section: input.sectionId, p_subject: input.subjectId, p_date: input.date, p_period: input.period,
     p_topics: input.topics, p_summary: input.summary, p_links: links.map((l) => ({ title: l.title.trim(), url: l.url.trim() })) } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save the lesson.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save the lesson.") };
   revalidatePath(PATH);
   return { ok: true, message: "Lesson saved; students can see it.", id: Number(data) };
 }
@@ -44,7 +44,7 @@ export async function signLessonUpload(lessonId: number, contentType: string, si
 export async function addLessonFile(lessonId: number, title: string, key: string): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("add_lesson_file" as never, { p_lesson: lessonId, p_title: title, p_key: key } as never);
-  if (error) return { ok: false, error: clean(error, "Could not add the file.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't add the file.") };
   revalidatePath(PATH);
   return { ok: true, message: "File added." };
 }
@@ -55,13 +55,13 @@ export async function savePlan(p: { id: number | null; sectionId: number; subjec
   const links = p.links.filter((l) => l.url.trim()).map((l) => ({ title: l.title.trim(), url: l.url.trim() }));
   if (links.some((l) => !/^https:\/\/\S+$/.test(l.url))) return { ok: false, error: "Links start with https://" };
   const { data, error } = await (await createClient()).rpc("save_lesson_plan" as never, { p_id: p.id, p_section: p.sectionId, p_subject: p.subjectId, p_date: p.date, p_period: p.period, p_topics: p.topics, p_read: p.read, p_note: p.note, p_links: links } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save the plan.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save the plan.") };
   revalidatePath(PATH);
   return { ok: true, message: "Plan saved.", id: Number(data) };
 }
 export async function removePlan(id: number): Promise<R> {
   const { error } = await (await createClient()).rpc("remove_lesson_plan" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: clean(error, "Could not remove the plan.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't remove the plan.") };
   revalidatePath(PATH);
   return { ok: true, message: "Plan removed." };
 }
@@ -77,13 +77,13 @@ export async function signPlanUpload(planId: number, contentType: string, size: 
 }
 export async function addPlanFile(planId: number, title: string, key: string): Promise<R> {
   const { error } = await (await createClient()).rpc("add_plan_file" as never, { p_plan: planId, p_title: title, p_key: key } as never);
-  if (error) return { ok: false, error: clean(error, "Could not add the file.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't add the file.") };
   revalidatePath(PATH);
   return { ok: true, message: "File added." };
 }
 export async function removePlanFile(id: number): Promise<R> {
   const { error } = await (await createClient()).rpc("remove_plan_file" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: clean(error, "Could not remove the file.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't remove the file.") };
   revalidatePath(PATH);
   return { ok: true, message: "File removed." };
 }
@@ -95,21 +95,21 @@ export async function planFileLink(id: number): Promise<{ ok: true; url: string 
 }
 export async function saveTopicOutcome(topicId: number, outcome: string, coId: number | null): Promise<R> {
   const { error } = await (await createClient()).rpc("save_topic_outcome" as never, { p_topic: topicId, p_outcome: outcome, p_co: coId } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save the outcome.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save the outcome.") };
   revalidatePath(PATH);
   return { ok: true, message: "Outcome saved." };
 }
 export async function removeMaterial(id: number): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("remove_lesson_material" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: clean(error, "Could not remove it.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't remove it.") };
   revalidatePath(PATH);
   return { ok: true, message: "Removed." };
 }
 export async function pinMaterial(id: number, on: boolean): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("pin_lesson_material" as never, { p_id: id, p_on: on } as never);
-  if (error) return { ok: false, error: clean(error, "Could not change it.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't change it.") };
   revalidatePath(PATH);
   return { ok: true, message: on ? "Pinned to the course's resources." : "Unpinned." };
 }

@@ -14,4 +14,4 @@ async function rpc(name: string, args: Record<string, unknown>, ok: string, fail
   revalidatePath(PATH, "layout");
   return { ok: true, message: ok };
 }
-export const cancelHold = async (id: number) => rpc("cancel_hold", { p_id: id }, "Cancelled.", "Could not cancel.");
+export const cancelHold = async (id: number) => rpc("cancel_hold", { p_id: id }, "Cancelled.", "Couldn't cancel.");

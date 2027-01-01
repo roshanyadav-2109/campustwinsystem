@@ -40,13 +40,13 @@ export async function POST(req: NextRequest) {
   // honeypot: a bot fills it; answer as if it worked, store nothing
   if (s("_honey", 50)) return reply({ ok: true }, 200, origin);
   const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  if (!(await turnstileOk(s("token", 2100), ip))) return reply({ error: "Could not confirm you are not a robot. Please reload and try again." }, 400, origin);
+  if (!(await turnstileOk(s("token", 2100), ip))) return reply({ error: "Couldn't confirm you are not a robot. Please reload and try again." }, 400, origin);
   const ipHash = createHash("sha256").update("lead-intake:" + ip).digest("hex").slice(0, 32);
   const r = await intake({
     name: s("name", 120), organisation: s("organisation", 160), email: s("email", 200), phone: s("phone", 40), products: s("products", 200),
     type: s("type", 12), students: s("students", 8), consent: b.consent === true, page: s("page", 200),
   }, ipHash);
-  if (r.error || !r.id) return reply({ error: r.error ?? "Could not save." }, r.limited ? 429 : 400, origin);
+  if (r.error || !r.id) return reply({ error: r.error ?? "Couldn't save." }, r.limited ? 429 : 400, origin);
   const id = r.id;
   // the one automatic fee lookup on a new request (the database allows it once per lead and within the hourly limit)
   if (feeLookupAvailable()) {

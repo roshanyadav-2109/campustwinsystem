@@ -16,28 +16,28 @@ export async function saveForm(id: number | null, f: FormIn): Promise<R<number>>
   if (!f.title.trim()) return { ok: false, error: "Give the form a title." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("save_form" as never, { p_id: id, p: f } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save the form.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save the form.") };
   revalidatePath(PATH);
   return { ok: true, message: "Saved.", data: Number(data) };
 }
 export async function publishForm(id: number, publish: boolean): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("publish_form" as never, { p_id: id, p_publish: publish } as never);
-  if (error) return { ok: false, error: clean(error, "Could not change it.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't change it.") };
   revalidatePath(PATH);
   return { ok: true, message: publish ? "Published: the group can open it now." : "Hidden." };
 }
 export async function deleteForm(id: number): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("delete_form" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: clean(error, "Could not delete it.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't delete it.") };
   revalidatePath(PATH);
   return { ok: true, message: "Deleted." };
 }
 export async function submitForm(id: number, answers: Record<string, unknown>, studentId?: number | null): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("submit_form" as never, { p_id: id, p_answers: answers, p_student: studentId ?? null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not send your answers.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't send your answers.") };
   revalidatePath(PATH);
   return { ok: true, message: "Thank you: your answers are in." };
 }

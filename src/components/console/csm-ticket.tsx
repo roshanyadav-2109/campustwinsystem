@@ -27,7 +27,7 @@ export function CsmTicketReply({ id }: { id: number }) {
           </select>
         </div>
         <button type="button" className={btnPrimary} disabled={pending || !text.trim()}
-          onClick={() => start(async () => { const r = await answerTicket(id, text, status || null); if (r.ok) { setText(""); setErr(null); router.refresh(); } else setErr(r.error ?? "Could not send."); })}>
+          onClick={() => start(async () => { const r = await answerTicket(id, text, status || null); if (r.ok) { setText(""); setErr(null); router.refresh(); } else setErr(r.error ?? "Couldn't send."); })}>
           {pending ? "Sending" : "Send reply"}
         </button>
         {err && <p role="alert" className="text-[13px] text-red-700">{err}</p>}
@@ -43,7 +43,7 @@ export function CsmTicketStatus({ id, status }: { id: number; status: string }) 
   return (
     <span className="inline-flex items-center gap-2">
       <select aria-label="Status" value={status} disabled={pending} className={inputCls}
-        onChange={(e) => { const v = e.target.value; start(async () => { const r = await moveTicket(id, v); if (r.ok) router.refresh(); else setErr(r.error ?? "Could not change it."); }); }}>
+        onChange={(e) => { const v = e.target.value; start(async () => { const r = await moveTicket(id, v); if (r.ok) router.refresh(); else setErr(r.error ?? "Couldn't change it."); }); }}>
         {OPTIONS.filter(([v]) => v).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </select>
       {err && <span role="alert" className="text-[12px] text-red-700">{err}</span>}

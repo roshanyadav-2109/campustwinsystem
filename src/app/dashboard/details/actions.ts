@@ -139,7 +139,7 @@ export async function saveMyDetails(input: SaveInput): Promise<Result> {
   if (apaar && !/^[0-9]{12}$/.test(apaar)) return { ok: false, error: "The APAAR ID should be 12 digits. You can find it in DigiLocker or on your APAAR card." };
 
   const { error } = await admin.from("student").update({ phone: savedPhone(phone) }).eq("id", session.studentId);
-  if (error) return { ok: false, error: "Could not save. Try again; if it keeps failing, ask your office (see Who to contact)." };
+  if (error) return { ok: false, error: "Couldn't save. Try again; if it keeps failing, ask your office (see Who to contact)." };
   // APAAR: the student's own entry (the office can also record or correct it). Leaving the box empty keeps what is there.
   if (apaar) {
     const { data: cur } = await admin.from("student_identity" as never).select("apaar_id").eq("student_id", session.studentId).maybeSingle();

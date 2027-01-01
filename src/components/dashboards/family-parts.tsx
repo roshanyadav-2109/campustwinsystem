@@ -247,7 +247,7 @@ export function MarksCard({ marks, exam, href, top }: { marks: SubjectMark[]; ex
   return (
     <Card title="Results" tab href={href} className="w-full">
       {top}
-      {marks.length === 0 ? <div className="ct-meta">No results yet</div> : (
+      {marks.length === 0 ? <div className="ct-meta">Results aren&apos;t out yet</div> : (
         <ul className="ct-res" aria-label={`Results by subject${exam ? `, ${exam}` : ""}`}>
           {marks.map((m) => (
             <li key={m.key} className="ct-res-row" title={`${m.subject} ${m.pct}%`}>

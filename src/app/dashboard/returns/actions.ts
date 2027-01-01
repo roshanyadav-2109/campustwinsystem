@@ -13,7 +13,7 @@ export async function issueTranscript(admissionNo: string) {
   const { data: st } = await supabase.from("student").select("id").eq("admission_no", admissionNo.trim()).maybeSingle();
   if (!st) return { ok: false as const, error: "No student with that admission number." };
   const { data: token, error } = await supabase.rpc("issue_transcript" as never, { p_student: st.id } as never);
-  if (error) return { ok: false as const, error: clean(error, "Could not issue the transcript.") };
+  if (error) return { ok: false as const, error: clean(error, "Couldn't issue the transcript.") };
   const { data: t } = await exam(supabase).from("transcript_issue" as never).select("serial, snapshot").eq("verify_token", String(token)).maybeSingle();
   const d = await consolidatedData(st.id);
   const issued = t as unknown as { serial: string | null; snapshot: { specialisation?: string | null } | null } | null;
@@ -36,7 +36,7 @@ export async function reprintTranscript(id: number) {
 export async function revokeTranscript(id: number): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("revoke_transcript" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: clean(error, "Could not withdraw it.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't withdraw it.") };
   revalidatePath("/dashboard/transcripts");
   return { ok: true, message: "Withdrawn. The QR check now says it is not valid." };
 }
@@ -45,7 +45,7 @@ export async function revokeTranscript(id: number): Promise<R> {
 export async function internalMarks(semesterId: number, sectionId: number) {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("compute_course_results" as never, { p_semester: semesterId, p_section: sectionId } as never);
-  if (error) return { ok: false as const, error: clean(error, "Could not read the marks.") };
+  if (error) return { ok: false as const, error: clean(error, "Couldn't read the marks.") };
   const rows = (data ?? []) as unknown as { student_id: number; student_name: string; roll_no: number | null; course_code: string; course_name: string; cia: number | null; cia_max: number | null }[];
   const ids = [...new Set(rows.map((r) => r.student_id))];
   const { data: st } = ids.length ? await supabase.from("student").select("id, admission_no").in("id", ids) : { data: [] };
@@ -59,7 +59,7 @@ export async function setRegisterNumbers(rows: { admission_no: string; register_
   if (!rows.length) return { ok: false, error: "The file has no rows." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("set_register_numbers" as never, { p_rows: rows } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save the register numbers.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save the register numbers.") };
   return { ok: true, message: `Register numbers saved for ${Number(data ?? 0)} students.` };
 }
 export async function importUniversityResults(semesterId: number, rows: ImportRow[], kind: "regular" | "supplementary" = "regular"): Promise<R> {
@@ -67,7 +67,7 @@ export async function importUniversityResults(semesterId: number, rows: ImportRo
   if (rows.length > 5000) return { ok: false, error: "Import at most 5,000 rows at a time." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("import_university_results" as never, { p_semester: semesterId, p_rows: rows, p_kind: kind } as never);
-  if (error) return { ok: false, error: clean(error, "Could not import.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't import.") };
   revalidatePath("/dashboard/results");
   return { ok: true, message: `Imported ${Number(data ?? 0)} course results. Students see them on their Results page.` };
 }
@@ -75,14 +75,14 @@ export async function importUniversityResults(semesterId: number, rows: ImportRo
 export async function requestTranscript(studentId: number, copies: number, purpose: string, sealed: boolean, delivery = "collect", address = ""): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("request_transcript" as never, { p_student: studentId, p_copies: copies, p_purpose: purpose, p_sealed: sealed, p_delivery: delivery, p_address: address || null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not send the request.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't send the request.") };
   revalidatePath("/dashboard/results");
   return { ok: true, message: "Requested. Any fee appears under Fees; the exam cell issues the transcript once it is paid." };
 }
 export async function decideTranscriptRequest(id: number, issue: boolean, note: string, waive = ""): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("decide_transcript_request" as never, { p_id: id, p_issue: issue, p_note: note || null, p_waive: waive || null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/transcripts");
   return { ok: true, message: issue ? "Issued. The student can download it on the Results page." : "Request declined." };
 }
@@ -90,7 +90,7 @@ export async function setTranscriptFee(fee: string): Promise<R> {
   if (fee.trim() && !/^\d{1,6}(\.\d{1,2})?$/.test(fee.trim())) return { ok: false, error: "Enter the fee in rupees." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_transcript_fee" as never, { p_fee: fee.trim() ? Number(fee) : null } as never);
-  if (error) return { ok: false, error: clean(error, "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
+  if (error) return { ok: false, error: clean(error, "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact).") };
   revalidatePath("/dashboard/transcripts");
   return { ok: true, message: "Fee saved." };
 }
@@ -98,7 +98,7 @@ export async function setTranscriptFee(fee: string): Promise<R> {
 export async function withdrawTranscriptRequest(id: number): Promise<R> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("withdraw_transcript_request" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: clean(error, "Could not withdraw.") };
+  if (error) return { ok: false, error: clean(error, "Couldn't withdraw.") };
   revalidatePath("/dashboard/results"); revalidatePath("/dashboard/transcripts");
   return { ok: true, message: "Withdrawn; any fee for it is cancelled." };
 }

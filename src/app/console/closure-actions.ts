@@ -32,7 +32,7 @@ export async function closeInstitution(_: LinkResult, f: FormData): Promise<Link
     p_reason: reason, p_via: "console", p_by: null, p_by_label: email,
   } as never);
   const r = data as Res;
-  if (error || !r) return { ok: false, message: "Could not close it. Try again." };
+  if (error || !r) return { ok: false, message: "Couldn't close it. Try again." };
   if (r.error) return { ok: false, message: r.error };
   done(["/console", "/console/closures", "/console/accounts"]);
   return { ok: true, message: `Closed. Closure ${r.id}: restore any time in the grace period from Closures.` };
@@ -43,7 +43,7 @@ export async function restoreClosure(_: LinkResult, f: FormData): Promise<LinkRe
   const id = Number(f.get("id"));
   const { data, error } = await core.rpc("restore_closure" as never, { p_closure: id, p_via: "console", p_by_label: email } as never);
   const r = data as Res;
-  if (error || !r) return { ok: false, message: "Could not restore it. Try again." };
+  if (error || !r) return { ok: false, message: "Couldn't restore it. Try again." };
   if (r.error) return { ok: false, message: r.error };
   done(["/console", "/console/closures", `/console/closures/${id}`]);
   return { ok: true, message: "Restored. Everyone can sign in again." };
@@ -55,7 +55,7 @@ export async function setLegalHold(_: LinkResult, f: FormData): Promise<LinkResu
   const hold = f.get("hold") === "on";
   const { data, error } = await core.rpc("closure_set_hold" as never, { p_closure: id, p_hold: hold, p_note: String(f.get("note") ?? ""), p_by_label: email } as never);
   const r = data as Res;
-  if (error || !r) return { ok: false, message: "Could not save. Try again." };
+  if (error || !r) return { ok: false, message: "Couldn't save. Try again." };
   if (r.error) return { ok: false, message: r.error };
   done(["/console/closures", `/console/closures/${id}`]);
   return { ok: true, message: hold ? "On legal hold: it will not be archived." : "Legal hold lifted." };
@@ -66,7 +66,7 @@ export async function setGraceDays(_: LinkResult, f: FormData): Promise<LinkResu
   const days = Number(f.get("days"));
   if (!Number.isInteger(days) || days < 1 || days > 365) return { ok: false, message: "Between 1 and 365 days." };
   const { error } = await core.from("closure_setting" as never).update({ grace_days: days } as never).eq("one" as never, true as never);
-  if (error) return { ok: false, message: "Could not save. Try again." };
+  if (error) return { ok: false, message: "Couldn't save. Try again." };
   revalidatePath("/console/closures");
   return { ok: true, message: `Saved: ${days} days for institutions closed from now on.` };
 }

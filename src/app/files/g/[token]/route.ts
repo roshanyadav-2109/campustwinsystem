@@ -95,7 +95,7 @@ async function open(req: NextRequest, ctx: { params: Promise<{ token: string }> 
   const obj = headOnly ? await bucket.head(key) : await bucket.get(key, range ? { range: req.headers } : undefined);
   if (!obj) {
     await logOpen(req, t, user, false, "missing");
-    return page(404, "File not found", "This file is no longer there.", null);
+    return page(404, "File not found", "This file has been removed.", null);
   }
   await logOpen(req, t, user, true, null);
 

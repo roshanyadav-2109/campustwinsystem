@@ -49,7 +49,7 @@ export function ProductSwitcher({ currentOrg }: { currentOrg?: string }) {
         {items === null ? (
           <p className="px-3 py-2 text-[13px] text-ink-500">Loading</p>
         ) : others.length === 0 ? (
-          <p className="px-3 py-2 text-[13px] text-ink-500">{failed ? "Could not load the list. Try again later." : "No other products here for you."}</p>
+          <p className="px-3 py-2 text-[13px] text-ink-500">{failed ? "Couldn't load the list. Try again later." : "No other products here for you."}</p>
         ) : (
           <ul>
             {others.map((i) => (

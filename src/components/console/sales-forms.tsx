@@ -17,7 +17,7 @@ function useDo() {
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>, after?: () => void) =>
-    start(async () => { const r = await fn(); if (r.ok) { setErr(null); after?.(); router.refresh(); } else setErr(r.error ?? "Could not do that."); });
+    start(async () => { const r = await fn(); if (r.ok) { setErr(null); after?.(); router.refresh(); } else setErr(r.error ?? "Couldn't do that."); });
   return { err, pending, run };
 }
 

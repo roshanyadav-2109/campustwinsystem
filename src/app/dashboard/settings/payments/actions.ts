@@ -22,7 +22,7 @@ export async function addGateway(input: { provider: string; mode: "live" | "test
   const mode = input.provider === "test" ? "test" : input.mode === "test" ? "test" : "live";
   const supabase = await createClient();
   const { error } = await supabase.rpc("add_payment_gateway" as never, { p_provider: input.provider, p_mode: mode, p_label: input.label.trim().slice(0, 60) || null, p_merchant: input.merchantId.trim().slice(0, 80) || null } as never);
-  if (error) return { ok: false, error: error.message.includes("duplicate") ? "This gateway is already added in this mode." : error.message.includes("demo institutions") ? await hw("The test gateway is only for demo institutions. Add your school's own gateway.") : "Could not add the gateway." };
+  if (error) return { ok: false, error: error.message.includes("duplicate") ? "This gateway is already added in this mode." : error.message.includes("demo institutions") ? await hw("The test gateway is only for demo institutions. Add your school's own gateway.") : "Couldn't add the gateway." };
   revalidatePath(PATH);
   revalidatePath("/dashboard/it/gateways");
   return { ok: true, message: "Added." };
@@ -35,7 +35,7 @@ export async function saveGatewayKeys(gatewayId: number, keysJson: string): Prom
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || keysJson.length > 4000) return { ok: false, error: "Keys must be a JSON object." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_payment_gateway_secret" as never, { p_gateway: gatewayId, p_secret: JSON.stringify(parsed) } as never);
-  if (error) return { ok: false, error: "Could not save the keys." };
+  if (error) return { ok: false, error: "Couldn't save the keys." };
   revalidatePath(PATH);
   return { ok: true, message: "Keys saved securely. They will not be shown again." };
 }
@@ -48,7 +48,7 @@ export async function setActiveGateway(gatewayId: number | null): Promise<Result
     if (error.message.includes("not connected")) return { ok: false, error: "CampusTwin connects this gateway for you once your merchant account and keys are ready. Until then, parents pay at the office." };
     if (error.message.includes("trial payment")) return { ok: false, error: "Waiting for a trial payment by CampusTwin." };
     if (error.message.includes("keys first")) return { ok: false, error: "Save the gateway keys first." };
-    return { ok: false, error: "Could not change the gateway." };
+    return { ok: false, error: "Couldn't change the gateway." };
   }
   revalidatePath(PATH);
   revalidatePath("/dashboard/fees");
@@ -60,7 +60,7 @@ export async function resolvePayment(orderId: number, note: string): Promise<Res
   if (!note.trim()) return { ok: false, error: "Write what was done (for example: refunded by bank transfer on 2 Dec)." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("resolve_payment_order" as never, { p_order: orderId, p_note: note.trim().slice(0, 300) } as never);
-  if (error) return { ok: false, error: "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
+  if (error) return { ok: false, error: "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath(PATH);
   return { ok: true, message: "Marked as resolved." };
 }
@@ -90,7 +90,7 @@ export async function saveRazorpayKeys(gatewayId: number, input: { keyId: string
   const made = !webhook;
   if (made) webhook = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
   const { error } = await supabase.rpc("set_payment_gateway_keys" as never, { p_gateway: gatewayId, p_secret: JSON.stringify({ key_secret: keySecret, webhook_secret: webhook }), p_config: { key_id: keyId } } as never);
-  if (error) return { ok: false, error: "Could not save the keys." };
+  if (error) return { ok: false, error: "Couldn't save the keys." };
   revalidatePath(PATH);
   return made
     ? { ok: true, message: "Keys saved. Copy the webhook secret below into Razorpay now. It shows only once.", webhookSecret: webhook }
@@ -137,7 +137,7 @@ export async function savePaymentProfile(p: PaymentProfileInput): Promise<Result
   if (!(await office())) return { ok: false, error: "Only the office or the finance head can change payment settings." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("save_payment_profile" as never, { p } as never);
-  if (error) return { ok: false, error: error.code === "P0001" || error.message.length < 120 ? error.message.replace(/^.*violates check constraint.*$/, "Check the GSTIN format.") : "Could not save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
+  if (error) return { ok: false, error: error.code === "P0001" || error.message.length < 120 ? error.message.replace(/^.*violates check constraint.*$/, "Check the GSTIN format.") : "Couldn't save. Check what you entered and try again; if it keeps failing, ask your office (see Who to contact)." };
   revalidatePath(PATH);
   revalidatePath("/policies", "layout");
   return { ok: true, message: "Saved." };
@@ -158,7 +158,7 @@ export async function saveHostedKeys(gatewayId: number, values: Record<string, s
     (f.secret ? secret : config)[f.name] = v;
   }
   const { error } = await supabase.rpc("set_payment_gateway_keys" as never, { p_gateway: gatewayId, p_secret: JSON.stringify(secret), p_config: config } as never);
-  if (error) return { ok: false, error: "Could not save the keys." };
+  if (error) return { ok: false, error: "Couldn't save the keys." };
   revalidatePath(PATH);
   return { ok: true, message: "Keys saved. The secret will not be shown again. Now test the connection." };
 }

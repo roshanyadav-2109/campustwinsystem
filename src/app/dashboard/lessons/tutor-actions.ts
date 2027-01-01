@@ -17,7 +17,7 @@ const OFF = { ok: false as const, error: "Voice call is not on here." };
 export async function studyList(sectionId: number, subjectId: number): Promise<R<{ list: Source[] }>> {
   const db = await open(); if (!db) return OFF;
   const { data, error } = await db.rpc("tutor_list" as never, { p_section: sectionId, p_subject: subjectId } as never);
-  return error || !data ? { ok: false, error: "Could not open the study material." } : { ok: true, list: data as unknown as Source[] };
+  return error || !data ? { ok: false, error: "Couldn't open the study material." } : { ok: true, list: data as unknown as Source[] };
 }
 export async function signStudyFile(subjectId: number, type: string, size: number): Promise<R<{ key: string; url: string }>> {
   const db = await open(); if (!db) return OFF;
@@ -34,11 +34,11 @@ export async function addStudy(p: { sections: number[]; subjectId: number; kind:
   if (p.kind !== "file" && text.trim().length < 40) return { ok: false, error: p.kind === "lecture" ? "Paste what was said in the lecture." : "Paste the notes." };
   if (link && !/^https:\/\/\S{4,}$/.test(link)) return { ok: false, error: "The link starts with https://" };
   const { data, error } = await db.rpc("tutor_add" as never, { p_sections: p.sections, p_subject: p.subjectId, p_kind: p.kind, p_title: p.title, p_key: p.key ?? null, p_link: link || null } as never);
-  if (error || !data) return { ok: false, error: said(error, "Could not add it. Try again.") };
+  if (error || !data) return { ok: false, error: said(error, "Couldn't add it. Try again.") };
   const id = Number(data);
   if (p.kind !== "file") {
     const { error: e } = await (createAdminClient() as unknown as typeof db).rpc("tutor_save" as never, { p_id: id, p_pieces: withSounds(p.kind === "lecture" ? cutLecture(text) : cutNotes(text)), p_pages: null, p_error: null } as never);
-    if (e) { await db.rpc("tutor_remove" as never, { p_id: id } as never); return { ok: false, error: "Could not add it. Try again." }; }
+    if (e) { await db.rpc("tutor_remove" as never, { p_id: id } as never); return { ok: false, error: "Couldn't add it. Try again." }; }
   }
   return { ok: true, id };
 }
@@ -52,15 +52,15 @@ export async function readStudy(id: number): Promise<R> {
   const r = await readFile(kind, file.size, file.body).catch(() => ({ error: "busy" }) as Awaited<ReturnType<typeof readFile>>);
   if (r.error === "busy" || r.error === "refused") return { ok: false, error: "Our reader is busy. Try again in a minute." };
   const { error } = await (createAdminClient() as unknown as typeof db).rpc("tutor_save" as never, { p_id: id, p_pieces: r.error ? [] : withSounds(r.pieces ?? []), p_pages: r.pages ?? null, p_error: r.error ? WHY[r.error] ?? "The file could not be read" : null } as never);
-  if (error) return { ok: false, error: "Could not save what was read. Try again." };
-  if (!r.error) { const { error: e } = await (createAdminClient() as unknown as typeof db).rpc("tutor_look_start" as never, { p_id: id, p_look: r.look ?? [] } as never); if (e) return { ok: false, error: "Could not save what was read. Try again." }; } // the pictures come next: /api/study/look
+  if (error) return { ok: false, error: "Couldn't save what was read. Try again." };
+  if (!r.error) { const { error: e } = await (createAdminClient() as unknown as typeof db).rpc("tutor_look_start" as never, { p_id: id, p_look: r.look ?? [] } as never); if (e) return { ok: false, error: "Couldn't save what was read. Try again." }; } // the pictures come next: /api/study/look
   return { ok: true };
 }
 export async function removeStudy(id: number): Promise<R> {
   const db = await open(); if (!db) return OFF;
   const { data } = await db.rpc("tutor_to_read" as never, { p_id: id } as never), key = (data as unknown as { key: string | null } | null)?.key;
   const { error } = await db.rpc("tutor_remove" as never, { p_id: id } as never);
-  if (error) return { ok: false, error: said(error, "Could not remove it. Try again.") };
+  if (error) return { ok: false, error: said(error, "Couldn't remove it. Try again.") };
   if (key?.includes("/tutor/")) { const { deletePrivate } = await import("@/lib/r2"); await deletePrivate(key).catch(() => {}); }
   return { ok: true };
 }

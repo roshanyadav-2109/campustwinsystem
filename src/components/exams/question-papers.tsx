@@ -71,7 +71,7 @@ function Mine({ r }: { r: MyPaper }) {
     const s = await signPaperUpload(r.qp_id, f.type, f.size);
     if (!s.ok) { setMsg({ ok: false, text: s.error }); return; }
     const put = await fetch(s.uploadUrl, { method: "PUT", body: f, headers: { "Content-Type": f.type } });
-    if (!put.ok) { setMsg({ ok: false, text: "The upload failed. Try again." }); return; }
+    if (!put.ok) { setMsg({ ok: false, text: "Upload failed. Please try again." }); return; }
     const x = await submitPaper(r.qp_id, s.key);
     setMsg(x.ok ? { ok: true, text: x.message } : { ok: false, text: x.error });
     router.refresh();

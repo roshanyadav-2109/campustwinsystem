@@ -86,7 +86,7 @@ export function DevicesList({ initial, email }: { initial: MyDevice[]; email: st
   const open = (a: Ask) => { setMsg(null); setName(null); setAsk(a); };
   const run = async (fn: () => Promise<{ text: string } | { error: string } | null>) => {
     setBusy(true); setMsg(null);
-    const r = await fn().catch(() => ({ error: "That did not go through. Check your connection and try again." }));
+    const r = await fn().catch(() => ({ error: "Something went wrong. Check your internet and try again." }));
     if (r && "error" in r) setMsg({ ok: false, text: r.error });
     else if (r) { const now = await myDevices().catch(() => null); if (now?.ok) setRows(now.devices); setAsk(null); setName(null); setMsg({ ok: true, text: r.text }); }
     setBusy(false);

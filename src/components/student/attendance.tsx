@@ -123,7 +123,7 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
           ["Correction", waiting.has(same(item)) && "Waiting for the teacher"]]} />
         {canFix(item) && (
           <div className="mt-6">
-            <Field label="What happened" htmlFor="att-why" hint={item.period == null ? "The class teacher decides" : "The teacher of this class decides"}>
+            <Field label="What happened" htmlFor="att-why" hint={item.period == null ? "Your class teacher will review this" : "Your teacher will review this"}>
               <Textarea id="att-why" required rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
             </Field>
             {act.problem && <p role="alert" className="kc-warn mt-5"><Icon name="warning-circle" size={18} />{act.problem}</p>}
@@ -170,14 +170,14 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
     ),
     behind.length === 1 ? (
       <Insight key="short" title={behind[0].name} figure={`${share(behind[0].pct, behind[0].minimum)}%`} bad word={`Minimum ${behind[0].minimum}%`}>
-        <p>{missing(behind[0]) > 0 ? more(missing(behind[0])) : "Short of the minimum"}</p>{behind[0].waiting ? <p>Relaxation being considered</p> : <p>The hall ticket is held</p>}
+        <p>{missing(behind[0]) > 0 ? more(missing(behind[0])) : "Below the minimum"}</p>{behind[0].waiting ? <p>Your request is under review</p> : <p>Hall ticket on hold</p>}
       </Insight>
     ) : behind.length > 1 ? (
-      <Insight key="short" title="More classes needed">
+      <Insight key="short" title="Classes needed">
         <ul>{behind.slice(0, 5).map((x) => <li key={x.id} className="flex justify-between gap-3 py-0.5"><button type="button" className="min-w-0 truncate text-left hover:underline" title={x.name} onClick={() => show(`s${x.id}`)}>{x.name}</button>{missing(x) > 0 ? <b className="text-down tabular">{missing(x)}</b> : <span className="shrink-0">Short</span>}</li>)}</ul>
         {behind.length > 5 && <button type="button" className="mt-1 underline underline-offset-[3px]" onClick={() => show("subjects")}>All {behind.length} short subjects</button>}
       </Insight>
-    ) : daysNeeded > 0 && <Insight key="short" title={`To reach ${minimum}%`} figure={daysNeeded} bad word={daysNeeded === 1 ? "more day needed" : "more days needed"}><p>If no day is missed</p></Insight>,
+    ) : daysNeeded > 0 && <Insight key="short" title={`To reach ${minimum}%`} figure={daysNeeded} bad word={daysNeeded === 1 ? "more day needed" : "more days needed"}><p>With no more absences</p></Insight>,
   ].filter(Boolean);
 
   const monthFilter = (rows: Item[]) => ({ key: "m", label: "Month", all: "All months", options: [...new Set(rows.map((r) => r.date.slice(0, 7)))].map((m) => ({ value: m, label: monthName(m) })), test: (r: Item, v: string) => r.date.startsWith(v) });
@@ -186,7 +186,7 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
   const ask = (rows: Item[]) => (rows.some((r) => canFix(r) || waiting.has(same(r))) ? { head: "Correction", width: "14%", cell: (r: Item) => (canFix(r) ? <Button size="sm" variant="subtle" onClick={() => show(r.key)}>{was}</Button> : waiting.has(same(r)) && r.status === "absent" ? "Waiting" : null) } : undefined);
 
   const classTable = (named: boolean) => (
-    <Records key="classes" title="Class by class" named={named} rows={classes.filter(ticked)} rowKey={(r) => r.key} name={(r) => `${r.what}, ${d(r.date)}`} page={16} none="No classes marked yet" open={open} onOpen={show} act={ask(classes)}
+    <Records key="classes" title="Class by class" named={named} rows={classes.filter(ticked)} rowKey={(r) => r.key} name={(r) => `${r.what}, ${d(r.date)}`} page={16} none="No attendance yet" open={open} onOpen={show} act={ask(classes)}
       filters={[{ key: "s", label: "Subject", all: "All subjects", options: [...new Map(classes.map((r) => [String(r.subjectId), r.c!.subject])).entries()].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label)), test: (r, v) => String(r.subjectId) === v }, monthFilter(classes), signFilter]}
       cols={[
         { head: "Date", cell: (r) => <span className="whitespace-nowrap">{d(r.date)}</span>, width: "13%" },
@@ -197,7 +197,7 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
       ]} />
   );
   const dayTable = (named: boolean) => (
-    <Records key="days" title="Day by day" named={named} rows={days.filter(ticked)} rowKey={(r) => r.key} name={(r) => d(r.date)} page={16} none="No days marked yet" open={open} onOpen={show} act={ask(days)}
+    <Records key="days" title="Day by day" named={named} rows={days.filter(ticked)} rowKey={(r) => r.key} name={(r) => d(r.date)} page={16} none="No attendance yet" open={open} onOpen={show} act={ask(days)}
       filters={[monthFilter(days), signFilter]}
       cols={[{ head: "Date", cell: (r) => <span className="whitespace-nowrap">{d(r.date)}</span>, lead: true }, { head: "Attendance", cell: (r) => mark(r.status), align: "c", width: "40%" }]} />
   );
@@ -209,9 +209,9 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
       <PageHeader title={title} actions={leaveHref && <Link href={leaveHref} className="kc-btn kc-btn-primary kc-btn-md"><Icon name="calendar-minus" size={18} />Apply leave</Link>} />
       {topics && <AttendanceTabs tab="attendance" />}
       {family.length > 1 && <FilterBar label="Child"><Filter label={t("common.student")} items={family.map((k) => ({ href: `?child=${k.id}`, label: k.name, active: k.id === data.studentId }))} /></FilterBar>}
-      {data.noSemester && !days.length && <Line>The current semester is not set yet. Ask the office.</Line>}
+      {data.noSemester && !days.length && <Line>Your semester hasn&apos;t started yet. Check with your office.</Line>}
       {insights.length > 1 && held > 1 ? <InsightRow>{insights}</InsightRow> : pct != null && <FactsRow facts={[["Attendance", `${share(pct, minimum)}%`], [t("attendance.present"), `${present}/${held} ${unit}`]]} />}
-      {empty ? !data.noSemester && <p>No attendance marked yet</p> : byClass ? <>{classes.length > 0 && classTable(false)}{both && dayTable(true)}</> : <>{days.length > 0 && <><AttendanceMonth rows={days} signs={signs} open={open} onOpen={show} name={monthName} word={(s) => t(`attendance.${s}`)} /></>}{classes.length > 0 && classTable(both)}</>}
+      {empty ? !data.noSemester && <p>No attendance yet</p> : byClass ? <>{classes.length > 0 && classTable(false)}{both && dayTable(true)}</> : <>{days.length > 0 && <><AttendanceMonth rows={days} signs={signs} open={open} onOpen={show} name={monthName} word={(s) => t(`attendance.${s}`)} /></>}{classes.length > 0 && classTable(both)}</>}
       {sent.length > 0 && (
         <Records title="Corrections" named rows={sent} rowKey={(c) => `f${c.id}`} name={(c) => `${fixWhat(c)}, ${d(c.on_date)}`} none="" open={open} onOpen={show}
           cols={[
@@ -222,7 +222,7 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
           ]} />
       )}
       {punches.length > 0 && (
-        <Records title="Attendance machine, last 15 days" named rows={punches} rowKey={(p) => `${p.at}${p.machine}`} name={(p) => p.at} page={8} none=""
+        <Records title="Your punches, last 15 days" named rows={punches} rowKey={(p) => `${p.at}${p.machine}`} name={(p) => p.at} page={8} none=""
           cols={[
             { head: "Date", cell: (p) => <span className="whitespace-nowrap">{d(p.at)}</span>, lead: true, width: "20%" },
             { head: "Time", cell: (p) => <span className="whitespace-nowrap">{new Intl.DateTimeFormat(intlTag[locale], { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }).format(new Date(p.at))}</span>, width: "15%" },
@@ -232,8 +232,8 @@ export function StudentAttendance({ title, data, parent, family = [], higherEd, 
           ]} />
       )}
       <SidePanel open={!!panel} title={panel?.title ?? ""} onClose={() => show(null)} foot={panel && "foot" in panel ? panel.foot : undefined}>{panel?.body}</SidePanel>
-      <ConfirmDialog open={!!leaving} title="Leave without sending?" confirm="Leave" keep="Go back" onClose={() => setLeaving(null)} onConfirm={() => { const to = leaving?.to ?? null; setLeaving(null); go(to); }}>
-        <p>The correction has not been sent.</p>
+      <ConfirmDialog open={!!leaving} title="Leave this page?" confirm="Leave" keep="Go back" onClose={() => setLeaving(null)} onConfirm={() => { const to = leaving?.to ?? null; setLeaving(null); go(to); }}>
+        <p>You haven&apos;t sent this yet. Your changes will be lost.</p>
       </ConfirmDialog>
       <Notice said={act.said} onClose={act.hush} />
     </div>

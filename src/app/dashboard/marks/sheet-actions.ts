@@ -28,9 +28,9 @@ async function load(sectionId: number, yearId: number, term: number) {
 
 export async function marksSheet(input: { sectionId: number; yearId: number; term: number }) {
   const me = await getSession();
-  if (!me) return { ok: false as const, error: "Please sign in again." };
+  if (!me) return { ok: false as const, error: "You've been signed out. Please sign in again." };
   const l = await load(input.sectionId, input.yearId, input.term);
-  if (!l) return { ok: false as const, error: "Could not read the exams." };
+  if (!l) return { ok: false as const, error: "Couldn't read the exams." };
   if (!l.assessments.length) return { ok: false as const, error: `This ${me.school.higherEd ? "semester" : "term"} has no exams for this section yet.` };
   // all marks, page by page (the API returns at most 1000 rows at a time)
   const ids = l.assessments.map((a) => a.id);
@@ -58,10 +58,10 @@ export type SheetProblem = { row: number; column: string; problem: string };
 
 export async function importMarksSheet(input: { sectionId: number; yearId: number; term: number; rows: string[][] }) {
   const session = await getSession();
-  if (!session) return { ok: false as const, error: "Please sign in again." };
+  if (!session) return { ok: false as const, error: "You've been signed out. Please sign in again." };
   if (!Array.isArray(input.rows) || input.rows.length < 2 || input.rows.length > 1001) return { ok: false as const, error: "The file has no student rows." };
   const l = await load(input.sectionId, input.yearId, input.term);
-  if (!l) return { ok: false as const, error: "Could not read the exams." };
+  if (!l) return { ok: false as const, error: "Couldn't read the exams." };
   const head = input.rows[0].map((h) => String(h ?? "").trim());
   const admCol = head.findIndex((h) => /^admission/i.test(h));
   if (admCol < 0) return { ok: false as const, error: "The first row must have an \"Admission no\" column. Download the sheet from here and fill it in." };

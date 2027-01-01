@@ -25,7 +25,7 @@ export function WeekDownload({ periods, cells, title }: { periods: Period[]; cel
 export function StudentWeek({ periods, cells, today, section }: { periods: Period[]; cells: GridCells; /** 1 = Monday .. 7 = Sunday */ today: number; section: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const [day, setDay] = useState(today >= 1 && today <= 6 ? today : 1);
-  if (!Object.keys(cells).length) return <><FactBlocks facts={[["Class", section]]} /><None art="no-students">No classes are in the timetable yet.</None></>;
+  if (!Object.keys(cells).length) return <><FactBlocks facts={[["Class", section]]} /><None art="no-students">Your timetable isn&apos;t ready yet</None></>;
 
   const teaching = periods.filter((p) => !p.is_break);
   const days = DAYS.filter((d) => d.n <= 5 || teaching.some((p) => cells[cellKey(d.n, p.period_no)]));
@@ -84,8 +84,8 @@ export function StudentWeek({ periods, cells, today, section }: { periods: Perio
             return (
               <li key={k}>
                 <button type="button" onClick={() => setOpen(k)} className="ph-in">
-                  <span className="ph-who"><SubjectMark name={c.title} /><span><b>{c.title}</b>{(c.sub || c.room) && <small>{[c.sub, c.room && roomName(c.room)].filter(Boolean).join(", ")}</small>}</span></span>
-                  <time className="ph-at">{fmtTime(p.start_time)}</time>
+                  <span className="ph-who"><SubjectMark name={c.title} /><span><b>{c.title}</b>{c.staff?.length ? <span className="ph-by"><CellTeachers list={c.staff} size={22} /></span> : c.sub && <small>{c.sub}</small>}</span></span>
+                  <span className="ph-when"><time className="ph-at">{fmtTime(p.start_time)}</time>{c.room && <small>{roomName(c.room)}</small>}</span>
                 </button>
               </li>
             );
