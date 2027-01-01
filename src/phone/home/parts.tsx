@@ -1,7 +1,7 @@
-// The pieces every phone home is made of. A home is one short column: now, what waits, the pages used most, a few figures, two notices.
+// The pieces every phone home is made of. A home is one short column: the pages used most, now, what waits, a few figures, the other pages, two notices.
 import { Suspense } from "react";
 import Link from "@/components/ui/hover-link";
-import { Icon } from "@/ui/icon";
+import { Icon, type GlyphName, type IconName } from "@/ui/icon";
 import { btnClass } from "@/ui/parts";
 import { readNotices } from "@/components/dashboards/student/home-data";
 import { num, type Line } from "@/components/lead/parts";
@@ -9,12 +9,14 @@ import { NoticesList } from "@/components/dashboards/student/notices-list";
 import { callName, greeting } from "@/components/dashboards/student/student-home";
 import s from "@/components/dashboards/student/home.module.css";
 import { words } from "./verbs";
+import type { Due } from "../due";
 import "./home.css";
 
 const D = "/dashboard";
 
-export function Home({ name, actions, children }: { name: string | null; actions?: React.ReactNode; children: React.ReactNode }) {
-  return <div className={`${s.home} ph`}><h1>{greeting()}{name ? `, ${callName(name)}` : ""}</h1>{actions && <div className="ph-acts">{actions}</div>}{children}</div>;
+/** top: the four pages used most, in the soft blue ground at the top with the greeting and its buttons. */
+export function Home({ name, actions, top, links, children }: { name: string | null; actions?: React.ReactNode; top?: React.ReactNode; links?: PageLink[]; children: React.ReactNode }) {
+  return <div className={`${s.home} ph`}><div className="ph-sky"><h1>{greeting()}{name ? `, ${callName(name)}` : ""}</h1>{top ?? (links && <TopPages links={links} />)}{actions && <div className="ph-acts">{actions}</div>}</div>{children}</div>;
 }
 /** One part of the home, which arrives by itself; h keeps its place until then. */
 export const Part = ({ h, children }: { h?: number; children: React.ReactNode }) => <Suspense fallback={<div className="ph-wait" style={{ height: h ?? 0 }} />}>{children}</Suspense>;
@@ -42,19 +44,52 @@ export function Rows({ title, rows }: { title: string; rows: Row[] }) {
   );
 }
 
-/** The pages used most: one white block, a picture and a name each, always whole rows (3, 4, 6 or 8). */
-export function Tiles({ links }: { links: [string, string, string][] }) {
-  const n = links.length, shown = links.slice(0, n >= 8 ? 8 : n === 7 ? 6 : n === 5 ? 4 : n);
-  if (!shown.length) return null;
+export type PageLink = [name: string, picture: string, href: string];
+const Pic = ({ name, size }: { name: string; size: number }) => (
+  // eslint-disable-next-line @next/next/no-img-element -- small fixed pictures, already sized
+  <img src={`/art/home/${name}.webp`} alt="" width={size} height={size} />
+);
+// one line each under a round picture
+const BRIEF: Record<string, string> = { "Exam timetable": "Exams", "Online tests": "Tests" };
+/** The four pages used most, at the very top: a round picture and a name each. */
+export function TopPages({ links }: { links: PageLink[] }) {
+  if (links.length < 3) return null;
+  return <nav className="ph-top" aria-label="Most used"><ul>{links.slice(0, 4).map(([name, pic, href]) => <li key={name}><Link prefetch={false} href={href}><i><Pic name={pic} size={38} /></i><span>{BRIEF[name] ?? name}</span></Link></li>)}</ul></nav>;
+}
+// what is left after the cards: a small coloured pill with a sign of its own
+const PILL: Record<string, [GlyphName, string, string]> = {
+  certificate: ["certificate", "#c2570c", "#fff3e8"], "pay-fees": ["receipt", "#12803c", "#e9f8ee"], "fee-receipt": ["file-text", "#4b3fc4", "#efedff"], "hall-ticket": ["identification-card", "#0e7480", "#e6f6f8"],
+};
+/** The other pages: light blue cards two beside each other, picture and name; more than four go on as pills. */
+export function Tiles({ links }: { links: PageLink[] }) {
+  const rest = links.length < 3 ? links : links.slice(4);
+  if (!rest.length) return null;
+  const cards = rest.slice(0, rest.length >= 4 ? 4 : rest.length - (rest.length % 2)), pills = rest.slice(cards.length);
   return (
-    <nav className="ph-sec ph-tiles" aria-label="Quick links"><h2>Quick links</h2>
-      <ul data-three={shown.length % 3 === 0 ? "" : undefined}>{shown.map(([label, art, href]) => (
-        <li key={label}><Link prefetch={false} href={href}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- small fixed pictures, already sized */}
-          <i><img src={`/art/home/${art}.webp`} alt="" width={40} height={40} /></i><span>{label}</span>
+    <nav className="ph-sec ph-more" aria-label="Quick links"><h2>Quick links</h2>
+      {cards.length > 0 && <ul className="ph-cards">{cards.map(([name, pic, href]) => <li key={name}><Link prefetch={false} href={href}><Pic name={pic} size={40} /><span>{name}</span></Link></li>)}</ul>}
+      {pills.length > 0 && <ul className="ph-pills">{pills.map(([name, pic, href]) => { const [glyph, ink, ground] = PILL[pic] ?? ["file-text", "#0f62fe", "#eaf2ff"]; return (
+        <li key={name}><Link prefetch={false} href={href} style={{ background: ground }}><i style={{ background: ink }}><Icon name={glyph as GlyphName} size={15} /></i>{name}</Link></li>
+      ); })}</ul>}
+    </nav>
+  );
+}
+
+/** The round sign at the head of a card that is not about one subject. */
+export const Sign = ({ name, bad }: { name: IconName; bad?: boolean }) => <i aria-hidden className="ph-sign" data-bad={bad ? "" : undefined}><Icon name={name} size={20} /></i>;
+export type Job = { key: string; lead: React.ReactNode; title: string; line?: string; /** when it must be done, or how much it is */ when?: Due; act: string; href: string };
+/** What waits, one white card for each with its own button; they slide sideways. One alone takes the whole width. */
+export function Jobs({ title, href, jobs }: { title: string; href?: string; jobs: Job[] }) {
+  if (!jobs.length) return null;
+  return (
+    <Block title={title} href={href}>
+      <ul className="ph-jobs" data-one={jobs.length === 1 ? "" : undefined}>{jobs.map((j) => (
+        <li key={j.key}><Link prefetch={false} href={j.href}>
+          <span className="ph-job-top">{j.lead}<span><b>{j.title}</b>{j.line && <small>{j.line}</small>}</span></span>
+          <span className="ph-job-end">{j.when && <em data-tone={j.when.tone}>{j.when.text}</em>}<RowBtn>{j.act}</RowBtn></span>
         </Link></li>
       ))}</ul>
-    </nav>
+    </Block>
   );
 }
 

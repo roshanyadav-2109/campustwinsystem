@@ -137,7 +137,7 @@ export const Failed = () => <p className={s.none} role="status">This could not b
 
 // ---------------------------------------------------------------- quick links
 // Eight pages this student can really open, in the order they are used most; the later ones fill in where a module is off.
-export async function QuickLinks({ session, c, first, view: View = QuickNav }: { /** how they are drawn: phones have their own (src/phone/home) */ view?: (p: { links: [string, string, string][] }) => React.ReactNode; session: Session; c: Ctx; /** the block that leads, by name */ first?: string }) {
+export async function QuickLinks({ session, c, order, view: View = QuickNav }: { /** how they are drawn: phones have their own (src/phone/home) */ view?: (p: { links: [string, string, string][] }) => React.ReactNode; session: Session; c: Ctx; /** the blocks a phone puts first, by name; it is then given every link, not only eight */ order?: string[] }) {
   // where the university runs the exams it prints the grade cards, so there is none here (the menu rule hides transcripts for the same reason)
   const trim = await menuTrim(session, (await createClient()) as never);
   const byUniversity = c.he && !!trim.hide?.includes(`${D}/transcripts`);
@@ -150,8 +150,9 @@ export async function QuickLinks({ session, c, first, view: View = QuickNav }: {
     ["Attendance", "attendance", c.attendance], ["My progress", "results", `${D}/progress`], ["Pay fees", "pay-fees", `${D}/fees`], ["Fee receipt", "fee-receipt", `${D}/fees`],
     ["Report card", "grade-card", `${D}/report-cards`], ["Online tests", "test", `${D}/tests`], ["Certificates", "certificate", `${D}/certificates`], ["ID card", "hall-ticket", `${D}/id-card`],
   ];
-  const links = all.filter((l): l is [string, string, string] => !!l && c.can(l[2])).sort((a, b) => Number(b[0] === first) - Number(a[0] === first)).slice(0, 8);
-  return <View links={links} />;
+  const links = all.filter((l): l is [string, string, string] => !!l && c.can(l[2]));
+  if (order) { const at = (l: [string, string, string]) => (order.indexOf(l[0]) + order.length + 1) % (order.length + 1); return <View links={[...links].sort((a, b) => at(a) - at(b))} />; }
+  return <View links={links.slice(0, 8)} />;
 }
 /** Up to eight equal blocks: a name, its picture, where it goes. */
 export function QuickNav({ links }: { links: [string, string, string][] }) {

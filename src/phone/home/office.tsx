@@ -36,7 +36,7 @@ async function Waits({ session, more }: { session: Session; more: () => Promise<
 
 export function PrincipalPhoneHome({ session }: { session: Session }) {
   return (
-    <Home name={session.fullName} actions={notice("primary")}>
+    <Home name={session.fullName} links={quick(session)} actions={notice("primary")}>
       <Part h={200}><Waits session={session} more={() => attentionLines(true)} /></Part>
       <Part h={210}><SchoolNumbers /></Part>
       <Tiles links={quick(session)} />
@@ -56,7 +56,7 @@ async function Health() {
 export function HeadPhoneHome({ session, extra }: { session: Session; extra?: React.ReactNode }) {
   const money = seesMoney(session);
   return (
-    <Home name={session.fullName} actions={notice("primary")}>
+    <Home name={session.fullName} links={quick(session)} actions={notice("primary")}>
       <Part h={200}><Waits session={session} more={() => headAttentionLines(session.schoolId, money)} /></Part>
       <Part h={210}><HeadPanel schoolId={session.schoolId} money={money} part="figures" /></Part>
       <Tiles links={quick(session)} />
@@ -71,7 +71,7 @@ export async function OfficePhoneHome({ session, extra }: { session: Session; ex
   const he = !!session.school.higherEd, { t } = await getT(session.school.edition);
   const year = await getCurrentYear();
   return (
-    <Home name={session.fullName} actions={<>
+    <Home name={session.fullName} links={quick(session)} actions={<>
       {notice("secondary")}
       {he ? <Btn kind="primary" href={`${D}/students`}>Student records</Btn> : <Btn kind="primary" icon="fees" href={financeHref(session, "fees", "/fees/collect", `${D}/fees`)}>Collect fees</Btn>}
     </>}>

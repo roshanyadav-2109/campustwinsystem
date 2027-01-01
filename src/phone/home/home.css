@@ -36,16 +36,6 @@
 .ph .ph-now.is-row { flex-direction: row; align-items: center; gap: 14px; }
 .ph .ph-now.is-row > span:first-child { flex: 1; min-width: 0; color: inherit; }
 
-/* the pages used most: one block, a picture on a light sky ground and a name each */
-.ph .ph-tiles { padding-bottom: 14px; }
-.ph .ph-tiles ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 4px; margin-top: 12px; }
-.ph .ph-tiles ul[data-three] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.ph .ph-tiles a { display: grid; justify-items: center; align-content: start; gap: 7px; }
-.ph .ph-tiles i { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 16px; background: #eef5ff; transition: transform .12s; }
-.ph .ph-tiles a:active i { transform: scale(.94); }
-.ph .ph-tiles img { width: 40px; height: 40px; object-fit: contain; }
-.ph .ph-tiles span { font-size: 13px; font-weight: 500; line-height: 17px; text-align: center; text-wrap: balance; }
-
 .ph .ph-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .ph .ph-nums > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 .ph .ph-nums a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; height: 100%; padding: 16px; border-radius: 14px; background: #fff; box-shadow: var(--ph-lift); }
@@ -82,3 +72,47 @@
 .ph.ph.ph .ph-nums { padding: 18px 16px; border-radius: 16px; background: #fff; box-shadow: 0 0 1px rgb(23 24 27 / .22), 0 4px 18px rgb(23 24 27 / .09); }
 .ph.ph.ph .ph-nums b { font-weight: 600; }
 .ct .ph.ph.ph .ph-btn { min-width: 74px; height: 36px; }
+
+/* ---------- owner, 1 Jan 2027, after PhonePe Invest and PolicyBazaar: a soft blue sky at the top with the four pages used most, work as cards that
+   slide sideways, each with its button, light blue cards and pills for the other pages */
+.ph.ph.ph > .ph-sky { margin: -24px calc(var(--ph-side, 16px) * -1) 0; padding: 22px var(--ph-side, 16px) 4px; background: linear-gradient(#dcebff, #eef5ff 55%, #fff); }
+.ph.ph.ph .ph-sky h1 { font-size: 23px; line-height: 30px; }
+.ph.ph.ph .ph-sky .ph-acts { margin: 18px 0 6px; }
+.ph .ph-sky .ph-wait { background: none; box-shadow: none; }
+.ph .ph-top { margin-top: 18px; }
+.ph .ph-top ul { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.ph .ph-top a { display: grid; justify-items: center; gap: 8px; }
+.ph .ph-top i { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgb(30 80 170 / .12); transition: transform .12s; }
+.ph .ph-top a:active i { transform: scale(.94); }
+.ph .ph-top img { width: 38px; height: 38px; object-fit: contain; }
+.ph .ph-top span { font-size: 13px; font-weight: 600; line-height: 16px; text-align: center; text-wrap: balance; }
+
+/* the round sign of fees and attendance */
+.ph .ph-sign { display: grid; flex: none; place-items: center; border-radius: 50%; color: #fff; font-style: normal; font-weight: 700; letter-spacing: -.02em; }
+.ph .ph-sign { width: 42px; height: 42px; background: #0f62fe; }
+.ph .ph-sign[data-bad] { background: #d92d20; }
+
+.ph .ph-jobs { display: flex; gap: 12px; margin: 10px calc(var(--ph-side, 16px) * -1) 0; padding: 2px var(--ph-side, 16px) 22px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: var(--ph-side, 16px); overscroll-behavior-x: contain; scrollbar-width: none; }
+.ph .ph-jobs::-webkit-scrollbar { display: none; }
+.ph .ph-sec:has(> .ph-jobs) { margin-bottom: -22px; }
+.ph .ph-jobs > li { flex: 0 0 76%; max-width: 300px; scroll-snap-align: start; }
+.ph .ph-jobs[data-one] > li { flex-basis: 100%; max-width: none; }
+.ph .ph-jobs a { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; height: 100%; padding: 16px; border-radius: 16px; background: #fff; box-shadow: 0 0 1px rgb(23 24 27 / .22), 0 4px 16px rgb(23 24 27 / .08); }
+.ph .ph-job-top { display: flex; align-items: center; gap: 12px; }
+.ph .ph-job-top > span { min-width: 0; }
+.ph .ph-job-top b { display: block; font-size: 16px; font-weight: 600; line-height: 21px; }
+.ph .ph-job-top small { display: block; margin-top: 2px; font-size: 13px; line-height: 18px; color: #4a4f57; }
+.ph .ph-job-end { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ph .ph-job-end em { font-size: 14px; font-style: normal; font-weight: 600; line-height: 19px; }
+.ph .ph-job-end em:empty { display: none; }
+.ph .ph-job-end .ph-btn:only-child { margin-left: auto; }
+.ph-job-end em[data-tone="bad"] { color: #d90000; }
+.ph-job-end em[data-tone="soon"] { color: #b25000; }
+
+.ph .ph-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.ph .ph-cards a { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 12px; border-radius: 14px; background: #eaf2ff; font-size: 15px; font-weight: 600; line-height: 19px; transition: transform .12s; }
+.ph :is(.ph-cards, .ph-pills) a:active { transform: scale(.97); }
+.ph .ph-cards img { flex: none; width: 40px; height: 40px; object-fit: contain; }
+.ph .ph-pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.ph .ph-pills a { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px 0 8px; border-radius: 10px; font-size: 14px; font-weight: 600; transition: transform .12s; }
+.ph .ph-pills i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; }

@@ -12,6 +12,8 @@ import { submitHomework } from "@/app/dashboard/homework/actions";
 import { deleteHomeworkFile } from "@/app/dashboard/homework/file-actions";
 import { allowedLine, fileProblem, onKinds, Preview, Progress, uploadFiles, type ClientFilePolicy, type ShownFile } from "@/components/homework/files";
 import { acceptFor } from "@/lib/files/kinds";
+import { dueIn } from "@/phone/due";
+import { SubjectMark } from "@/phone/subject";
 import { day, Line, num, Notice, Records, State, useAct } from "./records";
 import { StaffName } from "@/ui/student-name";
 
@@ -82,8 +84,9 @@ export function StudentHomework({ title, higherEd, parent, studentId, family, no
               ...(subjects.length > 1 ? [{ key: "subject", label: "Subject", all: "All subjects", options: subjects.map((s) => ({ value: s, label: s })), test: (h: HomeworkItem, v: string) => h.subject === v }] : []),
             ]}
             phone={(h) => { const s = statusOf(h), m = h.submission; return {
-              title: h.subject, on: h.dueDate, line: h.title, act: s === "todo" || s === "overdue" ? (parent ? "Open" : "Submit") : "Open",
-              chips: [s === "todo" ? null : s === "overdue" ? { text: "Overdue", tone: "bad" as const } : s === "checked" ? { text: m?.marks != null ? `${num(m.marks)}${h.maxMarks != null ? `/${num(h.maxMarks)}` : ""}` : "Checked", tone: "good" as const } : { text: m!.is_late ? "Submitted late" : "Submitted" }],
+              title: h.subject, pic: <SubjectMark name={h.subject} />, line: h.title, act: s === "todo" || s === "overdue" ? (parent ? "Open" : "Submit") : "Open",
+              mark: s === "checked" && m?.marks != null ? { text: `${num(m.marks)}${h.maxMarks != null ? `/${num(h.maxMarks)}` : ""}`, tone: h.maxMarks && Number(m.marks) / h.maxMarks < 0.33 ? "bad" : "good" } : null,
+              chips: [s === "todo" || s === "overdue" ? dueIn(h.dueDate) : s === "checked" ? m?.marks == null && { text: "Checked" } : { text: m!.is_late ? "Submitted late" : "Submitted" }],
             }; }}
             cols={[
               { head: "Due", cell: (h) => day(h.dueDate), width: "15%" },

@@ -204,4 +204,24 @@
   :root:root:root:root:root:root:root:root .ct main .ct-filter.is-changed { background-color: #f1f2f4; }
   :root:root:root:root:root:root:root:root .ct main .ct-filter:hover { background-color: #e8eaed; }
   .ph-list .ph-chips { margin-top: 2px; }
+  /* a row's own end: its result as a coloured pill, or its hour (owner, 1 Jan 2027: read the list down one edge) */
+  .ph-subject { display: grid; flex: none; place-items: center; border-radius: 50%; color: #fff; font-style: normal; font-weight: 700; letter-spacing: -.02em; }
+  .ph-mark { flex: none; min-width: 62px; padding: 5px 10px; border-radius: 8px; background: #eaf2ff; color: #0b3f9e; font-size: 15px; font-weight: 600; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+  .ph-mark[data-tone="good"] { background: #ddf5e5; color: #0b5c2b; }
+  .ph-mark[data-tone="bad"] { background: #ffe5e3; color: #b30000; }
+  .ph-list .ph-mark { grid-column: 2; grid-row: 1 / span 2; }
+  /* the summary of a page whose figures stand in a card: the one white block, its facts two and two */
+  :root:root:root:root:root:root:root:root:root .ct main .ct-card.ph-sum { padding: 18px 16px; border-radius: 16px; background: #fff; box-shadow: 0 0 1px rgb(23 24 27 / .22), 0 4px 18px rgb(23 24 27 / .09); }
+  :root:root:root:root:root:root:root .ct main .ph-sum .ct-card-head h2 { font-size: 15px; font-weight: 500; line-height: 20px; }
+  :root:root:root:root:root:root:root:root:root .ct main .ct-card.ph-sum > * { margin: 0; padding: 0; }
+  :root:root:root:root:root:root .ct main .ph-sum .ct-card-head { min-height: 0; }
+  :root:root:root:root:root:root .ct main .ph-sum .ct-card-body > p { margin-bottom: 14px; font-size: 34px; line-height: 40px; }
+  :root:root:root:root:root:root:root .ct main .ph-sum .kc-ft, :root:root:root:root:root:root:root .ct main .ph-sum .kc-ft > tbody > tr > * { display: block; width: auto; }
+  :root:root:root:root:root:root:root .ct main .ph-sum .kc-ft > tbody { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  :root:root:root:root:root:root:root:root .ct main .ph-sum .kc-ft > tbody > tr { display: flex; flex-direction: column; }
+  :root:root:root:root:root:root:root:root .ct main .ph-sum .kc-ft > tbody > tr > * { height: auto; padding: 0; border: 0; text-align: left; }
+  :root:root:root:root:root:root:root:root .ct main .ph-sum .kc-ft td { font-size: 17px; line-height: 24px; }
+  .ph-at { flex: none; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ph-list .ph-chips > [data-tone="soon"] { background: none; color: #b25000; font-weight: 500; }
+  :root:root:root:root:root:root:root:root .ct main .ph-days > button[aria-pressed="true"] { background: #0f62fe; color: #fff; }
 }

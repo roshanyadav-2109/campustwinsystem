@@ -32,14 +32,14 @@ export async function TeacherPhoneHome({ session, extra }: { session: Session; e
     [he ? "Assignments" : "Homework", "assignments", `${D}/homework`], ["Schedule", "exam-timetable", `${D}/schedule`], ["Online tests", "test", `${D}/tests`],
   ] as [string, string, string][]).filter(([, , href]) => can(href));
   return (
-    <Home name={session.fullName} actions={<>
+    <Home name={session.fullName} links={links} actions={<>
       {can(`${D}/announcements`) && <Btn href={`${D}/announcements#new-notice`}>Post a notice</Btn>}
       {take ? <Btn kind="primary" icon="attendance" href={take}>Take attendance</Btn> : <Btn kind="primary" icon="exams" href={`${D}/marks`}>Enter marks</Btn>}
     </>}>
       <Part h={176}><Now scope={scope} he={he} take={!!take} /></Part>
       <Part h={150}><Waits session={session} scope={scope} he={he} lead={lead} /></Part>
-      <Tiles links={links} />
       {mine && <Part h={104}><MyClass id={mine.id} label={mine.label} yearId={scope.currentYearId} /></Part>}
+      <Tiles links={links} />
       {lead && <DepartmentParts session={session} />}
       {extra}
       <Part h={180}><News /></Part>

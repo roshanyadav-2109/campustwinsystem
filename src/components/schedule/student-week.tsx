@@ -7,6 +7,7 @@ import { downloadPdf } from "@/lib/pdf";
 import { timetablePdf } from "@/components/schedule/print";
 import { DAYS, cellKey, fmtRange, fmtTime, subjectTones, type GridCells, type Period } from "@/components/schedule/shared";
 import { Btn } from "@/ui/parts";
+import { SubjectMark } from "@/phone/subject";
 import { CellTeachers } from "./cell-teachers";
 import { SidePanel } from "@/ui/kit";
 import { FactBlocks, Facts, None } from "@/components/student/record-list";
@@ -76,15 +77,15 @@ export function StudentWeek({ periods, cells, today, section }: { periods: Perio
         <div className="ct-seg ph-days mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Day">
           {days.map((d) => <button key={d.n} type="button" aria-pressed={d.n === day} onClick={() => setDay(d.n)}>{d.short}</button>)}
         </div>
-        <ul className="space-y-2">
+        <ul className="ph-list">
           {on(day).length === 0 && <li><None art="no-students">No classes on {DAYS.find((d) => d.n === day)?.long}.</None></li>}
           {on(day).map((p) => {
             const k = cellKey(day, p.period_no), c = cells[k];
             return (
               <li key={k}>
-                <button type="button" onClick={() => setOpen(k)} className="flex w-full gap-3 rounded-[8px] bg-panel px-4 py-3 text-left text-[14px] text-ink-900">
-                  <span className="w-[76px] shrink-0 tabular-nums">{fmtTime(p.start_time)}</span>
-                  <span className="min-w-0"><span className="block font-semibold">{c.title}</span>{c.sub && <span className="block text-[13px]">{c.sub}</span>}{c.room && <span className="block text-[13px]">{roomName(c.room)}</span>}</span>
+                <button type="button" onClick={() => setOpen(k)} className="ph-in">
+                  <span className="ph-who"><SubjectMark name={c.title} /><span><b>{c.title}</b>{(c.sub || c.room) && <small>{[c.sub, c.room && roomName(c.room)].filter(Boolean).join(", ")}</small>}</span></span>
+                  <time className="ph-at">{fmtTime(p.start_time)}</time>
                 </button>
               </li>
             );

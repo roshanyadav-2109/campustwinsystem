@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { AreaTrend, BarList, Card, Filter, FilterBar } from "@/ui/parts";
 import { Change, FactsRow, FactsTable, SidePanel } from "@/ui/kit";
 import { BlockTicks } from "@/ui/block-ticks";
+import { SubjectMark } from "@/phone/subject";
 import { Records } from "@/components/student/records";
 import { StaffName } from "@/ui/student-name";
 
@@ -94,7 +95,7 @@ export function StudentMarks({ title, data, standing, year, years, family, stude
       {!data.hasData ? <p>{all ? "No marks yet" : `No marks yet in ${years.find((y) => y.value === year)?.label ?? "this year"}`}</p> : <>
         {drawn ? (
           <div className="@container mb-9"><div className={`grid gap-4 ${beside ? "@[780px]:grid-cols-[minmax(0,380px)_minmax(0,1fr)]" : ""}`}>
-            <Card title={t("progress.average")}>
+            <Card title={t("progress.average")} className="ph-sum">
               <p className="text-[28px] font-[620] leading-[34px] tracking-[-0.02em] tabular">{pct(data.currentAvg)}</p>
               {beside && <div className="mt-4"><FactsTable facts={[...facts, ...byYear]} /></div>}
             </Card>
@@ -110,8 +111,8 @@ export function StudentMarks({ title, data, standing, year, years, family, stude
 
         {tables.map((y) => (
           <Records key={y.id} title={tables.length > 1 ? y.name : t("report.marks")} named={tables.length > 1} rows={y.rows.filter((r) => listed(r.code))} rowKey={(r) => r.key} name={(r) => r.name} none="" page={30} open={open} onOpen={press}
-            phone={(r) => { const by = r.last.delta == null || r.last.prev == null ? 0 : one(Number(r.last.delta)); return { title: r.name, act: "View",
-              chips: [{ text: `${r.last.percent}%`, tone: r.last.percent < LOW ? "bad" : undefined }, r.last.band && { text: `Grade ${r.last.band}` }, Math.abs(by) >= 1 && { text: `${by > 0 ? "Up" : "Down"} ${Math.abs(by)}`, tone: by > 0 ? "good" : "bad" }] }; }}
+            phone={(r) => { const by = r.last.delta == null || r.last.prev == null ? 0 : one(Number(r.last.delta)); return { title: r.name, pic: <SubjectMark name={r.name} />, mark: { text: `${r.last.percent}%`, tone: r.last.percent < LOW ? "bad" : "good" },
+              chips: [r.last.band && { text: `Grade ${r.last.band}` }, Math.abs(by) >= 1 && { text: `${by > 0 ? "Up" : "Down"} ${Math.abs(by)}`, tone: by > 0 ? "good" : "bad" }] }; }}
             cols={[
               { head: t("common.subject"), cell: (r) => r.name, lead: true },
               ...y.heads.map((h) => ({ head: h.head, align: "c" as const, cell: (r: Row) => { const m = r.at.get(h.key); return m ? <Figure n={m.percent} /> : ""; } })),
