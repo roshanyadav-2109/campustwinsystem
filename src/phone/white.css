@@ -308,6 +308,8 @@
   :root:root:root:root:root:root .ct main .kc-head-end :is(.kc-btn, .ct-btn):not(.kc-btn-primary, .ct-btn-primary, .ct-filter) { border: 0; background: #fff; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .16); color: #17181b; }
   /* attendance: the same light behind its figure, pale on the white page */
   .ph-att-head { --m: 238 244 255; margin: 0; padding: 22px 16px 24px; border-radius: 16px; box-shadow: 0 0 0 1px #e6eaf0; background: radial-gradient(70% 90% at 12% 110%, rgb(var(--m)), transparent), radial-gradient(70% 90% at 88% 110%, rgb(226 236 255), transparent), #fff; }
+  .ph-att-head + * { margin-top: 8px; }
+  :root:root:root:root:root:root:root:root:root:root:root .ct main :is(.ct-rs > section, .kc-ins > *, .kc-facts > div) { background: none; }
   .ph-att-head[data-mood="good"] { --m: 205 246 230; }
   .ph-att-head[data-mood="near"] { --m: 255 232 190; }
   .ph-att-head[data-mood="low"] { --m: 255 214 200; }
@@ -315,3 +317,22 @@
   /* Twin Agent is for computers only (owner, 1 Jan 2027: "agent wont be there on mobile") */
   .twd-btns.top > [aria-label^="Twin Agent"] { display: none !important; }
 }
+
+/* the bar at the bottom floats, and Twin AI stands beside it as a round button of its own, as in Zomato and Swiggy (owner, 1 Jan 2027). Where there is no
+   Twin AI the bar has the whole width. The menu is at the top left, so the bar does not repeat it. */
+@media screen and (max-width: 1023px) {
+  :root:root .sh-quick { inset: auto 12px calc(12px + env(safe-area-inset-bottom)); padding: 4px; border-radius: 999px; background: rgb(255 255 255 / .94); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); box-shadow: 0 0 0 1px rgb(16 24 40 / .07), 0 10px 30px -8px rgb(16 24 40 / .28), 0 2px 6px rgb(16 24 40 / .08); }
+  :root:root .sh-quick li:has(> button) { display: none; }
+  :root:root .sh-quick :is(a, button) { min-height: 56px; gap: 3px; justify-content: center; padding: 6px 2px; border-radius: 999px; font-size: 11px; line-height: 14px; color: #5d6876; }
+  :root:root .sh-quick a[aria-current] { background: #fdeceb; color: #c8141c; font-weight: 600; }
+  :root:root .sh-quick a[aria-current]::before { display: none; }
+  :root:root .sh-quick a:active { transform: scale(.96); }
+  :root:root:has(.twd-btns.top > [aria-label^="Twin AI"]) .sh-quick { right: 88px; }
+  :root:root .twd-btns.top > [aria-label^="Twin AI"] { position: fixed; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%;
+    background: radial-gradient(circle at 32% 24%, #fff 0, #fff 46%, #fff3dc 100%) padding-box; box-shadow: 0 0 0 1.5px #ffc04d, 0 10px 30px -8px rgb(190 110 0 / .45), 0 2px 6px rgb(16 24 40 / .1); transition: transform .16s cubic-bezier(.3, 0, .2, 1); }
+  :root:root .twd-btns.top > [aria-label^="Twin AI"]:active { transform: scale(.92); }
+  :root:root .twd-btns.top > [aria-label^="Twin AI"] .twd-cell { width: 38px !important; height: 38px !important; }
+  :root:root .twd-btns.top > [aria-label^="Twin AI"] > :is(.twd-t, .twd-beta) { display: none; }
+  .ctdemo { bottom: calc(90px + env(safe-area-inset-bottom)) !important; }
+}
+@media (max-width: 345px) { :root:root .sh-quick :is(a, button) { font-size: 10px; letter-spacing: -.01em; } }
