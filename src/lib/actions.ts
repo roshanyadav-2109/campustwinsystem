@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createAuthClient } from "@/lib/supabase/server";
 import { LOCALE_COOKIE, isLocale } from "@/i18n/index";
 import { logSignInAttempt } from "@/lib/access-log";
+import { APP_COOKIE, APP_LOGIN } from "@/lib/app-host";
 
 export async function signOut() {
   const supabase = await createAuthClient();
@@ -12,7 +13,7 @@ export async function signOut() {
   const uid = (data as { claims?: { sub?: string } } | null)?.claims?.sub ?? null;
   await supabase.auth.signOut({ scope: "local" });
   if (uid) { const h = new Headers(await headers()); after(() => logSignInAttempt({ headers: h }, { ok: true, userId: uid, kind: "sign_out" })); }
-  redirect("/login");
+  redirect((await cookies()).has(APP_COOKIE) ? APP_LOGIN : "/login");
 }
 
 export async function setLocale(locale: string) {

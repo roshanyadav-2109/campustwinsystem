@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { I18nProvider } from "@/i18n/provider";
 import { getSession } from "@/lib/session";
 import { slugFromHost } from "@/lib/brand-server";
+import { APP_SLUG } from "@/lib/app-host";
 import { getT } from "@/i18n/server";
 import { higherWords } from "@/i18n/translate";
 import { AppShell } from "@/components/app-shell";
@@ -25,6 +26,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (await owesSecondStep()) redirect("/verify-2step");
   // asked to set a PIN from the sign-in page ("First time here?" / "Forgot your PIN?"): no way in until it is saved
   if ((await (await import("next/headers")).cookies()).get((await import("@/lib/auth/pin")).PIN_DUE_COOKIE)) redirect("/pin/set");
+  // the phone app's address is no institution: find the person's own and open it
+  if (slugFromHost((await headers()).get("host")) === APP_SLUG) redirect("/open");
   const session = await getSession();
   // Signed in but with no school record behind the login (or a Google email
   // the office has since changed): sign them out properly, with a reason.

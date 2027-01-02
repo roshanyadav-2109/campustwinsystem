@@ -1,6 +1,7 @@
 import { NextResponse, after, type NextRequest } from "next/server";
 import { createAuthClient } from "@/lib/supabase/server";
 import { logSignInAttempt } from "@/lib/access-log";
+import { APP_COOKIE, APP_LOGIN } from "@/lib/app-host";
 
 const REASONS = new Set(["google_not_registered"]);
 
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
   await supabase.auth.signOut({ scope: "local" });
   if (uid) { const h = new Headers(request.headers); after(() => logSignInAttempt({ headers: h }, { ok: true, userId: uid, kind: "sign_out" })); }
   const reason = request.nextUrl.searchParams.get("error");
-  const to = new URL("/login", request.url);
+  const to = new URL(request.cookies.has(APP_COOKIE) ? APP_LOGIN : "/login", request.url);
   if (reason && REASONS.has(reason)) to.searchParams.set("error", reason);
   return NextResponse.redirect(to);
 }

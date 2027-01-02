@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getUniversityLanding, getBrand, slugFromHost } from "@/lib/brand-server";
 import { SchoolEmblem } from "@/components/brand";
 import { knownHost } from "@/core/custom-hosts";
+import { APP_SLUG } from "@/lib/app-host";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_DOMAIN || "campustwin.org";
 
@@ -20,6 +21,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Home() {
   // The company console lives on its own subdomain.
   if (slugFromHost((await headers()).get("host")) === "console") redirect("/console");
+
+  // the phone app's address: straight in, or to its sign-in
+  if (slugFromHost((await headers()).get("host")) === APP_SLUG) redirect("/dashboard");
 
   const uni = await getUniversityLanding();
   if (uni) {

@@ -4,6 +4,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { safeNext } from "@/lib/safe-next";
 import { cookieDomainForHost } from "@/lib/supabase/cookie-domain";
 import { talkHostLabel, talkLabelOf } from "@/lib/talk-host";
+import { APP_COOKIE, APP_LOGIN, APP_SLUG } from "@/lib/app-host";
+import { slugFromHost } from "@/lib/host-slug";
 import { DEVICE_OK_COOKIE, SECOND_STEP_COOKIE, decodeClaims, deviceOk, secondStepPending } from "@/lib/auth/two-step";
 
 // Next 16 renamed `middleware` -> `proxy`. Runs before render: refreshes the
@@ -156,6 +158,8 @@ async function route(request: NextRequest, signedIn: boolean, response: NextResp
   // Signed out: go to login, remembering the whole link (filters included) so a
   // shared link opens exactly that page once they have signed in.
   if (!user && !isPublic) {
+    // a phone that signs in at the app's address, whose sign-in has run out: back to that address, not one institution's page
+    if (path === "/dashboard" && request.cookies.has(APP_COOKIE) && ![APP_SLUG, "console"].includes(slugFromHost(host) ?? "console")) return NextResponse.redirect(APP_LOGIN);
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
