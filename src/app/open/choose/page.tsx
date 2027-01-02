@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { CAMPUSTWIN } from "@/lib/brand-server";
 import { oncePerInstitution, type Mine } from "@/lib/app-host";
 
-export const metadata: Metadata = { title: "Choose your institution" };
+export const metadata: Metadata = { title: "Select your institution" };
 
 // Only for someone in two or more institutions (a student on a second programme, a parent with children in two schools).
 export default async function ChooseInstitution() {
@@ -18,7 +18,7 @@ export default async function ChooseInstitution() {
   return (
     <AuthMain brand={CAMPUSTWIN}>
       <div className="w-full max-w-[372px]">
-        <h1 className="text-center text-[26px] font-semibold leading-8 tracking-[-0.02em]">{error ? "Couldn't load this" : "Where to?"}</h1>
+        <h1 className="text-center text-[26px] font-semibold leading-8 tracking-[-0.02em]">{error ? "Couldn't load this" : "Select your institution"}</h1>
         {error && <a href="/open" className="mt-7 flex h-[52px] items-center justify-center rounded-[8px] bg-[#c8102e] text-[16px] font-semibold text-white">Try again</a>}
         <ul className="mt-7 space-y-3">
           {mine.map((m) => {
